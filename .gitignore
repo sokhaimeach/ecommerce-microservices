@@ -24,8 +24,9 @@ staticfiles/
 media/
 *.log
 
-# Node & Next.js
+# Node & Angular
 node_modules/
+.angular/
 .next/
 out/
 build/

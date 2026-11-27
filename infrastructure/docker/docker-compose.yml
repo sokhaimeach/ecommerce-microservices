@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ----------------------------------------------------
   # Shared PostgreSQL Container (Hosting 5 separate databases)

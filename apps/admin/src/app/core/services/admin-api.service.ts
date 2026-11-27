@@ -1,0 +1,305 @@
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import {
+  AdminDashboardStats,
+  AdminInventoryItem,
+  AdminOrderDetail,
+  AdminOrderSummary,
+  StockMovement,
+} from '@ec/types';
+import { environment } from '../../../environments/environment';
+import { SKIP_ADMIN_AUTH } from '../interceptors/admin-auth.interceptor';
+
+export interface AdminCategory {
+  id: number;
+  name: string;
+  slug: string;
+  department?: string;
+}
+
+export interface AdminProductImage {
+  id?: number;
+  image_url: string;
+  alt_text?: string;
+  is_primary: boolean;
+  sort_order: number;
+}
+
+export interface AdminProductVariant {
+  id?: number;
+  sku: string;
+  size?: string;
+  color?: string;
+  color_hex?: string;
+  stock: number;
+  price_override?: number | string | null;
+  is_default?: boolean;
+  is_active?: boolean;
+}
+
+export interface AdminProduct {
+  id: number;
+  title: string;
+  slug: string;
+  description?: string;
+  base_price: number | string;
+  category?: AdminCategory | null;
+  category_id?: number;
+  department: string;
+  audience: string;
+  subcategory: string;
+  fabric?: string;
+  is_active: boolean;
+  is_featured?: boolean;
+  thumbnail?: string;
+  total_stock?: number;
+  variants?: AdminProductVariant[];
+  images?: AdminProductImage[];
+  created_at?: string;
+}
+
+export interface PaginatedResponse<T> {
+  results: T[];
+  count: number;
+}
+
+export interface StockAdjustmentPayload {
+  variant_id: number;
+  quantity_change: number;
+  movement_type: 'RESTOCK' | 'ADJUSTMENT' | 'RETURN' | 'PURCHASE' | 'RESERVATION';
+  notes?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminApiService {
+  private readonly http = inject(HttpClient);
+  private readonly base = environment.apiUrl;
+
+  async checkGatewayHealth(): Promise<boolean> {
+    try {
+      await firstValueFrom(
+        this.http.get(`${this.base}/health/`, {
+          context: new HttpContext().set(SKIP_ADMIN_AUTH, true),
+        }),
+      );
+      return true;
+    } catch {
+      try {
+        await firstValueFrom(
+          this.http.get(`${this.base}/catalog/categories/`, {
+            context: new HttpContext().set(SKIP_ADMIN_AUTH, true),
+          }),
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  async fetchAdminDashboardStats(): Promise<AdminDashboardStats> {
+    return firstValueFrom(this.http.get<AdminDashboardStats>(`${this.base}/orders/admin/stats/`));
+  }
+
+  async fetchAdminOrders(params?: {
+    status?: string;
+    payment_status?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResponse<AdminOrderSummary>> {
+    let httpParams = new HttpParams();
+    if (params?.status && params.status !== 'ALL') {
+      httpParams = httpParams.set('status', params.status);
+    }
+    if (params?.payment_status && params.payment_status !== 'ALL') {
+      httpParams = httpParams.set('payment_status', params.payment_status);
+    }
+    if (params?.search) {
+      httpParams = httpParams.set('search', params.search);
+    }
+    if (params?.limit !== undefined) {
+      httpParams = httpParams.set('limit', String(params.limit));
+    }
+    if (params?.offset !== undefined) {
+      httpParams = httpParams.set('offset', String(params.offset));
+    }
+
+    const res = await firstValueFrom(
+      this.http.get<PaginatedResponse<AdminOrderSummary> | AdminOrderSummary[]>(
+        `${this.base}/orders/admin/`,
+        { params: httpParams },
+      ),
+    );
+    if (Array.isArray(res)) {
+      return { results: res, count: res.length };
+    }
+    return { results: res.results || [], count: res.count ?? res.results?.length ?? 0 };
+  }
+
+  async fetchAdminOrderDetail(orderNumber: string): Promise<AdminOrderDetail> {
+    return firstValueFrom(
+      this.http.get<AdminOrderDetail>(
+        `${this.base}/orders/admin/${encodeURIComponent(orderNumber)}/`,
+      ),
+    );
+  }
+
+  async updateAdminOrderStatus(
+    orderNumber: string,
+    payload: { status?: string; payment_status?: string; notes?: string },
+  ): Promise<AdminOrderDetail> {
+    return firstValueFrom(
+      this.http.patch<AdminOrderDetail>(
+        `${this.base}/orders/admin/${encodeURIComponent(orderNumber)}/status/`,
+        payload,
+      ),
+    );
+  }
+
+  async fetchInventory(params?: {
+    status?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResponse<AdminInventoryItem>> {
+    let httpParams = new HttpParams();
+    if (params?.status && params.status !== 'all') {
+      httpParams = httpParams.set('status', params.status);
+    }
+    if (params?.search) {
+      httpParams = httpParams.set('search', params.search);
+    }
+    if (params?.limit !== undefined) {
+      httpParams = httpParams.set('limit', String(params.limit));
+    }
+    if (params?.offset !== undefined) {
+      httpParams = httpParams.set('offset', String(params.offset));
+    }
+
+    const res = await firstValueFrom(
+      this.http.get<PaginatedResponse<AdminInventoryItem> | AdminInventoryItem[]>(
+        `${this.base}/inventory/admin/`,
+        { params: httpParams },
+      ),
+    );
+    if (Array.isArray(res)) {
+      return { results: res, count: res.length };
+    }
+    return { results: res.results || [], count: res.count ?? res.results?.length ?? 0 };
+  }
+
+  async adjustStock(payload: StockAdjustmentPayload): Promise<Record<string, unknown>> {
+    return firstValueFrom(
+      this.http.post<Record<string, unknown>>(`${this.base}/inventory/admin/adjust/`, payload),
+    );
+  }
+
+  async fetchStockMovements(params?: {
+    movement_type?: string;
+    sku?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResponse<StockMovement>> {
+    let httpParams = new HttpParams();
+    if (params?.movement_type && params.movement_type !== 'all') {
+      httpParams = httpParams.set('movement_type', params.movement_type);
+    }
+    if (params?.sku) {
+      httpParams = httpParams.set('sku', params.sku);
+    }
+    if (params?.limit !== undefined) {
+      httpParams = httpParams.set('limit', String(params.limit));
+    }
+    if (params?.offset !== undefined) {
+      httpParams = httpParams.set('offset', String(params.offset));
+    }
+
+    const res = await firstValueFrom(
+      this.http.get<PaginatedResponse<StockMovement> | StockMovement[]>(
+        `${this.base}/inventory/admin/movements/`,
+        { params: httpParams },
+      ),
+    );
+    if (Array.isArray(res)) {
+      return { results: res, count: res.length };
+    }
+    return { results: res.results || [], count: res.count ?? res.results?.length ?? 0 };
+  }
+
+  async fetchCategories(): Promise<AdminCategory[]> {
+    try {
+      const res = await firstValueFrom(
+        this.http.get<PaginatedResponse<AdminCategory> | AdminCategory[]>(
+          `${this.base}/catalog/categories/`,
+        ),
+      );
+      return Array.isArray(res) ? res : res.results || [];
+    } catch {
+      return [];
+    }
+  }
+
+  async fetchAdminProducts(params?: {
+    search?: string;
+    department?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResponse<AdminProduct>> {
+    let httpParams = new HttpParams();
+    if (params?.search) {
+      httpParams = httpParams.set('search', params.search);
+    }
+    if (params?.department && params.department !== 'ALL') {
+      httpParams = httpParams.set('department', params.department);
+    }
+    if (params?.limit !== undefined) {
+      httpParams = httpParams.set('limit', String(params.limit));
+    }
+    if (params?.offset !== undefined) {
+      httpParams = httpParams.set('offset', String(params.offset));
+    }
+
+    const res = await firstValueFrom(
+      this.http.get<PaginatedResponse<AdminProduct> | AdminProduct[]>(
+        `${this.base}/catalog/admin/products/`,
+        { params: httpParams },
+      ),
+    );
+    if (Array.isArray(res)) {
+      return { results: res, count: res.length };
+    }
+    return { results: res.results || [], count: res.count ?? res.results?.length ?? 0 };
+  }
+
+  async fetchAdminProductDetail(id: number | string): Promise<AdminProduct> {
+    return firstValueFrom(
+      this.http.get<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`),
+    );
+  }
+
+  async createAdminProduct(payload: Record<string, unknown>): Promise<AdminProduct> {
+    return firstValueFrom(
+      this.http.post<AdminProduct>(`${this.base}/catalog/admin/products/`, payload),
+    );
+  }
+
+  async updateAdminProduct(
+    id: number | string,
+    payload: Record<string, unknown>,
+  ): Promise<AdminProduct> {
+    return firstValueFrom(
+      this.http.put<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`, payload),
+    );
+  }
+
+  async patchAdminProduct(
+    id: number | string,
+    payload: Record<string, unknown>,
+  ): Promise<AdminProduct> {
+    return firstValueFrom(
+      this.http.patch<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`, payload),
+    );
+  }
+}
