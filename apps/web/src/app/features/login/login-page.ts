@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthService, DEMO_USERS } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { createGoogleOAuthState } from '../../core/utils/google-oauth-state';
 
 @Component({
   selector: 'app-login-page',
@@ -292,26 +293,23 @@ export class LoginPageComponent {
   }
 
   protected async handleGoogleSignIn(): Promise<void> {
-    const clientId = environment.googleClientId;
-    if (clientId) {
-      const redirectUri = `${window.location.origin}/auth/callback/google`;
-      const state = encodeURIComponent(this.getRedirectTarget());
-      const params = new URLSearchParams({
-        client_id: clientId,
-        redirect_uri: redirectUri,
-        response_type: 'code',
-        scope: 'openid email profile',
-        access_type: 'offline',
-        prompt: 'select_account',
-        state,
-      });
-      window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+    const clientId = environment.googleClientId.trim();
+    if (!clientId) {
+      this.formError.set('Google Sign-In is not configured for this environment.');
       return;
     }
 
-    await this.auth.loginWithGoogle();
-    this.toast.show('Signed in with Google.');
-    await this.router.navigateByUrl(this.getRedirectTarget());
+    const redirectUri = `${window.location.origin}/auth/callback/google`;
+    const state = createGoogleOAuthState(this.getRedirectTarget());
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: 'openid email profile',
+      prompt: 'select_account',
+      state,
+    });
+    window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   }
 
   protected async loginDemo(index: number): Promise<void> {

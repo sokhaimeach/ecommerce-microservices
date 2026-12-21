@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { consumeAndValidateGoogleOAuthState } from '../../core/utils/google-oauth-state';
 
 @Component({
   selector: 'app-google-callback-page',
@@ -59,14 +60,19 @@ export class GoogleCallbackPageComponent implements OnInit {
       return;
     }
 
+    const stateCheck = consumeAndValidateGoogleOAuthState(state);
+    if (!stateCheck.valid) {
+      this.errorMsg.set(stateCheck.error);
+      return;
+    }
+
     try {
       await this.auth.loginWithGoogle({
         code,
         redirect_uri: `${window.location.origin}/auth/callback/google`,
       });
       this.toast.show('Google sign-in successful.');
-      const target = state && decodeURIComponent(state).startsWith('/') ? decodeURIComponent(state) : '/profile';
-      await this.router.navigateByUrl(target);
+      await this.router.navigateByUrl(stateCheck.redirectTarget);
     } catch (err) {
       this.errorMsg.set(err instanceof Error ? err.message : 'Failed to exchange Google token.');
     }
