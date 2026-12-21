@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`10 COMPLETED`, `32 NOT_STARTED`)  
+**Total Tasks:** 42 (`11 COMPLETED`, `31 NOT_STARTED`)  
 **Last Updated:** 2026-12-21
 
 ---
@@ -110,12 +110,13 @@
 - **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-010-harden-py-common` (commits `db632ba`, `0961236`) merged into `development` (`b025aa2`, explicit `--no-ff` merge); deleted 6 copy-pasted permission files across the 5 services, removed all hardcoded JWT/internal fallback secrets, hardened `DEBUG=False` & strict `CORS_ALLOWED_ORIGINS`; verified `53/53` backend pytest tests passing (`py-common` 6, `user-service` 12, `product-service` 13, `order-service` 13, `payment-service` 6, `notification-service` 3).
 
 #### `TASK-011` — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics`
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-010`
 - **Description:** Expose `/health/live/`, `/health/ready/` (verifying Postgres + Redis), `/metrics` (`django-prometheus`), and OpenAPI 3.1 schemas (`drf-spectacular`) across all 5 services; block `/metrics` (`403`) and strip `X-Skip-Stock-Reservation` at Nginx gateway.
 - **Acceptance Criteria:** Internal `:8000/metrics` returns valid Prometheus metrics; gateway `/metrics` returns `403`; `/health/ready/` returns `503` when DB or Redis is unreachable.
 - **Testing Requirements:** Automated probe, metrics, and gateway header-scrubbing tests.
+- **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-011-health-probes-prometheus-metrics` (commit `fb6eecf`) merged into `development` (`3098a46`, explicit `--no-ff` merge); verified `58/58` pytest tests (`py-common` 11 including live/ready/503-DB/503-Redis/Nginx-gateway + all 5 services) and `scripts/verify_probes_and_metrics.py` across all 5 services (`/health/live/` 200, `/health/ready/` 200, `/metrics` Prometheus, `/api/schema/` OAS 3.1.0).
 
 #### `TASK-012` — `user-service` Auth & Escalation Vulnerability Remediation
 - **Status:** `NOT_STARTED`

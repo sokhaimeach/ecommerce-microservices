@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase C (`Milestone M3` — `IN_PROGRESS` `1/4`; `Milestone M2` **COMPLETED**)  
-**Current Milestone:** `M3` — Shared `py-common` & Hardened Identity/RBAC APIs (`TASK-010` Completed; `TASK-011` Ready)  
-**Overall Progress:** `10 / 42 Tasks Completed (23.8%)` · `2 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase C (`Milestone M3` — `IN_PROGRESS` `2/4`; `Milestone M2` **COMPLETED**)  
+**Current Milestone:** `M3` — Shared `py-common` & Hardened Identity/RBAC APIs (`TASK-011` Completed; `TASK-012` Ready)  
+**Overall Progress:** `11 / 42 Tasks Completed (26.2%)` · `2 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-21`
 
 ---
 
-## 1. Completed Tasks (`10 / 42`)
+## 1. Completed Tasks (`11 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -20,15 +20,16 @@
 - [x] **`TASK-008`** — Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`) (Branch `feat/TASK-008-multistage-nonroot-dockerfiles`, commits `b7beed1`, `9f7e553`, merged into `development` `dba558e`; all 8 images built & verified non-root with HTTP `200` health probes)
 - [x] **`TASK-009`** — Docker Compose Dev & Prod Overlays with Healthchecks & Mailpit (Branch `feat/TASK-009-compose-dev-prod-overlays`, commit `d47dc84`, merged into `development` `45f7f42`; all 10 prod-overlay containers reached `(healthy)`, internal endpoints blocked `403`, gateway/web/admin health `200`)
 - [x] **`TASK-010`** — Activate & Harden `packages/py-common` Across All 5 Microservices (Branch `feat/TASK-010-harden-py-common`, commits `db632ba`, `0961236`, merged into `development` `b025aa2`; `53/53` pytest tests passed across `py-common` and all 5 services)
+- [x] **`TASK-011`** — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics` (Branch `feat/TASK-011-health-probes-prometheus-metrics`, commit `fb6eecf`, merged into `development` `3098a46`; `58/58` pytest tests + all 5 service live/ready/metrics/OpenAPI 3.1 checks passed)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-011` — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics`** (`NOT_STARTED` — Ready to branch `feat/TASK-011-health-probes-prometheus-metrics` from `development`).
-- **Next Task:** **`TASK-012` — `user-service` Auth & Escalation Vulnerability Remediation**.
+- **Current Task:** **`TASK-012` — `user-service` Auth & Escalation Vulnerability Remediation** (`NOT_STARTED` — Ready to branch `feat/TASK-012-user-auth-security-hardening` from `development`).
+- **Next Task:** **`TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs**.
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-010`: implemented hardened `py_common` (`auth`, `permissions`, `exceptions`, `middleware`, `http_client`), removed 6 copy-pasted permission files and hardcoded secret fallbacks across all 5 services, hardened `settings.py` defaults (`DEBUG=False`, strict CORS allowlist), passed `53/53` pytest tests, and merged into `development` (`b025aa2`).
+- **Last Completed Work:** Completed `TASK-011`: implemented shared `py_common.health` (`/health/live/`, `/health/ready/` verifying Postgres + Redis with `503` on failure), mounted `django-prometheus` `/metrics` and `drf-spectacular` OpenAPI 3.1 `/api/schema/` across all 5 services, hardened both Nginx gateway configs (`/metrics` `403`, `X-Skip-Stock-Reservation` stripped), passed `58/58` pytest tests + all 5 service checks, and merged into `development` (`3098a46`).
 
 ---
 
@@ -38,7 +39,7 @@
 | :--- | :--- | :--- | :--- |
 | **`M1`** | **Architecture, Brand & UI/UX Redesign Blueprint** | `TASK-001` – `TASK-004` | **COMPLETED & APPROVED** |
 | **`M2`** | **Clean Git Governance & Docker Runtime Foundation** | `TASK-005` – `TASK-009` | **COMPLETED (`5/5`)** |
-| `M3` | Shared `py-common` & Hardened Identity/RBAC APIs | `TASK-010` – `TASK-013` | `IN_PROGRESS` (`1/4`) |
+| `M3` | Shared `py-common` & Hardened Identity/RBAC APIs | `TASK-010` – `TASK-013` | `IN_PROGRESS` (`2/4`) |
 | `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `NOT_STARTED` |
 | `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
 | `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `NOT_STARTED` |

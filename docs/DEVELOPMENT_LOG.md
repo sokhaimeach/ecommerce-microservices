@@ -112,3 +112,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Hardened all 5 `config/settings.py` defaults (`DJANGO_DEBUG=False`, strict `CORS_ALLOWED_ORIGINS`, `RequestIDAndLoggingMiddleware`, `custom_exception_handler`) and updated `.github/workflows/backend-tests.yml` to install `packages/py-common`.
   - Verified `53/53` backend pytest tests passing in `python:3.12-slim` (`py-common` 6, `user-service` 12, `product-service` 13, `order-service` 13, `payment-service` 6, `notification-service` 3).
 - **Next Scheduled Task:** `TASK-011` — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics`.
+
+---
+
+## `2026-12-21` — `TASK-011`: Standardized Health Probes (`/health/live`, `/health/ready`), Prometheus `/metrics` & OpenAPI 3.1
+
+- **Phase / Milestone:** `Phase C` / `Milestone M3` (`TASK-011` -> `COMPLETED`)
+- **Task Branch:** `feat/TASK-011-health-probes-prometheus-metrics` (commit `fb6eecf`, merged into `development` via `3098a46`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added shared `packages/py-common/py_common/health.py` (`LivenessProbeView`, `ReadinessProbeView` verifying DB `SELECT 1` + Redis `PING` with `503` on failure, `make_health_urlpatterns`).
+  - Wired `/health/live/`, `/health/ready/`, `/metrics` (`django-prometheus`), and `/api/schema/` (`drf-spectacular` OpenAPI `3.1.0`) across all 5 microservices (`settings.py`, `urls.py`, `requirements.txt`), and updated `infrastructure/docker/docker-compose.yml` healthcheck to `/health/live/`.
+  - Hardened both `backend/api-gateway/nginx.conf` and `backend/api-gateway/templates/default.conf.template` to return `403` on `/metrics` and strip `X-Skip-Stock-Reservation`, `X-Internal-Service-Key`, and `X-User-Role`.
+  - Added `packages/py-common/tests/test_health_and_gateway.py` and `scripts/verify_probes_and_metrics.py`; verified `58/58` pytest tests and all 5 services' live/ready/metrics/schema endpoints passing (`ALL_TASK011_CHECKS_PASSED`).
+- **Next Scheduled Task:** `TASK-012` — `user-service` Auth & Escalation Vulnerability Remediation.
