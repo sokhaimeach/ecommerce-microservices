@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`7 COMPLETED`, `35 NOT_STARTED`)  
+**Total Tasks:** 42 (`8 COMPLETED`, `34 NOT_STARTED`)  
 **Last Updated:** 2026-12-21
 
 ---
@@ -77,12 +77,13 @@
 - **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-007-postgres-init-redis-persistence` (commit `1e6d465`) merged into `development` (`c2c5898`, explicit `--no-ff` merge); `python scripts/test_postgres_isolation.py` passed all 5 own-DB connections and 6 cross-DB denial assertions against `postgres:16-alpine` (`ALL_POSTGRES_ISOLATION_TESTS_PASSED`).
 
 #### `TASK-008` — Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`)
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-006`
 - **Description:** Create root `.dockerignore`, upgrade all 5 `backend/services/*/Dockerfile` images to multi-stage `python:3.12-slim` builds installing `packages/py-common` + `gunicorn` + `celery[redis]` as non-root `appuser` (`UID 10001`), add `envsubst`-templated `backend/api-gateway/Dockerfile`, and add multi-stage `nginx-unprivileged` Dockerfiles for `apps/web` and `apps/admin`.
 - **Acceptance Criteria:** All 8 images build cleanly, run as non-root UIDs, and remove `manage.py runserver` from production image entrypoints.
 - **Testing Requirements:** Build all 8 images and assert `id -u != 0` + HTTP health response.
+- **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-008-multistage-nonroot-dockerfiles` (commits `b7beed1`, `9f7e553`) merged into `development` (`dba558e`, explicit `--no-ff` merge); all 8 images built cleanly from repo root, verified non-root UIDs (`10001` for 5 Python services, `101` for `gateway`/`web`/`admin`), verified `gunicorn`/`celery`/`django_prometheus`/`py_common` imports, verified HTTP `200` health responses on `gateway`, `web`, `admin`, and `user-service` (Gunicorn), and verified `redis:7-alpine` with `infrastructure/redis/redis.conf` (`appendonly yes`, `PONG`).
 
 #### `TASK-009` — Docker Compose Dev & Prod Overlays with Healthchecks & Mailpit
 - **Status:** `NOT_STARTED`

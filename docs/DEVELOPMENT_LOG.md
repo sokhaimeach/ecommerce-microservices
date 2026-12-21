@@ -72,3 +72,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Updated `infrastructure/docker/.env.example` with per-service DB password variables, Redis/Celery URLs, Mailpit SMTP dev defaults, and Bakong webhook/sandbox settings.
   - Added and executed `scripts/test_postgres_isolation.py` against `postgres:16-alpine` (`ALL_POSTGRES_ISOLATION_TESTS_PASSED`).
 - **Next Scheduled Task:** `TASK-008` — Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`).
+
+---
+
+## `2026-12-21` — `TASK-008`: Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`)
+
+- **Phase / Milestone:** `Phase B` / `Milestone M2` (`TASK-008` -> `COMPLETED`)
+- **Task Branch:** `feat/TASK-008-multistage-nonroot-dockerfiles` (commits `b7beed1`, `9f7e553`, merged into `development` via `dba558e`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Created root `.dockerignore` excluding `.git`, `node_modules`, `dist`, `.env*`, `*.sqlite3`, `docs/`, and `archive/`.
+  - Upgraded all 5 `backend/services/*/Dockerfile` images to multi-stage `python:3.12-slim` builds compiling wheels for `packages/py-common`, service requirements, `gunicorn`, `celery[redis]`, and `django-prometheus`, running as non-root `appuser` (`UID 10001`) with `chown -R 10001:10001 /app` and Gunicorn production entrypoints (zero `manage.py runserver`).
+  - Added non-root `nginxinc/nginx-unprivileged:1.27-alpine` (`UID 101`) `backend/api-gateway/Dockerfile` with `envsubst` template `backend/api-gateway/templates/default.conf.template` (blocking `/internal/` and `/metrics` with `403`, stripping `X-Internal-Service-Key`, `X-User-Role`, and `X-Skip-Stock-Reservation`).
+  - Added multi-stage `node:22-alpine` -> `nginxinc/nginx-unprivileged:1.27-alpine` (`UID 101`) Dockerfiles and SPA `nginx.conf` for `apps/web` and `apps/admin`.
+  - Built all 8 images cleanly, verified `id -u` (`10001` / `101`), runtime imports, HTTP `200` health probes (`gateway`, `web`, `admin`, `user-service`), and `redis:7-alpine` with `infrastructure/redis/redis.conf` (`appendonly yes`, `PONG`).
+- **Next Scheduled Task:** `TASK-009` — Docker Compose Dev & Prod Overlays with Healthchecks & Mailpit.

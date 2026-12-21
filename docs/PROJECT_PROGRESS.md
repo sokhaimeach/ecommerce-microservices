@@ -2,13 +2,13 @@
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
 **Current Project Phase:** Phase B (`Milestone M2` — `IN_PROGRESS`)  
-**Current Milestone:** `M2` — Clean Git Governance & Docker Runtime Foundation (`TASK-007` Completed; `TASK-008` Ready)  
-**Overall Progress:** `7 / 42 Tasks Completed (16.7%)` · `1 / 15 Milestones Approved & Complete`  
+**Current Milestone:** `M2` — Clean Git Governance & Docker Runtime Foundation (`TASK-008` Completed; `TASK-009` Ready)  
+**Overall Progress:** `8 / 42 Tasks Completed (19.0%)` · `1 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-21`
 
 ---
 
-## 1. Completed Tasks (`7 / 42`)
+## 1. Completed Tasks (`8 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -17,15 +17,16 @@
 - [x] **`TASK-005`** — Working-Tree Preservation & `development` Branch Initialization (Branch `development`: commits `f456587`, `82fddf7`, `419fdb9`; `apps/web` 5/5 tests & prod build pass, `apps/admin` 7/7 tests & prod build pass)
 - [x] **`TASK-006`** — Root `README.md`, Secret Scrubbing & Legacy Monolith Archival (Branch `feat/TASK-006-readme-secrets-monolith-archive`, commits `17518e0`, `a0466f4`, `aa85872`, merged into `development` `9af1baa`; secret scan, `git log --follow`, and K8s YAML schema checks passed)
 - [x] **`TASK-007`** — Environment-Driven PostgreSQL 16 Init & Redis 7 Persistence Setup (Branch `feat/TASK-007-postgres-init-redis-persistence`, commit `1e6d465`, merged into `development` `c2c5898`; `scripts/test_postgres_isolation.py` passed against `postgres:16-alpine`)
+- [x] **`TASK-008`** — Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`) (Branch `feat/TASK-008-multistage-nonroot-dockerfiles`, commits `b7beed1`, `9f7e553`, merged into `development` `dba558e`; all 8 images built & verified non-root with HTTP `200` health probes)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-008` — Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`)** (`NOT_STARTED` — Ready to branch `feat/TASK-008-multistage-nonroot-dockerfiles` from `development`).
-- **Next Task:** **`TASK-009` — Docker Compose Dev & Prod Overlays with Healthchecks & Mailpit**.
+- **Current Task:** **`TASK-009` — Docker Compose Dev & Prod Overlays with Healthchecks & Mailpit** (`NOT_STARTED` — Ready to branch `feat/TASK-009-compose-dev-prod-overlays` from `development`).
+- **Next Task:** **`TASK-010` — Activate & Harden `packages/py-common` Across All 5 Microservices**.
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-007`: replaced `01-init-databases.sql` with env-driven `infrastructure/postgres/init/01-init-databases.sh`, added `infrastructure/redis/redis.conf` (`appendonly yes`), updated `infrastructure/docker/.env.example`, added & executed `scripts/test_postgres_isolation.py` (all 5 own-DB connections and 6 cross-DB denials verified), and merged into `development` (`c2c5898`).
+- **Last Completed Work:** Completed `TASK-008`: created root `.dockerignore`, upgraded all 5 backend Dockerfiles to multi-stage non-root `python:3.12-slim` (`UID 10001`, Gunicorn + Celery + `py-common`), added envsubst-templated `backend/api-gateway/Dockerfile`, and added multi-stage `nginx-unprivileged` Dockerfiles for `apps/web` and `apps/admin`; built & verified all 8 images plus `redis:7-alpine` persistence config and merged into `development` (`dba558e`).
 
 ---
 
@@ -34,7 +35,7 @@
 | Milestone | Title | Tasks | Status |
 | :--- | :--- | :--- | :--- |
 | **`M1`** | **Architecture, Brand & UI/UX Redesign Blueprint** | `TASK-001` – `TASK-004` | **COMPLETED & APPROVED** |
-| `M2` | Clean Git Governance & Docker Runtime Foundation | `TASK-005` – `TASK-009` | `IN_PROGRESS` (`3/5`) |
+| `M2` | Clean Git Governance & Docker Runtime Foundation | `TASK-005` – `TASK-009` | `IN_PROGRESS` (`4/5`) |
 | `M3` | Shared `py-common` & Hardened Identity/RBAC APIs | `TASK-010` – `TASK-013` | `NOT_STARTED` |
 | `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `NOT_STARTED` |
 | `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
