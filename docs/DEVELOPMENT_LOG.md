@@ -99,3 +99,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Added `infrastructure/docker/docker-compose.prod.yml` enforcing `DJANGO_DEBUG=False`, `PAYMENT_SANDBOX_ENABLED=False`, internal-only backend ports, and containerized `web` (`:4200`) & `admin` (`:4201`) SPAs.
   - Verified both overlays via `docker compose config`, asserted zero backend host ports in prod, booted all 10 containers to `(healthy)` under `-p ec-task009`, and verified gateway `/health/` (`200`), `/internal/test/` (`403`), `/metrics` (`403`), `web` `/health` (`200`), and `admin` `/health` (`200`) (`ALL_TASK009_COMPOSE_CHECKS_PASSED`).
 - **Next Scheduled Task:** `TASK-010` — Activate & Harden `packages/py-common` Across All 5 Microservices (`Milestone M3`).
+
+---
+
+## `2026-12-21` — `TASK-010`: Activate & Harden `packages/py-common` Across All 5 Microservices
+
+- **Phase / Milestone:** `Phase C` / `Milestone M3` (`TASK-010` -> `COMPLETED`)
+- **Task Branch:** `feat/TASK-010-harden-py-common` (commits `db632ba`, `0961236`, merged into `development` via `b025aa2`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Implemented hardened `packages/py-common` modules: `py_common.auth` (mandatory `JWT_SECRET_KEY`, `token_type == 'access'` enforcement, Redis `jti` revocation blocklist, `StatelessJWTAuthentication`), `py_common.permissions` (`IsInternalService` using `hmac.compare_digest`, `IsStaffOrAdmin`, `IsCourierOrAdmin`, `IsSuperUser`), `py_common.exceptions` (uniform DRF error envelope with lazy DRF import), `py_common.middleware` (`X-Request-ID` propagation + structured JSON access logging), and `py_common.http_client` (`InternalHTTPClient` + `get_internal_headers`).
+  - Removed 6 copy-pasted permission files (`apps/core/permissions.py` and `admin_permissions.py`) across `product-service`, `order-service`, `payment-service`, and `notification-service`; refactored `user-service/apps/accounts/authentication.py`, `order-service/apps/cart/views.py`, `order-service/apps/orders/client.py`, and `payment-service/apps/payments/client.py` to consume `py_common` with zero fallback secrets.
+  - Hardened all 5 `config/settings.py` defaults (`DJANGO_DEBUG=False`, strict `CORS_ALLOWED_ORIGINS`, `RequestIDAndLoggingMiddleware`, `custom_exception_handler`) and updated `.github/workflows/backend-tests.yml` to install `packages/py-common`.
+  - Verified `53/53` backend pytest tests passing in `python:3.12-slim` (`py-common` 6, `user-service` 12, `product-service` 13, `order-service` 13, `payment-service` 6, `notification-service` 3).
+- **Next Scheduled Task:** `TASK-011` — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics`.

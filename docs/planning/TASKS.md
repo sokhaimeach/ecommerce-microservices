@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`9 COMPLETED`, `33 NOT_STARTED`)  
+**Total Tasks:** 42 (`10 COMPLETED`, `32 NOT_STARTED`)  
 **Last Updated:** 2026-12-21
 
 ---
@@ -101,12 +101,13 @@
 ### Module: `packages/py-common` & `user-service`
 
 #### `TASK-010` — Activate & Harden `packages/py-common` Across All 5 Microservices
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-009`
 - **Description:** Implement unified `py_common.auth` (mandatory `JWT_SECRET_KEY`, `token_type == 'access'` check, Redis `jti` blocklist check), `py_common.permissions` (`IsInternalService` constant-time HMAC compare, `IsStaffOrAdmin`, `IsCourierOrAdmin`, `IsSuperUser`), `py_common.exceptions` (uniform error envelope), `py_common.middleware` (`X-Request-ID` + structured JSON logs), and `py_common.http_client`. Refactor all 5 services to consume `py_common` and secure `settings.py` defaults (`DEBUG=False`, strict CORS allowlist).
 - **Acceptance Criteria:** Zero copy-pasted auth/permission files or fallback JWT secrets remain across the 5 services.
 - **Testing Requirements:** Dedicated `pytest` suite for `packages/py-common` covering token validation, revocation, RBAC, and error serialization.
+- **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-010-harden-py-common` (commits `db632ba`, `0961236`) merged into `development` (`b025aa2`, explicit `--no-ff` merge); deleted 6 copy-pasted permission files across the 5 services, removed all hardcoded JWT/internal fallback secrets, hardened `DEBUG=False` & strict `CORS_ALLOWED_ORIGINS`; verified `53/53` backend pytest tests passing (`py-common` 6, `user-service` 12, `product-service` 13, `order-service` 13, `payment-service` 6, `notification-service` 3).
 
 #### `TASK-011` — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics`
 - **Status:** `NOT_STARTED`
