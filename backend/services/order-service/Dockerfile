@@ -1,15 +1,45 @@
-FROM python:3.12-slim
+# syntax=docker/dockerfile:1
+# Multi-stage non-root production image for order-service (build context: repo root)
+
+FROM python:3.12-slim AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+WORKDIR /build
+
+COPY packages/py-common /build/packages/py-common
+COPY backend/services/order-service/requirements.txt /build/requirements.txt
+
+RUN pip install --no-cache-dir --upgrade pip wheel \
+    && pip wheel --no-cache-dir --wheel-dir /wheels \
+       /build/packages/py-common \
+       -r /build/requirements.txt \
+       "gunicorn>=23.0.0,<24.0.0" \
+       "celery[redis]>=5.4.0,<6.0.0" \
+       "django-prometheus>=2.3.1,<3.0.0"
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN groupadd --gid 10001 appuser \
+    && useradd --uid 10001 --gid 10001 --create-home --shell /sbin/nologin appuser
+
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY --from=builder /wheels /wheels
+RUN pip install --no-cache-dir --no-index --find-links=/wheels /wheels/*.whl \
+    && rm -rf /wheels
 
-COPY . .
+COPY --chown=10001:10001 backend/services/order-service /app
+
+USER 10001:10001
 
 EXPOSE 8000
 
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request; exec('ok=False\nfor u in (\"http://127.0.0.1:8000/health/live/\",\"http://127.0.0.1:8000/health/\"):\n try:\n  r=urllib.request.urlopen(u,timeout=3)\n  if r.status<500:\n   ok=True\n   break\n except Exception:\n  pass\nraise SystemExit(0 if ok else 1)')"
+
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--threads", "2", "--timeout", "30", "--access-logfile", "-"]
