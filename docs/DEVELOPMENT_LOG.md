@@ -59,3 +59,16 @@ This document maintains an append-only chronological engineering ledger of major
   - `9af1baa` — `merge: integrate TASK-006 root README, secret scrubbing, and monolith archival` (on `development`)
 - **Verification:** Tracked-file secret scan (zero plaintext credentials), `.gitignore` check (`services-secrets.yaml` ignored), `git log --follow archive/ecommerce-django-backend/manage.py` (`17518e0`, `9f30c8b`), and Python `yaml.safe_load` schema validation on generated Secret, example template, and Grafana deployment all passed.
 - **Next Scheduled Task:** `TASK-007` — Environment-Driven PostgreSQL 16 Init & Redis 7 Persistence Setup (`feat/TASK-007-postgres-init-redis-persistence`).
+
+---
+
+## `2026-12-21` — `TASK-007`: Environment-Driven PostgreSQL 16 Init & Redis 7 Persistence Setup
+
+- **Phase / Milestone:** `Phase B` / `Milestone M2` (`TASK-007` -> `COMPLETED`)
+- **Task Branch:** `feat/TASK-007-postgres-init-redis-persistence` (commit `1e6d465`, merged into `development` via `c2c5898`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Removed hardcoded `infrastructure/postgres/init/01-init-databases.sql` and replaced it with executable, env-driven `infrastructure/postgres/init/01-init-databases.sh` that fails fast on missing DB passwords, creates 5 non-superuser roles, revokes `PUBLIC` privileges on all 5 databases and `postgres`, and grants exclusive ownership/connect to each service role.
+  - Added `infrastructure/redis/redis.conf` with AOF persistence (`appendonly yes`, `appendfsync everysec`), RDB snapshots, and `maxmemory-policy noeviction` for Celery durability.
+  - Updated `infrastructure/docker/.env.example` with per-service DB password variables, Redis/Celery URLs, Mailpit SMTP dev defaults, and Bakong webhook/sandbox settings.
+  - Added and executed `scripts/test_postgres_isolation.py` against `postgres:16-alpine` (`ALL_POSTGRES_ISOLATION_TESTS_PASSED`).
+- **Next Scheduled Task:** `TASK-008` — Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`).

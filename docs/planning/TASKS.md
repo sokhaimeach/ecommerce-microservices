@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`6 COMPLETED`, `36 NOT_STARTED`)  
+**Total Tasks:** 42 (`7 COMPLETED`, `35 NOT_STARTED`)  
 **Last Updated:** 2026-12-21
 
 ---
@@ -68,12 +68,13 @@
 - **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-006-readme-secrets-monolith-archive` (commits `17518e0`, `a0466f4`, `aa85872`) merged into `development` (`9af1baa`, explicit `--no-ff` merge since `gh` CLI is not on `PATH`); verified zero plaintext credentials in `infrastructure/kubernetes/` & `infrastructure/monitoring/`, `.gitignore` ignores `services-secrets.yaml`, `git log --follow` traces `archive/ecommerce-django-backend/manage.py` back to `9f30c8b`, and `scripts/generate_k8s_secrets.py` + example/Grafana manifests passed YAML schema validation.
 
 #### `TASK-007` — Environment-Driven PostgreSQL 16 Init & Redis 7 Persistence Setup
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-006`
 - **Description:** Replace hardcoded weak passwords in `01-init-databases.sql` with env-driven `infrastructure/postgres/init/01-init-databases.sh`, add `infrastructure/redis/redis.conf` (`appendonly yes`), and update `infrastructure/docker/.env.example`.
 - **Acceptance Criteria:** Fresh Postgres boot initializes `user_db`, `product_db`, `order_db`, `payment_db`, and `notification_db` with dedicated env-injected role credentials and strict cross-DB isolation.
 - **Testing Requirements:** Automated Postgres role-isolation test confirming `order_user` is denied connection to `user_db` and `payment_db`.
+- **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-007-postgres-init-redis-persistence` (commit `1e6d465`) merged into `development` (`c2c5898`, explicit `--no-ff` merge); `python scripts/test_postgres_isolation.py` passed all 5 own-DB connections and 6 cross-DB denial assertions against `postgres:16-alpine` (`ALL_POSTGRES_ISOLATION_TESTS_PASSED`).
 
 #### `TASK-008` — Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`)
 - **Status:** `NOT_STARTED`
