@@ -15,7 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         service:
-          - ecommerce-django-backend
           - services/user-service
           - services/product-service
           - services/order-service

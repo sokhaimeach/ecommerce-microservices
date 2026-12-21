@@ -6,6 +6,8 @@
 .env.*
 !.env.example
 !*.env.example
+infrastructure/kubernetes/secrets/services-secrets.yaml
+infrastructure/kubernetes/**/secrets/*.secret.yaml
 
 # Python & Django
 __pycache__/
