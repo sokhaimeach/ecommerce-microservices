@@ -86,3 +86,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Added multi-stage `node:22-alpine` -> `nginxinc/nginx-unprivileged:1.27-alpine` (`UID 101`) Dockerfiles and SPA `nginx.conf` for `apps/web` and `apps/admin`.
   - Built all 8 images cleanly, verified `id -u` (`10001` / `101`), runtime imports, HTTP `200` health probes (`gateway`, `web`, `admin`, `user-service`), and `redis:7-alpine` with `infrastructure/redis/redis.conf` (`appendonly yes`, `PONG`).
 - **Next Scheduled Task:** `TASK-009` — Docker Compose Dev & Prod Overlays with Healthchecks & Mailpit.
+
+---
+
+## `2026-12-21` — `TASK-009`: Docker Compose Dev & Prod Overlays with Healthchecks & Mailpit (`Milestone M2 COMPLETED`)
+
+- **Phase / Milestone:** `Phase B` / `Milestone M2` (`TASK-009` -> `COMPLETED`; **Milestone `M2` COMPLETED `5/5`**)
+- **Task Branch:** `feat/TASK-009-compose-dev-prod-overlays` (commit `d47dc84`, merged into `development` via `45f7f42`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Upgraded `infrastructure/docker/docker-compose.yml` to a hardened base topology using env-driven Postgres 16 + Redis 7 AOF persistence, Gunicorn entrypoints, `expose: ["8000"]` (zero host port bindings on backend services), and container healthchecks across every service.
+  - Added `infrastructure/docker/docker-compose.dev.yml` with bind mounts across all 5 microservices + `packages/py-common`, localhost-only debug ports (`127.0.0.1:8001..8005`), hot-reload dev servers, and `axllent/mailpit` (`:1025` SMTP / `:8025` UI).
+  - Added `infrastructure/docker/docker-compose.prod.yml` enforcing `DJANGO_DEBUG=False`, `PAYMENT_SANDBOX_ENABLED=False`, internal-only backend ports, and containerized `web` (`:4200`) & `admin` (`:4201`) SPAs.
+  - Verified both overlays via `docker compose config`, asserted zero backend host ports in prod, booted all 10 containers to `(healthy)` under `-p ec-task009`, and verified gateway `/health/` (`200`), `/internal/test/` (`403`), `/metrics` (`403`), `web` `/health` (`200`), and `admin` `/health` (`200`) (`ALL_TASK009_COMPOSE_CHECKS_PASSED`).
+- **Next Scheduled Task:** `TASK-010` — Activate & Harden `packages/py-common` Across All 5 Microservices (`Milestone M3`).
