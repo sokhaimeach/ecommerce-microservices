@@ -1,0 +1,42 @@
+# Git & Docs
+.git
+.gitignore
+.gitattributes
+docs/
+archive/
+*.md
+
+# Secrets & Environment Files (NEVER copy into Docker images)
+.env
+.env.*
+*.env
+*.env.local
+infrastructure/kubernetes/secrets/services-secrets.yaml
+
+# Python caches & local DBs
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+*.sqlite3-journal
+.pytest_cache/
+.venv/
+venv/
+htmlcov/
+.coverage
+
+# Node / Angular / Turbo artifacts
+node_modules/
+.angular/
+.turbo/
+dist/
+*.tsbuildinfo
+*.log
+
+# IDE & Agent metadata
+.vscode/
+.idea/
+.agent/
+.agents/
+.DS_Store
+Thumbs.db
