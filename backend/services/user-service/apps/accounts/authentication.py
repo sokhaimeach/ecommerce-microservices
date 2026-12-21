@@ -35,6 +35,9 @@ def decode_token(token, token_type="access"):
 
 
 class JWTAuthentication(authentication.BaseAuthentication):
+    def authenticate_header(self, request):
+        return "Bearer"
+
     def authenticate(self, request):
         token = extract_bearer_token(request)
         if not token:

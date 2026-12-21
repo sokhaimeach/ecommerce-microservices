@@ -199,6 +199,9 @@ if authentication is not None and exceptions is not None:
     class StatelessJWTAuthentication(authentication.BaseAuthentication):
         """DRF authentication backend using verified stateless access JWTs."""
 
+        def authenticate_header(self, request):
+            return "Bearer"
+
         def authenticate(self, request):
             token = extract_bearer_token(request)
             if not token:
