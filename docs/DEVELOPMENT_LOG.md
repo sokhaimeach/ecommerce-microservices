@@ -41,3 +41,21 @@ This document maintains an append-only chronological engineering ledger of major
   - `419fdb9` — `docs(governance): add permanent Git workflow, architecture, design, and roadmap docs (TASK-005)`
 - **Environment Notes:** `turbo` cannot spawn `pnpm` directly when `pnpm` is only available via Corepack; use `corepack pnpm --filter <pkg> <script>` on this Windows host. `gh` CLI is not currently on `PATH`.
 - **Next Scheduled Task:** `TASK-006` — Root `README.md`, Secret Scrubbing & Legacy Monolith Archival (`feat/TASK-006-readme-secrets-monolith-archive`).
+
+---
+
+## `2026-12-21` — `TASK-006`: Root `README.md`, Secret Scrubbing & Legacy Monolith Archival
+
+- **Phase / Milestone:** `Phase B` / `Milestone M2` (`TASK-006` -> `COMPLETED`)
+- **Task Branch:** `feat/TASK-006-readme-secrets-monolith-archive` (merged into `development` via `9af1baa`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Archived `backend/ecommerce-django-backend/` to `archive/ecommerce-django-backend/` via `git mv` (88 files renamed at 100% similarity, full `git log --follow` history preserved back to `9f30c8b`), added `archive/README.md`, and removed the legacy monolith from `.github/workflows/backend-tests.yml`.
+  - Removed plaintext `infrastructure/kubernetes/secrets/services-secrets.yaml`, added `infrastructure/kubernetes/secrets/services-secrets.example.yaml` and `scripts/generate_k8s_secrets.py`, updated `infrastructure/monitoring/grafana/deployment.yaml` to reference `services-secrets`/`GRAFANA_ADMIN_PASSWORD` via `secretKeyRef`, and added generated K8s secret paths to `.gitignore`.
+  - Authored root `README.md` covering architecture, monorepo layout, local quickstart (`corepack pnpm`), Docker/backend testing, secret generation, Git workflow, and documentation index.
+- **Commits & Merge:**
+  - `17518e0` — `chore(monolith): archive legacy Django monolith to archive/ (TASK-006)`
+  - `a0466f4` — `fix(security): scrub plaintext K8s and Grafana secrets and add secret generator (TASK-006)`
+  - `aa85872` — `docs(readme): add root repository README (TASK-006)`
+  - `9af1baa` — `merge: integrate TASK-006 root README, secret scrubbing, and monolith archival` (on `development`)
+- **Verification:** Tracked-file secret scan (zero plaintext credentials), `.gitignore` check (`services-secrets.yaml` ignored), `git log --follow archive/ecommerce-django-backend/manage.py` (`17518e0`, `9f30c8b`), and Python `yaml.safe_load` schema validation on generated Secret, example template, and Grafana deployment all passed.
+- **Next Scheduled Task:** `TASK-007` — Environment-Driven PostgreSQL 16 Init & Redis 7 Persistence Setup (`feat/TASK-007-postgres-init-redis-persistence`).

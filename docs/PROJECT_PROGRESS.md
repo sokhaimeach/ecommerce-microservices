@@ -2,28 +2,29 @@
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
 **Current Project Phase:** Phase B (`Milestone M2` — `IN_PROGRESS`)  
-**Current Milestone:** `M2` — Clean Git Governance & Docker Runtime Foundation (`TASK-005` Completed; `TASK-006` Ready)  
-**Overall Progress:** `5 / 42 Tasks Completed (11.9%)` · `1 / 15 Milestones Approved & Complete`  
+**Current Milestone:** `M2` — Clean Git Governance & Docker Runtime Foundation (`TASK-006` Completed; `TASK-007` Ready)  
+**Overall Progress:** `6 / 42 Tasks Completed (14.3%)` · `1 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-21`
 
 ---
 
-## 1. Completed Tasks (`5 / 42`)
+## 1. Completed Tasks (`6 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
 - [x] **`TASK-003`** — UI/UX Audit, Brand Identity Proposal, `@ec/ui` Design System & Storefront/Admin Redesign Blueprints (`docs/design/*`)
 - [x] **`TASK-004`** — Extended 42-Task / 15-Milestone Roadmap & Permanent Repository Tracking System (`AGENTS.md`, `docs/planning/*`, `docs/PROJECT_PROGRESS.md`, `docs/SESSION_HANDOVER.md`, `docs/DEVELOPMENT_LOG.md`)
 - [x] **`TASK-005`** — Working-Tree Preservation & `development` Branch Initialization (Branch `development`: commits `f456587`, `82fddf7`, `419fdb9`; `apps/web` 5/5 tests & prod build pass, `apps/admin` 7/7 tests & prod build pass)
+- [x] **`TASK-006`** — Root `README.md`, Secret Scrubbing & Legacy Monolith Archival (Branch `feat/TASK-006-readme-secrets-monolith-archive`, commits `17518e0`, `a0466f4`, `aa85872`, merged into `development` `9af1baa`; secret scan, `git log --follow`, and K8s YAML schema checks passed)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-006` — Root `README.md`, Secret Scrubbing & Legacy Monolith Archival (`git mv` to `archive/ecommerce-django-backend/`)** (`NOT_STARTED` — Ready to branch `feat/TASK-006-readme-secrets-monolith-archive` from `development`).
-- **Next Task:** **`TASK-007` — Environment-Driven PostgreSQL 16 Init & Redis 7 Persistence Setup**.
+- **Current Task:** **`TASK-007` — Environment-Driven PostgreSQL 16 Init & Redis 7 Persistence Setup** (`NOT_STARTED` — Ready to branch `feat/TASK-007-postgres-init-redis-persistence` from `development`).
+- **Next Task:** **`TASK-008` — Multi-Stage Non-Root Dockerfiles (`backend`, `gateway`, `web`, `admin`)**.
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Established Permanent Git Branching, Commit, Push & Merge Workflow in `AGENTS.md` and aligned `contribution.md`; verified `apps/web` and `apps/admin` lint, Vitest smoke tests, and Angular production builds; initialized `development` from `main`, normalized `.gitattributes` LF rules, preserved all pre-existing working-tree files cleanly, and pushed `development` to `origin`.
+- **Last Completed Work:** Completed `TASK-006`: authored root `README.md` and `archive/README.md`, archived `backend/ecommerce-django-backend/` to `archive/ecommerce-django-backend/` via `git mv` with intact history, removed monolith from `.github/workflows/backend-tests.yml`, scrubbed plaintext credentials from `services-secrets.yaml` and `grafana/deployment.yaml`, added `services-secrets.example.yaml` + `scripts/generate_k8s_secrets.py`, and merged into `development` (`9af1baa`).
 
 ---
 
@@ -32,7 +33,7 @@
 | Milestone | Title | Tasks | Status |
 | :--- | :--- | :--- | :--- |
 | **`M1`** | **Architecture, Brand & UI/UX Redesign Blueprint** | `TASK-001` – `TASK-004` | **COMPLETED & APPROVED** |
-| `M2` | Clean Git Governance & Docker Runtime Foundation | `TASK-005` – `TASK-009` | `IN_PROGRESS` (`1/5`) |
+| `M2` | Clean Git Governance & Docker Runtime Foundation | `TASK-005` – `TASK-009` | `IN_PROGRESS` (`2/5`) |
 | `M3` | Shared `py-common` & Hardened Identity/RBAC APIs | `TASK-010` – `TASK-013` | `NOT_STARTED` |
 | `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `NOT_STARTED` |
 | `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
@@ -53,7 +54,7 @@
 
 1. **[CRITICAL - SEC]** `user-service` raw-email Google OAuth takeover & writable `is_staff` on `/users/me/` -> Scheduled in `TASK-012`.
 2. **[CRITICAL - SEC]** Client-supplied `unit_price` trusted at checkout, `X-Skip-Stock-Reservation` bypass, unauthenticated `/payments/<id>/verify/`, and unconditional `"Simulate Bakong Pay"` UI button -> Scheduled in `TASK-011`, `TASK-016`, `TASK-018`, `TASK-029`.
-3. **[CRITICAL - SEC]** Hardcoded `admin@clothes.ec` login credentials in `admin-login-page.ts` and plaintext K8s `services-secrets.yaml` -> Scheduled in `TASK-006`, `TASK-032`, `TASK-040`.
+3. **[CRITICAL - SEC]** Hardcoded `admin@clothes.ec` login credentials in `admin-login-page.ts` -> Scheduled in `TASK-032` *(plaintext K8s `services-secrets.yaml` and Grafana `"admin123"` remediated in `TASK-006`)*.
 4. **[HIGH - DATA]** Abandoned 15-minute `StockReservation` locks never expire & concurrent `/release/` lacks row lock -> Scheduled in `TASK-015`, `TASK-020`.
 5. **[HIGH - UI/BRAND]** Generic `"C"` box placeholder logo, inconsistent typography, missing Dark Mode, 1,252-line monolithic components, `localStorage`-only `/profile` & Cart, hardcoded fake Admin Sales Trajectory chart & Fleet Dispatch couriers, and missing Admin `Payments`, `Reports`, `Settings`, and `Users/Roles` modules -> Scheduled in `TASK-013`–`TASK-018` and `TASK-022`–`TASK-037`.
 6. **[HIGH - K8S]** Stateless K8s `postgres` without PVC/init script, `gateway` missing `nginx.conf`, `Ingress` `rewrite-target: /` bug, and missing `/metrics` endpoints -> Scheduled in `TASK-011`, `TASK-040`, `TASK-041`.

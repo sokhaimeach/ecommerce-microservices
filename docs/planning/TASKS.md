@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`5 COMPLETED`, `37 NOT_STARTED`)  
+**Total Tasks:** 42 (`6 COMPLETED`, `36 NOT_STARTED`)  
 **Last Updated:** 2026-12-21
 
 ---
@@ -59,12 +59,13 @@
 - **Integration Metadata (`2026-12-21`):** Branch `development` initialized from `main` (`21d63ea`) with baseline commits `f456587` (preserved Angular baseline), `82fddf7` (`.gitattributes`), and `419fdb9` (permanent governance & M1 docs); verified `apps/web` (`lint` pass, `5/5` tests pass, `build` pass) and `apps/admin` (`lint` pass, `7/7` tests pass, `build` pass).
 
 #### `TASK-006` — Root `README.md`, Secret Scrubbing & Legacy Monolith Archival
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-005`
 - **Description:** Author root `README.md`; replace committed plaintext Kubernetes/Grafana secrets (`services-secrets.yaml`) with `services-secrets.example.yaml` + `scripts/generate_k8s_secrets.py`; and **archive** (do NOT delete) `backend/ecommerce-django-backend/` to `archive/ecommerce-django-backend/` via `git mv` (preserving 100% of files and `git log --follow` history), adding `archive/README.md` and removing it from `.github/workflows/backend-tests.yml`.
 - **Acceptance Criteria:** Root `README.md` exists; zero plaintext credentials tracked in `infrastructure/kubernetes/` or `infrastructure/monitoring/`; monolith archived cleanly under `archive/ecommerce-django-backend/` with intact Git history and zero broken imports across active services.
 - **Testing Requirements:** Git tracked-file secret scan, `git log --follow archive/ecommerce-django-backend/manage.py` history check, and generated K8s Secret YAML schema check.
+- **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-006-readme-secrets-monolith-archive` (commits `17518e0`, `a0466f4`, `aa85872`) merged into `development` (`9af1baa`, explicit `--no-ff` merge since `gh` CLI is not on `PATH`); verified zero plaintext credentials in `infrastructure/kubernetes/` & `infrastructure/monitoring/`, `.gitignore` ignores `services-secrets.yaml`, `git log --follow` traces `archive/ecommerce-django-backend/manage.py` back to `9f30c8b`, and `scripts/generate_k8s_secrets.py` + example/Grafana manifests passed YAML schema validation.
 
 #### `TASK-007` — Environment-Driven PostgreSQL 16 Init & Redis 7 Persistence Setup
 - **Status:** `NOT_STARTED`
