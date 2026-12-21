@@ -38,6 +38,13 @@ class CustomerAddress(TimeStampedModel):
             models.Index(fields=['user', 'is_default']),
             models.Index(fields=['city_province', 'khan_district']),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user'],
+                condition=models.Q(is_default=True, user__isnull=False),
+                name='unique_default_address_per_user',
+            ),
+        ]
 
     def __str__(self):
         return f"{self.full_name} - {self.city_province}, {self.khan_district or ''}"

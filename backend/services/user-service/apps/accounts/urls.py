@@ -5,6 +5,7 @@ from apps.accounts.views import (
     AdminLoginView,
     GoogleAuthView,
     RefreshTokenView,
+    LogoutView,
     CurrentUserView,
     UserDetailView,
     AddressListCreateView,
@@ -22,6 +23,7 @@ urlpatterns = [
     path('api/v1/auth/admin/login/', AdminLoginView.as_view(), name='auth-admin-login'),
     path('api/v1/auth/google/', GoogleAuthView.as_view(), name='auth-google'),
     path('api/v1/auth/refresh/', RefreshTokenView.as_view(), name='auth-refresh'),
+    path('api/v1/auth/logout/', LogoutView.as_view(), name='auth-logout'),
 
     # Users
     path('api/v1/users/me/', CurrentUserView.as_view(), name='user-me'),
