@@ -1,0 +1,97 @@
+# Development Docker Compose Overlay
+# Adds source bind mounts on all 5 microservices + packages/py-common,
+# localhost-only debug ports, hot-reload dev servers, and Mailpit SMTP inspector (:8025).
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8025/livez >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-network
+
+  user-service:
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    environment:
+      - DJANGO_DEBUG=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/user-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+    ports:
+      - "127.0.0.1:8001:8000"
+
+  product-service:
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    environment:
+      - DJANGO_DEBUG=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/product-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+    ports:
+      - "127.0.0.1:8002:8000"
+
+  order-service:
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    environment:
+      - DJANGO_DEBUG=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/order-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+    ports:
+      - "127.0.0.1:8003:8000"
+
+  payment-service:
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    environment:
+      - DJANGO_DEBUG=True
+      - PAYMENT_SANDBOX_ENABLED=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/payment-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+    ports:
+      - "127.0.0.1:8004:8000"
+
+  notification-service:
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    environment:
+      - DJANGO_DEBUG=True
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/notification-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+    ports:
+      - "127.0.0.1:8005:8000"
+    depends_on:
+      mailpit:
+        condition: service_healthy

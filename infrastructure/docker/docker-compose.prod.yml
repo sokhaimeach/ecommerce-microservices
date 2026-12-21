@@ -1,0 +1,63 @@
+# Production-Parity Docker Compose Overlay
+# Runs Gunicorn with DJANGO_DEBUG=False, keeps backend ports 8001-8005 internal-only
+# (preventing direct host access to /internal/*), and serves containerized Angular SPAs.
+
+services:
+  user-service:
+    environment:
+      - DJANGO_DEBUG=False
+
+  product-service:
+    environment:
+      - DJANGO_DEBUG=False
+
+  order-service:
+    environment:
+      - DJANGO_DEBUG=False
+
+  payment-service:
+    environment:
+      - DJANGO_DEBUG=False
+      - PAYMENT_SANDBOX_ENABLED=False
+
+  notification-service:
+    environment:
+      - DJANGO_DEBUG=False
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-4200}:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-network
+
+  admin:
+    build:
+      context: ../..
+      dockerfile: apps/admin/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_PORT:-4201}:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-network
