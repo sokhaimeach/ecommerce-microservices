@@ -34,6 +34,7 @@ RUN pip install --no-cache-dir --no-index --find-links=/wheels /wheels/*.whl \
     && rm -rf /wheels
 
 COPY --chown=10001:10001 backend/services/user-service /app
+RUN chown -R 10001:10001 /app
 
 USER 10001:10001
 
