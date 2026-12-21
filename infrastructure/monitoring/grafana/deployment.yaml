@@ -20,7 +20,10 @@ spec:
             - containerPort: 3000
           env:
             - name: GF_SECURITY_ADMIN_PASSWORD
-              value: "admin123"
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: GRAFANA_ADMIN_PASSWORD
 ---
 apiVersion: v1
 kind: Service
