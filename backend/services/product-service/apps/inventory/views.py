@@ -16,8 +16,7 @@ from apps.inventory.serializers import (
     AdminInventoryItemSerializer,
 )
 
-from apps.core.permissions import IsInternalService
-from apps.core.admin_permissions import IsAdminOrStaffUser
+from py_common.permissions import IsInternalService, IsStaffOrAdmin as IsAdminOrStaffUser
 
 class VariantStockDetailView(APIView):
     permission_classes = [permissions.AllowAny]

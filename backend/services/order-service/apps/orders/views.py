@@ -20,7 +20,7 @@ from apps.orders.serializers import (
     AdminOrderListSerializer,
     AdminOrderDetailSerializer,
 )
-from apps.core.admin_permissions import IsAdminOrStaffUser
+from py_common.permissions import IsStaffOrAdmin as IsAdminOrStaffUser
 from apps.orders.services import CheckoutService
 from apps.orders.client import ProductServiceClient, NotificationServiceClient
 from apps.cart.views import get_or_create_cart, get_current_user_id
@@ -143,7 +143,7 @@ class OrderDetailView(generics.RetrieveAPIView):
         # Prevent enumeration / IDOR: unauthenticated requests without token get empty queryset -> 404
         return Order.objects.none()
 
-from apps.core.permissions import IsInternalService
+from py_common.permissions import IsInternalService
 
 class InternalOrderStatusUpdateView(APIView):
     permission_classes = [IsInternalService]

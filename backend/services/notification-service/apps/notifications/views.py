@@ -27,7 +27,7 @@ class HealthCheckView(APIView):
             "timestamp": timezone.now().isoformat()
         }, status=status.HTTP_200_OK if db_status == "healthy" else status.HTTP_503_SERVICE_UNAVAILABLE)
 
-from apps.core.permissions import IsInternalService
+from py_common.permissions import IsInternalService
 
 class CreateNotificationView(APIView):
     permission_classes = [IsInternalService]

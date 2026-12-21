@@ -7,12 +7,7 @@ PRODUCT_SERVICE_URL = os.environ.get('PRODUCT_SERVICE_URL', 'http://product-serv
 PAYMENT_SERVICE_URL = os.environ.get('PAYMENT_SERVICE_URL', 'http://payment-service:8000')
 NOTIFICATION_SERVICE_URL = os.environ.get('NOTIFICATION_SERVICE_URL', 'http://notification-service:8000')
 
-def get_internal_headers() -> dict:
-    key = os.environ.get('INTERNAL_SERVICE_KEY', getattr(settings, 'INTERNAL_SERVICE_KEY', 'ec-internal-shared-secret-key-2026'))
-    return {
-        'Content-Type': 'application/json',
-        'X-Internal-Service-Key': key,
-    }
+from py_common.http_client import get_internal_headers
 
 class ProductServiceClient:
     @classmethod
