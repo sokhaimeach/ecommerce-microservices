@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase C (`Milestone M3` — `IN_PROGRESS` `2/4`; `Milestone M2` **COMPLETED**)  
-**Current Milestone:** `M3` — Shared `py-common` & Hardened Identity/RBAC APIs (`TASK-011` Completed; `TASK-012` Ready)  
-**Overall Progress:** `11 / 42 Tasks Completed (26.2%)` · `2 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase C (`Milestone M3` — `IN_PROGRESS` `3/4`; `Milestone M2` **COMPLETED**)  
+**Current Milestone:** `M3` — Shared `py-common` & Hardened Identity/RBAC APIs (`TASK-012` Completed; `TASK-013` Ready)  
+**Overall Progress:** `12 / 42 Tasks Completed (28.6%)` · `2 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-21`
 
 ---
 
-## 1. Completed Tasks (`11 / 42`)
+## 1. Completed Tasks (`12 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -21,15 +21,16 @@
 - [x] **`TASK-009`** — Docker Compose Dev & Prod Overlays with Healthchecks & Mailpit (Branch `feat/TASK-009-compose-dev-prod-overlays`, commit `d47dc84`, merged into `development` `45f7f42`; all 10 prod-overlay containers reached `(healthy)`, internal endpoints blocked `403`, gateway/web/admin health `200`)
 - [x] **`TASK-010`** — Activate & Harden `packages/py-common` Across All 5 Microservices (Branch `feat/TASK-010-harden-py-common`, commits `db632ba`, `0961236`, merged into `development` `b025aa2`; `53/53` pytest tests passed across `py-common` and all 5 services)
 - [x] **`TASK-011`** — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics` (Branch `feat/TASK-011-health-probes-prometheus-metrics`, commit `fb6eecf`, merged into `development` `3098a46`; `58/58` pytest tests + all 5 service live/ready/metrics/OpenAPI 3.1 checks passed)
+- [x] **`TASK-012`** — `user-service` Auth & Escalation Vulnerability Remediation (Branch `feat/TASK-012-user-auth-security-hardening`, commits `8bddbf4`, `2aa597e`, merged into `development` `2554eb1`; `24/24` `user-service` tests, `11/11` `py-common` tests, and `apps/web` `9/9` tests + prod build passed)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-012` — `user-service` Auth & Escalation Vulnerability Remediation** (`NOT_STARTED` — Ready to branch `feat/TASK-012-user-auth-security-hardening` from `development`).
-- **Next Task:** **`TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs**.
+- **Current Task:** **`TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs** (`NOT_STARTED` — Ready to branch `feat/TASK-013-user-roles-customer-directory` from `development`).
+- **Next Task:** **`TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API**.
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-011`: implemented shared `py_common.health` (`/health/live/`, `/health/ready/` verifying Postgres + Redis with `503` on failure), mounted `django-prometheus` `/metrics` and `drf-spectacular` OpenAPI 3.1 `/api/schema/` across all 5 services, hardened both Nginx gateway configs (`/metrics` `403`, `X-Skip-Stock-Reservation` stripped), passed `58/58` pytest tests + all 5 service checks, and merged into `development` (`3098a46`).
+- **Last Completed Work:** Completed `TASK-012`: remediated Google OAuth raw-email takeover, enforced `email_verified` + `aud == GOOGLE_CLIENT_ID` + explicit `redirect_uri` + frontend CSRF `state` validation, locked `is_staff`/`is_superuser`/`is_active` read-only on `PATCH /users/me/`, locked `GET /users/<id>/` to `IsStaffOrAdmin`, added refresh token rotation + `POST /auth/logout/` Redis `jti` revocation returning `401`, added partial unique index on default `CustomerAddress`, and merged into `development` (`2554eb1`).
 
 ---
 
@@ -39,7 +40,7 @@
 | :--- | :--- | :--- | :--- |
 | **`M1`** | **Architecture, Brand & UI/UX Redesign Blueprint** | `TASK-001` – `TASK-004` | **COMPLETED & APPROVED** |
 | **`M2`** | **Clean Git Governance & Docker Runtime Foundation** | `TASK-005` – `TASK-009` | **COMPLETED (`5/5`)** |
-| `M3` | Shared `py-common` & Hardened Identity/RBAC APIs | `TASK-010` – `TASK-013` | `IN_PROGRESS` (`2/4`) |
+| `M3` | Shared `py-common` & Hardened Identity/RBAC APIs | `TASK-010` – `TASK-013` | `IN_PROGRESS` (`3/4`) |
 | `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `NOT_STARTED` |
 | `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
 | `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `NOT_STARTED` |
@@ -57,7 +58,7 @@
 
 ## 4. Known Issues Registry (Scheduled in Roadmap)
 
-1. **[CRITICAL - SEC]** `user-service` raw-email Google OAuth takeover & writable `is_staff` on `/users/me/` -> Scheduled in `TASK-012`.
+1. **[RESOLVED - SEC]** `user-service` raw-email Google OAuth takeover, writable `is_staff`/`is_active` on `/users/me/`, IDOR on `/users/<id>/`, missing logout/refresh rotation, and missing OAuth CSRF `state` validation -> Remediated & regression-tested in `TASK-012` (`2554eb1`).
 2. **[CRITICAL - SEC]** Client-supplied `unit_price` trusted at checkout, `X-Skip-Stock-Reservation` bypass, unauthenticated `/payments/<id>/verify/`, and unconditional `"Simulate Bakong Pay"` UI button -> Scheduled in `TASK-011`, `TASK-016`, `TASK-018`, `TASK-029`.
 3. **[CRITICAL - SEC]** Hardcoded `admin@clothes.ec` login credentials in `admin-login-page.ts` -> Scheduled in `TASK-032` *(plaintext K8s `services-secrets.yaml` and Grafana `"admin123"` remediated in `TASK-006`)*.
 4. **[HIGH - DATA]** Abandoned 15-minute `StockReservation` locks never expire & concurrent `/release/` lacks row lock -> Scheduled in `TASK-015`, `TASK-020`.

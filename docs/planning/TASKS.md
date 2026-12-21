@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`11 COMPLETED`, `31 NOT_STARTED`)  
+**Total Tasks:** 42 (`12 COMPLETED`, `30 NOT_STARTED`)  
 **Last Updated:** 2026-12-21
 
 ---
@@ -119,12 +119,13 @@
 - **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-011-health-probes-prometheus-metrics` (commit `fb6eecf`) merged into `development` (`3098a46`, explicit `--no-ff` merge); verified `58/58` pytest tests (`py-common` 11 including live/ready/503-DB/503-Redis/Nginx-gateway + all 5 services) and `scripts/verify_probes_and_metrics.py` across all 5 services (`/health/live/` 200, `/health/ready/` 200, `/metrics` Prometheus, `/api/schema/` OAS 3.1.0).
 
 #### `TASK-012` — `user-service` Auth & Escalation Vulnerability Remediation
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-010`
 - **Description:** Remove unverified raw `email` bypass in `GoogleAuthView` (require OAuth2 `code` exchange or verified Google `id_token` checking `aud == GOOGLE_CLIENT_ID`), make `is_staff`/`is_superuser`/`is_active`/`role` strictly read-only on `PATCH /api/v1/users/me/`, lock `GET /api/v1/users/<id>/` to `IsStaffOrAdmin`, implement refresh token rotation + `POST /api/v1/auth/logout/` Redis `jti` revocation, and enforce partial unique index on default `CustomerAddress`.
 - **Acceptance Criteria:** `POST /auth/google/` with raw `{"email": "admin@clothes.ec"}` fails (`400`); `PATCH /users/me/` cannot elevate privileges; logged-out access/refresh tokens fail (`401`).
 - **Testing Requirements:** Exploit regression test suite (`test_auth_security.py`) covering all remediated attack vectors.
+- **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-012-user-auth-security-hardening` (commits `8bddbf4`, `2aa597e`) merged into `development` (`2554eb1`, explicit `--no-ff` merge); verified `24/24` `user-service` pytest tests (including 12 exploit regression tests in `test_auth_security.py`), `11/11` `py-common` pytest tests, clean `makemigrations --check`, and `apps/web` `lint`, `9/9` Vitest tests (including 4 `google-oauth-state.spec.ts` CSRF tests), and prod `build`.
 
 #### `TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs
 - **Status:** `NOT_STARTED`

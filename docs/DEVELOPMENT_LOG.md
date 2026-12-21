@@ -125,3 +125,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Hardened both `backend/api-gateway/nginx.conf` and `backend/api-gateway/templates/default.conf.template` to return `403` on `/metrics` and strip `X-Skip-Stock-Reservation`, `X-Internal-Service-Key`, and `X-User-Role`.
   - Added `packages/py-common/tests/test_health_and_gateway.py` and `scripts/verify_probes_and_metrics.py`; verified `58/58` pytest tests and all 5 services' live/ready/metrics/schema endpoints passing (`ALL_TASK011_CHECKS_PASSED`).
 - **Next Scheduled Task:** `TASK-012` — `user-service` Auth & Escalation Vulnerability Remediation.
+
+---
+
+## `2026-12-21` — `TASK-012`: `user-service` Auth & Escalation Vulnerability Remediation
+
+- **Phase / Milestone:** `Phase C` / `Milestone M3` (`TASK-012` -> `COMPLETED`)
+- **Task Branch:** `feat/TASK-012-user-auth-security-hardening` (commits `8bddbf4`, `2aa597e`, merged into `development` via `2554eb1`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Hardened `GoogleAuthSerializer` and `GoogleAuthView`: removed unverified raw-email bypass (`400`), removed legacy `http://localhost:3000` redirect URI fallback (requiring explicit `redirect_uri` for `code` exchange), enforced `email_verified` on both `userinfo` and `tokeninfo`, and enforced `aud == GOOGLE_CLIENT_ID` on `id_token` verification.
+  - Locked `is_staff`, `is_superuser`, and `is_active` strictly read-only on `UserDetailSerializer` (`PATCH /api/v1/users/me/`) and locked `GET /api/v1/users/<id>/` to `IsStaffOrAdmin`.
+  - Implemented refresh token rotation in `POST /api/v1/auth/refresh/`, added `POST /api/v1/auth/logout/` revoking both access and refresh JTIs in Redis, and added `authenticate_header() -> "Bearer"` to `JWTAuthentication` and `StatelessJWTAuthentication` so revoked/invalid tokens return proper HTTP `401 Unauthorized`.
+  - Added partial unique constraint `unique_default_address_per_user` on `CustomerAddress` (`0002_unique_default_address.py`).
+  - Added Angular OAuth CSRF `state` nonce protection (`apps/web/src/app/core/utils/google-oauth-state.ts`, `google-oauth-state.spec.ts`, `login-page.ts`, `google-callback-page.ts`) and removed unnecessary `access_type=offline`.
+  - Added 12 exploit regression tests in `backend/services/user-service/tests/test_auth_security.py`; verified `24/24` `user-service` tests, `11/11` `py-common` tests, clean `makemigrations --check`, and `apps/web` `lint`, `9/9` Vitest tests, and prod `build`.
+- **Next Scheduled Task:** `TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs.
