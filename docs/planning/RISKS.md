@@ -1,0 +1,32 @@
+# Technical & Operational Risk Register
+
+This document catalogs the major technical, security, data-integrity, and operational risks identified during repository discovery, along with concrete engineering mitigations and trade-offs.
+
+---
+
+## 1. Risk Matrix
+
+| Risk ID | Risk Title | Severity | Likelihood | Impacted Components | Mitigation Strategy | Owner Task(s) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `RISK-01` | **Zero-Click Account Takeover & Staff Escalation** | **CRITICAL** | High (Currently exploitable) | `user-service`, `apps/admin`, `apps/web` | Remove raw `email` login branch in `GoogleAuthView`; verify `aud == GOOGLE_CLIENT_ID`; lock `is_staff`/`is_superuser` out of writable `/users/me/` serializer fields; add regression tests. | `TASK-011`, `TASK-028` |
+| `RISK-02` | **Client Price Tampering & Free Payment Exploit** | **CRITICAL** | High (Currently exploitable) | `order-service`, `payment-service`, `apps/web` | Fetch authoritative SKU prices from `product-service` during checkout; fetch authoritative order totals in `payment-service`; strip `X-Skip-Stock-Reservation`; replace blind `/verify/` with real Bakong MD5 client & non-prod-only sandbox gate. | `TASK-015`, `TASK-017`, `TASK-022` |
+| `RISK-03` | **Cross-Service State Divergence on Partial Outage** | **HIGH** | Medium | `payment-service`, `order-service`, `product-service` | Persist `OutboxEvent` inside the local DB transaction (`Payment COMPLETED`, `Order CANCELLED`) and relay via idempotent Celery workers + 30s Beat sweeper until acknowledged. | `TASK-018`, `TASK-019` |
+| `RISK-04` | **Permanent Inventory Starvation from Abandoned KHQR Checkouts** | **HIGH** | High | `product-service`, `order-service` | Schedule 60-second `celery-beat` job `expire_stale_reservations` using `SELECT ... FOR UPDATE SKIP LOCKED` to release stock past 15-minute `expires_at` and cancel unpaid orders. | `TASK-014`, `TASK-019` |
+| `RISK-05` | **Concurrent Double-Release Race Condition on Stock Reservations** | **HIGH** | Medium | `product-service` | Acquire `StockReservation.objects.select_for_update()` inside `transaction.atomic()` before checking `status` on `/confirm/` and `/release/`. | `TASK-014`, `TASK-028` |
+| `RISK-06` | **Database Connection Exhaustion During Sync Inter-Service HTTP** | **HIGH** | Medium | `order-service`, `payment-service` | Disable blanket `ATOMIC_REQUESTS=True` on views making outbound HTTP requests; keep network calls outside open PostgreSQL transactions and enforce strict `(3s, 5s)` timeouts. | `TASK-015`, `TASK-017` |
+| `RISK-07` | **Kubernetes Pod Restart Wiping All Databases / Failing Routing** | **CRITICAL** | Certain (Current K8s state) | `infrastructure/kubernetes/*` | Convert `postgres` & `redis` to PVC-backed `StatefulSets` with `01-init-databases.sh`; mount parameterized Nginx ConfigMap into `gateway`; remove `rewrite-target: /` from Ingress. | `TASK-030` |
+| `RISK-08` | **Plaintext Secrets Leaked in Git History & Frontend Bundles** | **HIGH** | High (Present in K8s YAML & admin login) | `kubernetes/secrets/`, `admin-login-page.ts` | Delete committed `services-secrets.yaml` (replace with `.example` template + secret generation script / GitHub Secrets); clear pre-filled admin credentials in Angular login form. | `TASK-005`, `TASK-025`, `TASK-030` |
+| `RISK-09` | **Uncommitted Working-Tree Loss or `main` vs `development` Conflict** | **MEDIUM** | Medium | Git repository, `apps/web`, `apps/admin` | Inspect, build-verify, and preserve existing uncommitted Angular work as the initial baseline commit on a new `development` branch before starting feature branches. | `TASK-004` |
+| `RISK-10` | **Unavailable External Credentials (NBC Bakong / Google / SMTP) in Dev/CI** | **MEDIUM** | High | `payment-service`, `user-service`, `notification-service` | Use clean provider adapters: local `Mailpit` container in Compose for real SMTP testing; explicit `PAYMENT_SANDBOX_ENABLED` (forbidden in `prod`) for local KHQR demos; mocked HTTP adapters in `pytest`. | `TASK-009`, `TASK-018`, `TASK-021` |
+| `RISK-11` | **Developer Workstation Tooling Gaps (`pnpm` / `helm` binary paths)** | **LOW** | Certain on current host | Developer CLI, CI scripts | Enable `pnpm` seamlessly via Node 24's built-in `corepack` (`corepack pnpm ...`), and use `kubectl`'s built-in Kustomize (`kubectl apply -k`) rather than requiring standalone `helm`. | `TASK-005`, `TASK-040` |
+| `RISK-12` | **Light/Dark Theme Contrast Regressions & Flash of Unstyled Theme (FOUC)** | **MEDIUM** | Medium | `packages/ui`, `apps/web`, `apps/admin` | Enforce semantic CSS variables (`--ec-*`) with zero raw `bg-white`/`text-slate-900` utilities in components; inject synchronous `<head>` theme bootstrap script; audit WCAG 2.2 AA `>= 4.5:1` ratios in both modes. | `TASK-024`, `TASK-039` |
+| `RISK-13` | **Frontend Redesign Regressing Existing Live API Integrations** | **HIGH** | Medium | `apps/web`, `apps/admin`, `packages/types` | Complete and test backend contracts (`M3`–`M4`) and `@ec/types` + `@ec/ui` primitives (`M6`) before rebuilding routed views; verify every redesigned view with Vitest + multi-viewport smoke tests. | `TASK-023` – `TASK-039` |
+| `RISK-14` | **Context Loss Across Multi-Session Incremental Engineering** | **HIGH** | Medium | Entire Repository | Maintain mandatory repository state files (`AGENTS.md`, `docs/PROJECT_PROGRESS.md`, `docs/planning/TASKS.md`, `docs/SESSION_HANDOVER.md`, `docs/DEVELOPMENT_LOG.md`) updated atomically after every single task. | `TASK-004` & All Tasks |
+
+---
+
+## 2. Key Architectural Trade-Offs Accepted
+
+1. **Eventual Consistency (1–30s window) vs. Distributed Blocking Locks:** Between payment settlement and order/inventory confirmation, there is a sub-second (normal) to 30-second (retry recovery) eventual-consistency window. *Trade-off:* Slightly more state handling in UI (`"Confirming payment..."` spinner) in exchange for zero lost payments and high service availability.
+2. **Logical DB-per-Service on Single Postgres Host vs. 5 Physical DB Clusters:** Shares IOPS in dev/staging, but saves ~2 GB RAM while maintaining strict role/schema isolation and 100% compatibility with dedicated cloud RDS instances in high-scale production.
+3. **JWT Access Tokens (30m) + Redis JTI Revocation vs. Database Session Lookup per Request:** Keeps downstream microservices fast and decoupled from `user-service` on every API call while allowing immediate staff/user logout or forced revocation via Redis.

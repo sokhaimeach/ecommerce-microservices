@@ -114,20 +114,21 @@ Before committing:
 
 ### Step 6: Commit Changes
 
-Use clear and descriptive commit messages.
+Stage explicit file paths only (never use blind `git add .` or `git add -A`), review `git diff --cached`, and use clear Conventional Commit messages with the task ID where practical.
 
 Examples:
 
 ```
-git add .
-git commit -m "feat: add user authentication"
+git add <path/to/file1> <path/to/file2>
+git commit -m "feat(auth): add user authentication (TASK-012)"
 ```
 
 ```
-git commit -m "fix: resolve login validation issue"
+git add <path/to/file>
+git commit -m "fix(auth): resolve login validation issue (TASK-012)"
 ```
 
-Do not commit unrelated files, secrets, credentials, or local environment files.
+Do not commit unrelated files, secrets, credentials, generated files, temporary files, or local environment files.
 
 ### Step 7: Push Feature Branch
 
