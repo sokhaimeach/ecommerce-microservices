@@ -8,7 +8,7 @@ from apps.catalog.serializers import (
     ProductDetailSerializer,
     AdminProductSerializer,
 )
-from apps.core.admin_permissions import IsAdminOrStaffUser
+from py_common.permissions import IsStaffOrAdmin as IsAdminOrStaffUser
 
 class CategoryListView(generics.ListAPIView):
     queryset = Category.objects.filter(is_active=True)
