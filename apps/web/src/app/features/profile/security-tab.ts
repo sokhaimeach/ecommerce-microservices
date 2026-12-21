@@ -13,11 +13,14 @@ import { ToastService } from '../../core/services/toast.service';
       <div class="border-b border-border pb-4">
         <h2 class="type-display text-xl font-bold text-ink">Account Security</h2>
         <p class="mt-1 text-xs text-ink-soft">
-          Manage your password and active browser session.
+          Review your active browser session. Password changes become available when the account service exposes that operation.
         </p>
       </div>
 
-      <form (ngSubmit)="updatePassword()" novalidate class="space-y-4 max-w-md">
+      <form class="space-y-4 max-w-md" aria-describedby="password-api-notice">
+        <div id="password-api-notice" class="border border-amber-300/70 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">
+          Password updates are currently read-only in this frontend. No unsupported backend endpoint will be called.
+        </div>
         <div>
           <label for="sec-current" class="block text-xs font-semibold text-ink mb-1">
             Current Password
@@ -29,6 +32,7 @@ import { ToastService } from '../../core/services/toast.service';
             autocomplete="current-password"
             [ngModel]="currentPwd()"
             (ngModelChange)="currentPwd.set($event)"
+            disabled
             class="w-full border border-border bg-paper px-3.5 py-2.5 text-sm text-ink"
           />
         </div>
@@ -48,13 +52,15 @@ import { ToastService } from '../../core/services/toast.service';
             aria-describedby="hint-sec-new"
             [ngModel]="newPwd()"
             (ngModelChange)="newPwd.set($event)"
+            disabled
             class="w-full border border-border bg-paper px-3.5 py-2.5 text-sm text-ink"
           />
         </div>
 
         <button
           type="submit"
-          class="type-label bg-ink px-6 py-3 text-xs uppercase tracking-wider text-paper hover:bg-ink-soft cursor-pointer"
+          disabled
+          class="type-label bg-ink px-6 py-3 text-xs uppercase tracking-wider text-paper opacity-40 cursor-not-allowed"
         >
           Update Password
         </button>
@@ -86,17 +92,6 @@ export class SecurityTabComponent {
 
   protected readonly currentPwd = signal('');
   protected readonly newPwd = signal('');
-
-  protected updatePassword(): void {
-    if (this.newPwd().trim().length < 6) {
-      this.toast.show('New password must be at least 6 characters.');
-      document.getElementById('sec-new')?.focus();
-      return;
-    }
-    this.currentPwd.set('');
-    this.newPwd.set('');
-    this.toast.show('Security credentials updated.');
-  }
 
   protected async signOut(): Promise<void> {
     this.auth.logout();

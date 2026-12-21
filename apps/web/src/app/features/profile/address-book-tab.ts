@@ -48,6 +48,7 @@ import { CAMBODIA_PROVINCES, PHNOM_PENH_KHANS } from '../../core/utils/cambodia-
                 autocomplete="address-level2"
                 [ngModel]="khanDistrict()"
                 (ngModelChange)="khanDistrict.set($event)"
+              [attr.aria-invalid]="submitted() && cityProvince() === 'Phnom Penh' && !khanDistrict().trim() ? 'true' : null"
                 class="w-full border border-border bg-paper px-3.5 py-2.5 text-sm text-ink"
               >
                 <option value="">Select Khan</option>
@@ -67,6 +68,7 @@ import { CAMBODIA_PROVINCES, PHNOM_PENH_KHANS } from '../../core/utils/cambodia-
                 class="w-full border border-border bg-paper px-3.5 py-2.5 text-sm text-ink"
               />
             }
+            @if (submitted() && cityProvince() === 'Phnom Penh' && !khanDistrict().trim()) { <p class="mt-1 text-xs font-medium text-ctrl-red">Select a delivery Khan.</p> }
           </div>
 
           <div>
@@ -111,9 +113,11 @@ import { CAMBODIA_PROVINCES, PHNOM_PENH_KHANS } from '../../core/utils/cambodia-
               autocomplete="street-address"
               [ngModel]="streetAddress()"
               (ngModelChange)="streetAddress.set($event)"
+              [attr.aria-invalid]="submitted() && !streetAddress().trim() ? 'true' : null"
               placeholder="House #42, Street 310"
               class="w-full border border-border bg-paper px-3.5 py-2.5 text-sm text-ink"
             />
+            @if (submitted() && !streetAddress().trim()) { <p class="mt-1 text-xs font-medium text-ctrl-red">Street address is required.</p> }
           </div>
         </div>
 
@@ -141,6 +145,7 @@ export class AddressBookTabComponent {
   protected readonly sangkatCommune = signal('');
   protected readonly streetAddress = signal('');
   protected readonly landmark = signal('');
+  protected readonly submitted = signal(false);
 
   constructor() {
     effect(() => {
@@ -162,8 +167,12 @@ export class AddressBookTabComponent {
   }
 
   protected saveAddress(): void {
+    this.submitted.set(true);
+    if (this.cityProvince() === 'Phnom Penh' && !this.khanDistrict().trim()) {
+      document.getElementById('addr-khan')?.focus();
+      return;
+    }
     if (!this.streetAddress().trim()) {
-      this.toast.show('Please enter a street address.');
       document.getElementById('addr-street')?.focus();
       return;
     }
@@ -179,5 +188,6 @@ export class AddressBookTabComponent {
       },
     });
     this.toast.show('Delivery address saved.');
+    this.submitted.set(false);
   }
 }

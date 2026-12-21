@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -30,8 +30,12 @@ import { ToastService } from '../../core/services/toast.service';
               required
               [ngModel]="name()"
               (ngModelChange)="name.set($event)"
+              (blur)="markTouched('name')"
+              [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+              aria-describedby="prof-name-error"
               class="w-full border border-border bg-paper px-3.5 py-2.5 text-sm text-ink"
             />
+            @if (fieldError('name'); as error) { <p id="prof-name-error" class="mt-1 text-xs font-medium text-ctrl-red">{{ error }}</p> }
           </div>
 
           <div>
@@ -46,8 +50,12 @@ import { ToastService } from '../../core/services/toast.service';
               spellcheck="false"
               [ngModel]="email()"
               (ngModelChange)="email.set($event)"
+              (blur)="markTouched('email')"
+              [attr.aria-invalid]="fieldError('email') ? 'true' : null"
+              aria-describedby="prof-email-error"
               class="w-full border border-border bg-paper px-3.5 py-2.5 text-sm text-ink"
             />
+            @if (fieldError('email'); as error) { <p id="prof-email-error" class="mt-1 text-xs font-medium text-ctrl-red">{{ error }}</p> }
           </div>
 
           <div>
@@ -66,8 +74,11 @@ import { ToastService } from '../../core/services/toast.service';
               aria-describedby="hint-prof-phone"
               [ngModel]="phone()"
               (ngModelChange)="phone.set($event)"
+              (blur)="markTouched('phone')"
+              [attr.aria-invalid]="fieldError('phone') ? 'true' : null"
               class="w-full border border-border bg-paper px-3.5 py-2.5 text-sm text-ink"
             />
+            @if (fieldError('phone'); as error) { <p id="prof-phone-error" class="mt-1 text-xs font-medium text-ctrl-red">{{ error }}</p> }
           </div>
 
           <div>
@@ -111,6 +122,17 @@ export class PersonalInfoTabComponent {
   protected readonly email = signal('');
   protected readonly phone = signal('');
   protected readonly telegram = signal('');
+  protected readonly touched = signal<Record<string, boolean>>({});
+  protected readonly submitted = signal(false);
+  private readonly errors = computed<Record<string, string>>(() => {
+    const errors: Record<string, string> = {};
+    if (this.name().trim().length < 2) errors['name'] = 'Please enter your full name.';
+    const email = this.email().trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors['email'] = 'Enter a valid email address.';
+    const phone = this.phone().replace(/[\s()-]/g, '');
+    if (phone && !/^(?:\+855|0)\d{8,9}$/.test(phone)) errors['phone'] = 'Enter a valid Cambodian mobile number.';
+    return errors;
+  });
 
   constructor() {
     effect(() => {
@@ -124,19 +146,24 @@ export class PersonalInfoTabComponent {
   }
 
   protected saveProfile(): void {
-    const cleanName = this.name().trim();
-    if (cleanName.length < 2) {
-      this.toast.show('Please enter your full name.');
-      document.getElementById('prof-name')?.focus();
+    this.submitted.set(true);
+    const errors = this.errors();
+    const firstInvalid = ['name', 'email', 'phone'].find((field) => errors[field]);
+    if (firstInvalid) {
+      document.getElementById(`prof-${firstInvalid}`)?.focus();
       return;
     }
 
     this.auth.updateUser({
-      name: cleanName,
+      name: this.name().trim(),
       email: this.email().trim(),
       phone: this.phone().trim(),
       telegram: this.telegram().trim(),
     });
     this.toast.show('Personal details updated.');
+    this.submitted.set(false);
   }
+
+  protected markTouched(field: string): void { this.touched.update((current) => ({ ...current, [field]: true })); }
+  protected fieldError(field: string): string | null { return this.submitted() || this.touched()[field] ? this.errors()[field] || null : null; }
 }

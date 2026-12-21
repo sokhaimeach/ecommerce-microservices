@@ -209,6 +209,10 @@ export class AuthService {
         throw new Error(extractHttpError(err, 'Google authentication failed on server.'));
       }
 
+      if (environment.production) {
+        throw new Error(extractHttpError(err, 'Google authentication is currently unavailable.'));
+      }
+
       const fallbackUser: User = {
         id: `google-user-${Date.now()}`,
         name: payload['name'] || 'Alex Morgan',

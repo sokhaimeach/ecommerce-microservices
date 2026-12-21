@@ -14,7 +14,7 @@ import { getOrders } from '../../core/utils/orders-storage';
         <div>
           <h2 class="type-display text-xl font-bold text-ink">Order History</h2>
           <p class="mt-1 text-xs text-ink-soft">
-            Recent orders, official tax invoices, and live delivery links.
+            Orders saved on this device, with receipts and available delivery links.
           </p>
         </div>
         <span class="text-xs font-semibold tabular-nums text-ink-soft">

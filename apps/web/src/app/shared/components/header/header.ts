@@ -102,13 +102,17 @@ interface FilterParams {
               class="shrink-0 flex items-center gap-1.5 rounded border border-border bg-canvas/50 px-2.5 py-1 text-xs font-medium text-ink-soft hover:text-ink hover:bg-canvas transition-colors cursor-pointer"
             >
               <span>Close</span>
-              <kbd class="hidden sm:inline rounded border border-border bg-paper px-1 py-0.5 text-[9px] text-ink-soft">
+              <kbd
+                class="hidden sm:inline rounded border border-border bg-paper px-1 py-0.5 text-[9px] text-ink-soft"
+              >
                 ESC
               </kbd>
             </button>
           </div>
 
-          <div class="absolute top-full left-0 w-full border-b border-border bg-paper/98 backdrop-blur-md shadow-lg py-2.5 px-4 sm:px-6 lg:px-8">
+          <div
+            class="absolute top-full left-0 w-full border-b border-border bg-paper/98 backdrop-blur-md shadow-lg py-2.5 px-4 sm:px-6 lg:px-8"
+          >
             <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
               <span class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft mr-1">
                 Trending:
@@ -150,9 +154,16 @@ interface FilterParams {
             </svg>
           </button>
 
-          <a routerLink="/" class="flex items-center gap-2.5 text-ink transition-opacity hover:opacity-85">
+          <a
+            routerLink="/"
+            class="flex items-center gap-2.5 text-ink transition-opacity hover:opacity-85"
+          >
             <div class="relative h-7 w-9 shrink-0">
-              <img src="/images/logoDevs.png" alt="Clothes™ Logo" class="h-full w-full object-contain" />
+              <img
+                src="/images/logoDevs.png"
+                alt="Clothes™ Logo"
+                class="h-full w-full object-contain"
+              />
             </div>
             <span class="type-display text-2xl font-semibold tracking-tight">
               Clothes<span class="text-xs align-super font-sans text-ink-soft">™</span>
@@ -163,7 +174,10 @@ interface FilterParams {
             aria-label="Primary"
             class="hidden lg:flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-soft"
           >
-            <a routerLink="/catalog" class="px-3 py-4 transition-colors hover:text-ink font-semibold text-ink">
+            <a
+              routerLink="/catalog"
+              class="px-3 py-4 transition-colors hover:text-ink font-semibold text-ink"
+            >
               Catalog
             </a>
 
@@ -252,7 +266,9 @@ interface FilterParams {
               class="px-3 py-4 transition-colors hover:text-ink flex items-center gap-1.5 cursor-pointer"
             >
               <span>Archive</span>
-              <span class="rounded bg-terracotta/10 px-1.5 py-0.5 text-[9px] font-semibold text-terracotta">
+              <span
+                class="rounded bg-terracotta/10 px-1.5 py-0.5 text-[9px] font-semibold text-terracotta"
+              >
                 Sale
               </span>
             </button>
@@ -290,20 +306,24 @@ interface FilterParams {
           @if (auth.user(); as currentUser) {
             <a
               routerLink="/profile"
-              class="shrink-0 whitespace-nowrap flex items-center gap-1.5 border border-border bg-paper px-2.5 py-1 text-xs text-ink shadow-sm hover:border-ink transition-colors"
+              class="hidden shrink-0 whitespace-nowrap sm:flex items-center gap-1.5 border border-border bg-paper px-2.5 py-1 text-xs text-ink shadow-sm hover:border-ink transition-colors"
               title="View Customer Profile"
             >
-              <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-paper text-[9px] font-semibold">
+              <span
+                class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-paper text-[9px] font-semibold"
+              >
                 {{ currentUser.name.charAt(0) }}
               </span>
-              <span class="type-label text-[11px] whitespace-nowrap hidden sm:inline max-w-[80px] truncate">
+              <span
+                class="type-label text-[11px] whitespace-nowrap hidden sm:inline max-w-[80px] truncate"
+              >
                 {{ currentUser.name.split(' ')[0] }}
               </span>
             </a>
           } @else {
             <a
               routerLink="/login"
-              class="type-label shrink-0 whitespace-nowrap flex items-center gap-1.5 border border-border bg-paper px-2.5 py-1 text-xs text-ink shadow-sm hover:border-ink hover:bg-canvas transition-colors"
+              class="type-label hidden shrink-0 whitespace-nowrap sm:flex items-center gap-1.5 border border-border bg-paper px-2.5 py-1 text-xs text-ink shadow-sm hover:border-ink hover:bg-canvas transition-colors"
               title="Member Sign In"
             >
               <svg
@@ -329,7 +349,7 @@ interface FilterParams {
             type="button"
             (click)="wishlist.openDrawer()"
             [attr.aria-label]="'Saved wishlist with ' + wishlist.itemCount() + ' items'"
-            class="shrink-0 whitespace-nowrap group relative flex items-center gap-1.5 border border-border bg-paper px-2.5 py-1 text-xs font-semibold text-ink shadow-sm transition-all hover:border-ink hover:bg-canvas active:scale-95 cursor-pointer"
+            class="hidden shrink-0 whitespace-nowrap group relative sm:flex items-center gap-1.5 border border-border bg-paper px-2.5 py-1 text-xs font-semibold text-ink shadow-sm transition-all hover:border-ink hover:bg-canvas active:scale-95 cursor-pointer"
             title="View Saved Pieces"
           >
             <svg
@@ -353,7 +373,9 @@ interface FilterParams {
             </svg>
             <span class="type-label text-[11px] whitespace-nowrap hidden sm:inline">Saved</span>
             @if (wishlist.itemCount() > 0) {
-              <span class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-ctrl-red px-1 text-[10px] font-bold text-paper tabular-nums">
+              <span
+                class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-ctrl-red px-1 text-[10px] font-bold text-paper tabular-nums"
+              >
                 {{ wishlist.itemCount() }}
               </span>
             }
@@ -382,7 +404,9 @@ interface FilterParams {
             </svg>
             <span class="type-label text-[11px] whitespace-nowrap hidden sm:inline">Bag</span>
             @if (cart.itemCount() > 0) {
-              <span class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-ctrl-red px-1 text-[10px] font-bold text-paper tabular-nums">
+              <span
+                class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-ctrl-red px-1 text-[10px] font-bold text-paper tabular-nums"
+              >
                 {{ cart.itemCount() }}
               </span>
             }
@@ -400,7 +424,9 @@ interface FilterParams {
             @if (menu === 'men') {
               <div class="grid grid-cols-12 gap-8">
                 <div class="col-span-3 space-y-4">
-                  <h3 class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2">
+                  <h3
+                    class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2"
+                  >
                     Apparel &amp; Knitwear
                   </h3>
                   <ul class="space-y-2.5 text-xs">
@@ -444,7 +470,9 @@ interface FilterParams {
                 </div>
 
                 <div class="col-span-3 space-y-4">
-                  <h3 class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2">
+                  <h3
+                    class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2"
+                  >
                     Tailoring &amp; Trousers
                   </h3>
                   <ul class="space-y-2.5 text-xs">
@@ -488,9 +516,13 @@ interface FilterParams {
                 </div>
 
                 <div class="col-span-6 border-l border-border pl-8">
-                  <div class="border border-border bg-canvas/40 p-5 flex items-center justify-between gap-6">
+                  <div
+                    class="border border-border bg-canvas/40 p-5 flex items-center justify-between gap-6"
+                  >
                     <div class="space-y-2 max-w-xs">
-                      <span class="text-[10px] font-semibold uppercase tracking-wider text-ctrl-red">
+                      <span
+                        class="text-[10px] font-semibold uppercase tracking-wider text-ctrl-red"
+                      >
                         Capsule Spotlight
                       </span>
                       <h4 class="type-display text-base font-semibold text-ink">
@@ -509,7 +541,9 @@ interface FilterParams {
                         <span aria-hidden="true">→</span>
                       </button>
                     </div>
-                    <div class="relative h-28 w-24 shrink-0 overflow-hidden border border-border bg-paper">
+                    <div
+                      class="relative h-28 w-24 shrink-0 overflow-hidden border border-border bg-paper"
+                    >
                       <img
                         src="/collection/ctrl-blazer.webp"
                         alt="Autumn Menswear Look"
@@ -522,7 +556,9 @@ interface FilterParams {
             } @else if (menu === 'women') {
               <div class="grid grid-cols-12 gap-8">
                 <div class="col-span-3 space-y-4">
-                  <h3 class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2">
+                  <h3
+                    class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2"
+                  >
                     Essentials &amp; Linen
                   </h3>
                   <ul class="space-y-2.5 text-xs">
@@ -566,7 +602,9 @@ interface FilterParams {
                 </div>
 
                 <div class="col-span-3 space-y-4">
-                  <h3 class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2">
+                  <h3
+                    class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2"
+                  >
                     Silhouettes &amp; Footwear
                   </h3>
                   <ul class="space-y-2.5 text-xs">
@@ -610,7 +648,9 @@ interface FilterParams {
                 </div>
 
                 <div class="col-span-6 border-l border-border pl-8">
-                  <div class="border border-border bg-canvas/40 p-5 flex items-center justify-between gap-6">
+                  <div
+                    class="border border-border bg-canvas/40 p-5 flex items-center justify-between gap-6"
+                  >
                     <div class="space-y-2 max-w-xs">
                       <span class="text-[10px] font-semibold uppercase tracking-wider text-sage">
                         Conscious Material
@@ -631,7 +671,9 @@ interface FilterParams {
                         <span aria-hidden="true">→</span>
                       </button>
                     </div>
-                    <div class="relative h-28 w-24 shrink-0 overflow-hidden border border-border bg-paper">
+                    <div
+                      class="relative h-28 w-24 shrink-0 overflow-hidden border border-border bg-paper"
+                    >
                       <img
                         src="/collection/ctrl-sweater.webp"
                         alt="Women's Sustainable Knit"
@@ -644,7 +686,9 @@ interface FilterParams {
             } @else {
               <div class="grid grid-cols-12 gap-8">
                 <div class="col-span-3 space-y-4">
-                  <h3 class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2">
+                  <h3
+                    class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2"
+                  >
                     Curated Icon Series
                   </h3>
                   <ul class="space-y-2.5 text-xs">
@@ -688,18 +732,24 @@ interface FilterParams {
                 </div>
 
                 <div class="col-span-4 space-y-4">
-                  <h3 class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2">
+                  <h3
+                    class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft border-b border-border pb-2"
+                  >
                     Editorial Fit Guides &amp; Care
                   </h3>
                   <div class="space-y-3 text-xs">
                     <div class="border border-border bg-canvas/30 p-3">
-                      <p class="font-semibold text-ink text-[11px]">The Samba &amp; Retro Fit Chart</p>
+                      <p class="font-semibold text-ink text-[11px]">
+                        The Samba &amp; Retro Fit Chart
+                      </p>
                       <p class="text-[11px] text-ink-soft mt-0.5">
                         True-to-size recommendations for low-profile leather classics.
                       </p>
                     </div>
                     <div class="border border-border bg-canvas/30 p-3">
-                      <p class="font-semibold text-ink text-[11px]">Natural Suede &amp; Leather Care</p>
+                      <p class="font-semibold text-ink text-[11px]">
+                        Natural Suede &amp; Leather Care
+                      </p>
                       <p class="text-[11px] text-ink-soft mt-0.5">
                         Preserving tactile nap and patina through seasonal wear.
                       </p>
@@ -708,12 +758,18 @@ interface FilterParams {
                 </div>
 
                 <div class="col-span-5 border-l border-border pl-8">
-                  <div class="border border-border bg-canvas/40 p-5 flex items-center justify-between gap-6">
+                  <div
+                    class="border border-border bg-canvas/40 p-5 flex items-center justify-between gap-6"
+                  >
                     <div class="space-y-2 max-w-xs">
-                      <span class="text-[10px] font-semibold uppercase tracking-wider text-ctrl-red">
+                      <span
+                        class="text-[10px] font-semibold uppercase tracking-wider text-ctrl-red"
+                      >
                         Curated Footwear
                       </span>
-                      <h4 class="type-display text-base font-semibold text-ink">Icons Reimagined</h4>
+                      <h4 class="type-display text-base font-semibold text-ink">
+                        Icons Reimagined
+                      </h4>
                       <p class="text-xs text-ink-soft leading-relaxed">
                         Hand-selected sneaker icons paired effortlessly with our relaxed tailoring.
                       </p>
@@ -726,7 +782,9 @@ interface FilterParams {
                         <span aria-hidden="true">→</span>
                       </button>
                     </div>
-                    <div class="relative h-28 w-24 shrink-0 overflow-hidden border border-border bg-paper">
+                    <div
+                      class="relative h-28 w-24 shrink-0 overflow-hidden border border-border bg-paper"
+                    >
                       <img
                         src="/collection/ctrl-jeans.webp"
                         alt="Footwear and Trousers Curation"
@@ -755,7 +813,11 @@ interface FilterParams {
           <div class="flex items-center justify-between p-4 border-b border-border bg-canvas/40">
             <div class="flex items-center gap-2">
               <div class="relative h-6 w-8">
-                <img src="/images/logoDevs.png" alt="Clothes Logo" class="h-full w-full object-contain" />
+                <img
+                  src="/images/logoDevs.png"
+                  alt="Clothes Logo"
+                  class="h-full w-full object-contain"
+                />
               </div>
               <span class="type-display text-lg font-semibold text-ink">Clothes™</span>
             </div>
@@ -784,13 +846,41 @@ interface FilterParams {
                 placeholder="Search catalog..."
                 class="w-full text-xs text-ink placeholder:text-placeholder focus:outline-none bg-transparent"
               />
-              <button type="submit" class="text-xs font-sans text-ink-soft cursor-pointer" aria-label="Submit search">
+              <button
+                type="submit"
+                class="text-xs font-sans text-ink-soft cursor-pointer"
+                aria-label="Submit search"
+              >
                 ↵
               </button>
             </form>
           </div>
 
           <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            @if (auth.user(); as currentUser) {
+              <a
+                routerLink="/profile"
+                (click)="closeMobileMenu()"
+                class="flex w-full items-center justify-between border-b border-border py-2 text-left text-xs font-semibold uppercase tracking-wider text-ink"
+              >
+                <span>My account</span>
+                <span
+                  class="max-w-32 truncate text-[11px] normal-case tracking-normal text-ink-soft"
+                >
+                  {{ currentUser.name }}
+                </span>
+              </a>
+            } @else {
+              <a
+                routerLink="/login"
+                (click)="closeMobileMenu()"
+                class="flex w-full items-center justify-between border-b border-border py-2 text-left text-xs font-semibold uppercase tracking-wider text-ink"
+              >
+                <span>Sign in / Register</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            }
+
             <button
               type="button"
               (click)="closeMobileMenu(); wishlist.openDrawer()"
@@ -801,7 +891,9 @@ interface FilterParams {
                   xmlns="http://www.w3.org/2000/svg"
                   [class]="
                     'h-4 w-4 shrink-0 transition-colors ' +
-                    (wishlist.itemCount() > 0 ? 'fill-ctrl-red text-ctrl-red' : 'fill-none text-ink')
+                    (wishlist.itemCount() > 0
+                      ? 'fill-ctrl-red text-ctrl-red'
+                      : 'fill-none text-ink')
                   "
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -816,7 +908,9 @@ interface FilterParams {
                 </svg>
                 Saved Pieces / Wishlist
               </span>
-              <span class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-ctrl-red px-1.5 text-[10px] font-bold text-paper tabular-nums">
+              <span
+                class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-ctrl-red px-1.5 text-[10px] font-bold text-paper tabular-nums"
+              >
                 {{ wishlist.itemCount() }}
               </span>
             </button>
@@ -963,13 +1057,17 @@ interface FilterParams {
               class="flex items-center justify-between w-full py-2 text-xs font-semibold uppercase tracking-wider text-ink cursor-pointer"
             >
               <span>Archive Clearance</span>
-              <span class="rounded bg-terracotta/10 px-1.5 py-0.5 text-[9px] font-semibold text-terracotta">
+              <span
+                class="rounded bg-terracotta/10 px-1.5 py-0.5 text-[9px] font-semibold text-terracotta"
+              >
                 -30%
               </span>
             </button>
           </div>
 
-          <div class="p-4 border-t border-border bg-canvas/40 space-y-2 text-[11px] font-sans text-ink-soft">
+          <div
+            class="p-4 border-t border-border bg-canvas/40 space-y-2 text-[11px] font-sans text-ink-soft"
+          >
             <div class="flex items-center justify-between">
               <span>Currency:</span>
               <span class="font-semibold text-ink">USD ($)</span>

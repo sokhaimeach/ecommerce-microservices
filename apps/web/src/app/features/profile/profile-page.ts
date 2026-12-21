@@ -7,6 +7,7 @@ import { OrderHistoryTabComponent } from './order-history-tab';
 import { PersonalInfoTabComponent } from './personal-info-tab';
 import { ProfileSidebarComponent, ProfileTabKey } from './profile-sidebar';
 import { SecurityTabComponent } from './security-tab';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-profile-page',
@@ -40,13 +41,15 @@ import { SecurityTabComponent } from './security-tab';
               >
                 Sign In / Register
               </a>
-              <button
-                type="button"
-                (click)="auth.loginWithDemo(0)"
-                class="type-label border border-border bg-paper px-6 py-3.5 text-xs uppercase tracking-widest text-ink hover:border-ink cursor-pointer"
-              >
-                Demo Customer Login
-              </button>
+              @if (isDevelopment) {
+                <button
+                  type="button"
+                  (click)="auth.loginWithDemo(0)"
+                  class="type-label border border-border bg-paper px-6 py-3.5 text-xs uppercase tracking-widest text-ink hover:border-ink cursor-pointer"
+                >
+                  Demo Customer Login
+                </button>
+              }
             </div>
           </div>
         } @else {
@@ -95,6 +98,7 @@ export class ProfilePageComponent implements OnDestroy {
   private readonly router = inject(Router);
 
   protected readonly activeTab = signal<ProfileTabKey>('info');
+  protected readonly isDevelopment = !environment.production;
   private querySub: Subscription;
 
   constructor() {

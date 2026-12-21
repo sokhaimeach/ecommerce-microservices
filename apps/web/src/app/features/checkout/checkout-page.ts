@@ -16,6 +16,7 @@ import {
 } from '../../core/utils/validation';
 import { KhqrModalComponent } from '../../shared/components/khqr-modal/khqr-modal';
 import { OrderStepperComponent } from '../../shared/components/order-stepper/order-stepper';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-checkout-page',
@@ -36,19 +37,28 @@ import { OrderStepperComponent } from '../../shared/components/order-stepper/ord
             </h1>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[11px] text-ink-soft font-medium">Demo Autofill:</span>
-            @for (demo of demoUsers; track demo.id) {
-              <button
-                type="button"
-                (click)="applyDemoProfile($index)"
-                class="border border-border bg-paper px-3 py-1.5 text-[11px] font-semibold text-ink hover:border-ink transition-colors cursor-pointer"
-              >
-                {{ demo.name }}
-              </button>
-            }
-          </div>
+          @if (isDevelopment) {
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] text-ink-soft font-medium">Demo Autofill:</span>
+              @for (demo of demoUsers; track demo.id) {
+                <button
+                  type="button"
+                  (click)="applyDemoProfile($index)"
+                  class="border border-border bg-paper px-3 py-1.5 text-[11px] font-semibold text-ink hover:border-ink transition-colors cursor-pointer"
+                >
+                  {{ demo.name }}
+                </button>
+              }
+            </div>
+          }
         </div>
+
+        @if (isDevelopment) {
+          <div class="mt-4 flex items-start gap-3 border border-amber-300/70 bg-amber-50 px-4 py-3 text-xs text-amber-950" role="status">
+            <span class="mt-0.5 size-2 shrink-0 rounded-full bg-amber-500"></span>
+            <p><strong>Checkout sandbox:</strong> if the API is unavailable, this development build creates a clearly local order so the checkout, KHQR, invoice, and account flows remain testable.</p>
+          </div>
+        }
 
         <form
           (ngSubmit)="handleSubmit()"
@@ -613,6 +623,7 @@ export class CheckoutPageComponent {
   protected readonly phnomPenhKhans = PHNOM_PENH_KHANS;
   protected readonly getItemKey = getCartItemKey;
   protected readonly toKhrString = toKhr;
+  protected readonly isDevelopment = !environment.production;
 
   protected readonly shippingOptions: ReadonlyArray<{
     code: ShippingMethod;
@@ -851,6 +862,14 @@ export class CheckoutPageComponent {
         await this.navigateToInvoice(orderNumber, guestToken);
       }
     } catch (err) {
+      if (environment.production) {
+        this.submitError.set(
+          err instanceof Error
+            ? err.message
+            : 'We could not place your order. Please check your connection and try again.',
+        );
+        return;
+      }
       const fallbackOrderNum = `ORD-${Date.now().toString().slice(-6)}`;
       const totalUsd = this.grandTotal();
       const localOrder: Order = {
@@ -880,8 +899,8 @@ export class CheckoutPageComponent {
         });
         this.toast.show('Backend unavailable — switched to sandbox KHQR mode.');
       } else {
-        console.error('Checkout error:', err);
         this.cart.removeSelectedItems();
+        this.toast.show('API unavailable — created a local sandbox order.');
         await this.navigateToInvoice(fallbackOrderNum);
       }
     } finally {

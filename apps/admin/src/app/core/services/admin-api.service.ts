@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AdminDashboardStats,
@@ -9,6 +9,20 @@ import {
   StockMovement,
 } from '@ec/types';
 import { environment } from '../../../environments/environment';
+import {
+  ADMIN_CATEGORY_FIXTURES,
+  adjustFixtureStock,
+  fixtureDashboardStats,
+  fixtureInventory,
+  fixtureMovements,
+  fixtureOrderDetail,
+  fixtureOrders,
+  fixtureProductDetail,
+  fixtureProducts,
+  patchFixtureProduct,
+  saveFixtureProduct,
+  updateFixtureOrder,
+} from '../data/admin-fixtures';
 import { SKIP_ADMIN_AUTH } from '../interceptors/admin-auth.interceptor';
 
 export interface AdminCategory {
@@ -75,6 +89,20 @@ export interface StockAdjustmentPayload {
 export class AdminApiService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
+  readonly usingDevelopmentData = signal(false);
+
+  private async withDevelopmentFallback<T>(
+    request: () => Promise<T>,
+    fixture: () => T | Promise<T>,
+  ): Promise<T> {
+    try {
+      return await request();
+    } catch (error) {
+      if (environment.production) throw error;
+      this.usingDevelopmentData.set(true);
+      return fixture();
+    }
+  }
 
   async checkGatewayHealth(): Promise<boolean> {
     try {
@@ -99,7 +127,10 @@ export class AdminApiService {
   }
 
   async fetchAdminDashboardStats(): Promise<AdminDashboardStats> {
-    return firstValueFrom(this.http.get<AdminDashboardStats>(`${this.base}/orders/admin/stats/`));
+    return this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.get<AdminDashboardStats>(`${this.base}/orders/admin/stats/`)),
+      fixtureDashboardStats,
+    );
   }
 
   async fetchAdminOrders(params?: {
@@ -126,11 +157,13 @@ export class AdminApiService {
       httpParams = httpParams.set('offset', String(params.offset));
     }
 
-    const res = await firstValueFrom(
-      this.http.get<PaginatedResponse<AdminOrderSummary> | AdminOrderSummary[]>(
-        `${this.base}/orders/admin/`,
-        { params: httpParams },
+    const res = await this.withDevelopmentFallback(
+      () => firstValueFrom(
+        this.http.get<PaginatedResponse<AdminOrderSummary> | AdminOrderSummary[]>(
+          `${this.base}/orders/admin/`, { params: httpParams },
+        ),
       ),
+      () => fixtureOrders(params),
     );
     if (Array.isArray(res)) {
       return { results: res, count: res.length };
@@ -139,10 +172,11 @@ export class AdminApiService {
   }
 
   async fetchAdminOrderDetail(orderNumber: string): Promise<AdminOrderDetail> {
-    return firstValueFrom(
-      this.http.get<AdminOrderDetail>(
+    return this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.get<AdminOrderDetail>(
         `${this.base}/orders/admin/${encodeURIComponent(orderNumber)}/`,
-      ),
+      )),
+      () => fixtureOrderDetail(orderNumber),
     );
   }
 
@@ -150,11 +184,12 @@ export class AdminApiService {
     orderNumber: string,
     payload: { status?: string; payment_status?: string; notes?: string },
   ): Promise<AdminOrderDetail> {
-    return firstValueFrom(
-      this.http.patch<AdminOrderDetail>(
+    return this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.patch<AdminOrderDetail>(
         `${this.base}/orders/admin/${encodeURIComponent(orderNumber)}/status/`,
         payload,
-      ),
+      )),
+      () => updateFixtureOrder(orderNumber, payload),
     );
   }
 
@@ -178,11 +213,11 @@ export class AdminApiService {
       httpParams = httpParams.set('offset', String(params.offset));
     }
 
-    const res = await firstValueFrom(
-      this.http.get<PaginatedResponse<AdminInventoryItem> | AdminInventoryItem[]>(
-        `${this.base}/inventory/admin/`,
-        { params: httpParams },
-      ),
+    const res = await this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.get<PaginatedResponse<AdminInventoryItem> | AdminInventoryItem[]>(
+        `${this.base}/inventory/admin/`, { params: httpParams },
+      )),
+      () => fixtureInventory(params),
     );
     if (Array.isArray(res)) {
       return { results: res, count: res.length };
@@ -191,8 +226,9 @@ export class AdminApiService {
   }
 
   async adjustStock(payload: StockAdjustmentPayload): Promise<Record<string, unknown>> {
-    return firstValueFrom(
-      this.http.post<Record<string, unknown>>(`${this.base}/inventory/admin/adjust/`, payload),
+    return this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.post<Record<string, unknown>>(`${this.base}/inventory/admin/adjust/`, payload)),
+      () => adjustFixtureStock(payload),
     );
   }
 
@@ -216,11 +252,11 @@ export class AdminApiService {
       httpParams = httpParams.set('offset', String(params.offset));
     }
 
-    const res = await firstValueFrom(
-      this.http.get<PaginatedResponse<StockMovement> | StockMovement[]>(
-        `${this.base}/inventory/admin/movements/`,
-        { params: httpParams },
-      ),
+    const res = await this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.get<PaginatedResponse<StockMovement> | StockMovement[]>(
+        `${this.base}/inventory/admin/movements/`, { params: httpParams },
+      )),
+      () => fixtureMovements(params),
     );
     if (Array.isArray(res)) {
       return { results: res, count: res.length };
@@ -229,16 +265,15 @@ export class AdminApiService {
   }
 
   async fetchCategories(): Promise<AdminCategory[]> {
-    try {
-      const res = await firstValueFrom(
+    const res = await this.withDevelopmentFallback(
+      () => firstValueFrom(
         this.http.get<PaginatedResponse<AdminCategory> | AdminCategory[]>(
           `${this.base}/catalog/categories/`,
         ),
-      );
-      return Array.isArray(res) ? res : res.results || [];
-    } catch {
-      return [];
-    }
+      ),
+      () => ADMIN_CATEGORY_FIXTURES.map((category) => ({ ...category })),
+    );
+    return Array.isArray(res) ? res : res.results || [];
   }
 
   async fetchAdminProducts(params?: {
@@ -261,11 +296,11 @@ export class AdminApiService {
       httpParams = httpParams.set('offset', String(params.offset));
     }
 
-    const res = await firstValueFrom(
-      this.http.get<PaginatedResponse<AdminProduct> | AdminProduct[]>(
-        `${this.base}/catalog/admin/products/`,
-        { params: httpParams },
-      ),
+    const res = await this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.get<PaginatedResponse<AdminProduct> | AdminProduct[]>(
+        `${this.base}/catalog/admin/products/`, { params: httpParams },
+      )),
+      () => fixtureProducts(params),
     );
     if (Array.isArray(res)) {
       return { results: res, count: res.length };
@@ -274,14 +309,16 @@ export class AdminApiService {
   }
 
   async fetchAdminProductDetail(id: number | string): Promise<AdminProduct> {
-    return firstValueFrom(
-      this.http.get<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`),
+    return this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.get<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`)),
+      () => fixtureProductDetail(id),
     );
   }
 
   async createAdminProduct(payload: Record<string, unknown>): Promise<AdminProduct> {
-    return firstValueFrom(
-      this.http.post<AdminProduct>(`${this.base}/catalog/admin/products/`, payload),
+    return this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.post<AdminProduct>(`${this.base}/catalog/admin/products/`, payload)),
+      () => saveFixtureProduct(payload),
     );
   }
 
@@ -289,8 +326,9 @@ export class AdminApiService {
     id: number | string,
     payload: Record<string, unknown>,
   ): Promise<AdminProduct> {
-    return firstValueFrom(
-      this.http.put<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`, payload),
+    return this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.put<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`, payload)),
+      () => saveFixtureProduct(payload, id),
     );
   }
 
@@ -298,8 +336,9 @@ export class AdminApiService {
     id: number | string,
     payload: Record<string, unknown>,
   ): Promise<AdminProduct> {
-    return firstValueFrom(
-      this.http.patch<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`, payload),
+    return this.withDevelopmentFallback(
+      () => firstValueFrom(this.http.patch<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`, payload)),
+      () => patchFixtureProduct(id, payload),
     );
   }
 }

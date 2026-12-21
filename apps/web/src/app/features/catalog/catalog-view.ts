@@ -10,28 +10,8 @@ import { CatalogFilterDrawerComponent } from './catalog-filter-drawer';
   standalone: true,
   imports: [CatalogFilterDrawerComponent, ProductCardComponent],
   template: `
-    <section id="catalog" class="bg-backdrop px-[clamp(1rem,4vw,3.5rem)] py-16 border-t border-border">
-      <div class="mx-auto max-w-5xl">
-        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b-2 border-ink pb-6">
-          <div>
-            <span class="type-label text-xs uppercase tracking-widest text-ink-soft block">
-              Lookbook Archive
-            </span>
-            <h2 class="type-display mt-2 text-2xl sm:text-3xl lg:text-4xl text-ink">
-              Full Store Catalog
-            </h2>
-            <p class="mt-1.5 text-xs sm:text-sm text-ink-soft max-w-lg">
-              Explore statement silhouettes across knitwear, tailoring, outerwear, and footwear.
-            </p>
-          </div>
-
-          <div class="text-xs text-ink-soft shrink-0 tabular-nums">
-            Displaying
-            <span class="font-bold text-ink">{{ filteredAndSortedProducts().length }}</span> of
-            {{ initialProducts().length }} items
-          </div>
-        </div>
-
+    <section id="catalog" class="pb-16">
+      <div>
         <app-catalog-filter-drawer
           [selectedAudience]="selectedAudience()"
           [selectedDepartment]="selectedDepartment()"
@@ -41,14 +21,26 @@ import { CatalogFilterDrawerComponent } from './catalog-filter-drawer';
           [filteredCount]="filteredAndSortedProducts().length"
           [totalCount]="initialProducts().length"
           (audienceChange)="onAudienceChange($event)"
-          (departmentChange)="selectedDepartment.set($event)"
-          (subcategoryChange)="selectedSubcategory.set($event)"
-          (searchChange)="searchQuery.set($event)"
-          (sortChange)="sortBy.set($event)"
+          (departmentChange)="onDepartmentChange($event)"
+          (subcategoryChange)="onSubcategoryChange($event)"
+          (searchChange)="onSearchChange($event)"
+          (sortChange)="onSortChange($event)"
           (resetFilters)="handleResetFilters()"
         />
 
-        <div class="mt-8 border-t border-l border-border grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3">
+        <div class="mt-6 flex items-center justify-between border-b border-border pb-3 text-xs text-ink-soft">
+          <p aria-live="polite">
+            Displaying <span class="font-bold text-ink">{{ filteredAndSortedProducts().length }}</span>
+            of {{ initialProducts().length }} pieces
+          </p>
+          @if (hasActiveFilters()) {
+            <button type="button" (click)="handleResetFilters()" class="font-semibold text-ink underline decoration-ctrl-red underline-offset-4 hover:text-ctrl-red">
+              Clear filters
+            </button>
+          }
+        </div>
+
+        <div class="border-l border-border grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           @for (product of filteredAndSortedProducts(); track product.id) {
             <app-product-card [product]="product" />
           }
@@ -82,6 +74,13 @@ export class CatalogViewComponent {
   protected readonly selectedDepartment = signal<Department>('all');
   protected readonly selectedSubcategory = signal<Subcategory>('all');
   protected readonly sortBy = signal<'featured' | 'price-asc' | 'price-desc'>('featured');
+  protected readonly hasActiveFilters = computed(() =>
+    Boolean(this.searchQuery()) ||
+    this.selectedAudience() !== 'all' ||
+    this.selectedDepartment() !== 'all' ||
+    this.selectedSubcategory() !== 'all' ||
+    this.sortBy() !== 'featured',
+  );
 
   protected readonly filteredAndSortedProducts = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
@@ -148,6 +147,30 @@ export class CatalogViewComponent {
       queryParams: { audience: aud === 'all' ? null : aud },
       queryParamsHandling: 'merge',
     });
+  }
+
+  protected onDepartmentChange(department: Department): void {
+    this.selectedDepartment.set(department);
+    void this.updateQuery({ department: department === 'all' ? null : department, dept: null });
+  }
+
+  protected onSubcategoryChange(subcategory: Subcategory): void {
+    this.selectedSubcategory.set(subcategory);
+    void this.updateQuery({ subcategory: subcategory === 'all' ? null : subcategory });
+  }
+
+  protected onSearchChange(query: string): void {
+    this.searchQuery.set(query);
+    void this.updateQuery({ search: query.trim() || null, q: null });
+  }
+
+  protected onSortChange(sort: 'featured' | 'price-asc' | 'price-desc'): void {
+    this.sortBy.set(sort);
+    void this.updateQuery({ sort: sort === 'featured' ? null : sort });
+  }
+
+  private updateQuery(queryParams: Record<string, string | null>): Promise<boolean> {
+    return this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   protected handleResetFilters(): void {

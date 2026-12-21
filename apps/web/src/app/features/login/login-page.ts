@@ -177,6 +177,7 @@ import { ToastService } from '../../core/services/toast.service';
           <span>Continue with Google</span>
         </button>
 
+        @if (isDevelopment) {
         <div class="border-t border-border pt-4 space-y-2">
           <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-soft text-center">
             Instant Demo Customer Login
@@ -193,6 +194,7 @@ import { ToastService } from '../../core/services/toast.service';
             }
           </div>
         </div>
+        }
 
         <div class="text-center">
           <a routerLink="/catalog" class="text-xs text-ink-soft hover:text-ink underline">
@@ -210,6 +212,7 @@ export class LoginPageComponent {
   private readonly toast = inject(ToastService);
 
   protected readonly demoUsers = DEMO_USERS;
+  protected readonly isDevelopment = !environment.production;
 
   protected readonly isSignUp = signal(false);
   protected readonly fullName = signal('');

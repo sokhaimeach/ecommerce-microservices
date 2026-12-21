@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   Audience,
@@ -15,6 +15,7 @@ import {
   Subcategory,
 } from '@ec/types';
 import { environment } from '../../../environments/environment';
+import { getCatalogFixtureDetail, getCatalogFixtures } from '../data/catalog-fixtures';
 
 interface DjangoVariantResponse {
   id: number;
@@ -199,6 +200,7 @@ export function transformDjangoProduct(item: DjangoProductResponse): Product {
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
+  readonly catalogSource = signal<'api' | 'fixtures'>('api');
 
   async fetchCatalogProducts(params?: {
     department?: string;
@@ -224,8 +226,14 @@ export class ApiService {
         ),
       );
       const results = Array.isArray(data) ? data : data.results || [];
+      this.catalogSource.set('api');
       return results.map(transformDjangoProduct);
     } catch (error) {
+      if (!environment.production) {
+        this.catalogSource.set('fixtures');
+        console.warn('Catalog API unavailable; using development fixtures.', error);
+        return getCatalogFixtures(params);
+      }
       console.error('Failed to fetch catalog from backend microservice:', error);
       return [];
     }
@@ -238,6 +246,14 @@ export class ApiService {
       );
       return transformDjangoProduct(data);
     } catch (error) {
+      if (!environment.production) {
+        this.catalogSource.set('fixtures');
+        console.warn(
+          `Product API unavailable; using development fixture for "${slugOrId}".`,
+          error,
+        );
+        return getCatalogFixtureDetail(slugOrId);
+      }
       console.error(`Failed to fetch product "${slugOrId}" from backend:`, error);
       return null;
     }
@@ -392,8 +408,7 @@ export class ApiService {
           sangkatCommune: data.sangkat_commune,
           streetAddress: data.street_address,
           landmark: data.landmark,
-          shippingMethod:
-            (data.shipping_method?.code as ShippingMethod) || 'phnom_penh_express',
+          shippingMethod: (data.shipping_method?.code as ShippingMethod) || 'phnom_penh_express',
           shippingCost: parseFloat(data.shipping_cost || '0'),
           paymentMethod:
             (data.payments?.[0]?.payment_method?.toLowerCase() as PaymentMethod) || 'khqr',

@@ -21,7 +21,9 @@ import { CatalogViewComponent } from './catalog-view';
         <span class="uppercase text-ink font-semibold">Store Catalog</span>
       </nav>
 
-      <div class="mb-8 border-b-2 border-ink pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div
+        class="mb-8 border-b-2 border-ink pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4"
+      >
         <div>
           <span class="type-label text-xs uppercase tracking-widest text-ink-soft block">
             All Products
@@ -31,13 +33,22 @@ import { CatalogViewComponent } from './catalog-view';
           </h1>
         </div>
         <div class="text-xs text-ink-soft tabular-nums">
-          Showing <span class="font-semibold text-ink">{{ allProducts().length }}</span> items
+          @if (api.catalogSource() === 'fixtures') {
+            <span
+              class="mr-2 inline-flex rounded-full border border-terracotta/30 bg-terracotta/5 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-terracotta"
+            >
+              Demo catalog
+            </span>
+          }
+          <span class="font-semibold text-ink">{{ allProducts().length }}</span> pieces available
         </div>
       </div>
 
       @if (isLoading()) {
         <div class="flex min-h-[40vh] items-center justify-center">
-          <div class="h-6 w-6 animate-spin rounded-full border-2 border-ink border-t-transparent"></div>
+          <div
+            class="h-6 w-6 animate-spin rounded-full border-2 border-ink border-t-transparent"
+          ></div>
         </div>
       } @else {
         <app-catalog-view [initialProducts]="allProducts()" />
@@ -46,7 +57,7 @@ import { CatalogViewComponent } from './catalog-view';
   `,
 })
 export class CatalogPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
+  protected readonly api = inject(ApiService);
   protected readonly allProducts = signal<Product[]>([]);
   protected readonly isLoading = signal(true);
 
