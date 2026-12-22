@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`14 COMPLETED`, `28 NOT_STARTED`)  
+**Total Tasks:** 42 (`15 COMPLETED`, `27 NOT_STARTED`)  
 **Last Updated:** 2026-12-22
 
 ---
@@ -152,12 +152,13 @@
 - **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-014-product-cache-category-valuation` (commit `3ce8f70`) merged into `development` (`60e2961`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `21/21` `product-service` pytest tests (including 8 new cache/CRUD/quote/valuation tests in `test_cache_categories_valuation.py`).
 
 #### `TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-010`
 - **Description:** Harden `CreateStockReservationView` (reject inactive products/variants, aggregate duplicate `variant_id` rows, lock variants in sorted ID order via `select_for_update()`, return authoritative `unit_price` + variant snapshot metadata) and wrap `ConfirmStockReservationView` & `ReleaseStockReservationView` in `transaction.atomic()` locking `StockReservation` rows to eliminate double-release race conditions.
 - **Acceptance Criteria:** Concurrent `/release/` or `/confirm/` calls execute exactly once; inactive SKUs cannot be reserved; reservation response includes authoritative decimal `unit_price`.
 - **Testing Requirements:** Transactional & concurrent race-condition pytest tests.
+- **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-015-concurrency-safe-stock-reservation` (commit `a6b14f8`) merged into `development` (`64118cb`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `30/30` `product-service` pytest tests on real PostgreSQL 16 (`postgres:16-alpine`), including 4 multi-threaded row-lock concurrency tests (`test_reservation_concurrency.py`).
 
 #### `TASK-016` — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge
 - **Status:** `NOT_STARTED`

@@ -184,3 +184,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Implemented `GET /api/v1/inventory/admin/valuation/` (`IsStaffOrAdmin`, backed by `apps/inventory/selectors.py`) returning exact `Decimal` USD/KHR retail valuation, SKU stock-health counts, and department/category breakdowns.
   - Added 8 unit & RBAC tests in `backend/services/product-service/tests/test_cache_categories_valuation.py`; verified `manage.py check`, clean `makemigrations --check`, and `21/21` `product-service` pytest tests.
 - **Next Scheduled Task:** `TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle.
+
+---
+
+## `2026-12-22` — `TASK-015`: `product-service` Concurrency-Safe Stock Reservation Lifecycle
+
+- **Phase / Milestone:** `Phase D` / `Milestone M4` (`TASK-015` -> `COMPLETED`; `M4` `2/5`)
+- **Task Branch:** `feat/TASK-015-concurrency-safe-stock-reservation` (commit `a6b14f8`, merged into `development` via `64118cb`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Extracted transactional inventory lifecycle services into `backend/services/product-service/apps/inventory/services.py` (`create_stock_reservation`, `release_stock_reservation`, `confirm_stock_reservation`, `expire_stale_reservations`), keeping PostgreSQL as the sole authoritative inventory source (never consulting Redis catalog cache).
+  - Hardened `CreateStockReservationView`: aggregates duplicate `variant_id` items, locks `ProductVariant` rows in ascending ID order via `select_for_update(of=('self',))`, rejects inactive products/variants (`VARIANT_INACTIVE`), enforces non-negative stock and idempotent retry for non-empty `order_id`, and returns authoritative decimal `unit_price`, `line_total`, and variant snapshot metadata in `StockReservationItemSerializer`.
+  - Hardened `ReleaseStockReservationView` and `ConfirmStockReservationView`: locks `StockReservation` rows via `select_for_update()` inside `transaction.atomic()` to eliminate double-release and double-confirm races, handles `EXPIRED` reservations idempotently on `/release/`, commits overdue `EXPIRED` stock restoration before returning `400 RESERVATION_EXPIRED` on `/confirm/`, and adds `SKIP LOCKED` `expire_stale_reservations()` for `TASK-020`.
+  - Added 9 transactional & multi-threaded PostgreSQL concurrency tests in `backend/services/product-service/tests/test_reservation_concurrency.py`; verified `manage.py check`, clean `makemigrations --check`, and `30/30` `product-service` tests passing on real `postgres:16-alpine`.
+- **Next Scheduled Task:** `TASK-016` — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge.

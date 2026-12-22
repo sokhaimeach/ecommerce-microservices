@@ -1,24 +1,23 @@
 # Session Handover (`SESSION_HANDOVER.md`)
 
 **Session Date:** `2026-12-22`  
-**Session Type:** Completed `TASK-013`, Backend Architecture Standardization, and `TASK-014` (`14 / 42` Tasks Complete; Milestone `M3` Complete, Milestone `M4` `1/5`)  
+**Session Type:** Completed `TASK-013`, Backend Architecture Standardization, `TASK-014`, and `TASK-015` (`15 / 42` Tasks Complete; Milestone `M3` Complete, Milestone `M4` `2/5`)  
 **Active Git Branch:** `development` (synchronized with `origin/development`; `main` untouched at `21d63ea`)
 
 ---
 
-## 1. Latest Completed Task (`TASK-014`)
+## 1. Latest Completed Task (`TASK-015`)
 
-- **Task ID & Status:** `TASK-014` — `COMPLETED`
-- **Branch:** `feat/TASK-014-product-cache-category-valuation` (commit `3ce8f70`, merged into `development` via `60e2961`, then deleted locally and on `origin`)
+- **Task ID & Status:** `TASK-015` — `COMPLETED`
+- **Branch:** `feat/TASK-015-concurrency-safe-stock-reservation` (commit `a6b14f8`, merged into `development` via `64118cb`, then deleted locally and on `origin`)
 - **Summary:**
-  - Added Redis catalog caching (`120s` TTL) with O(1) versioned write invalidation (`apps/catalog/cache.py`, `apps/catalog/signals.py`) on public `/api/v1/catalog/categories/`, `/api/v1/catalog/products/`, and `/api/v1/catalog/products/<slug>/`.
-  - Implemented `AdminCategoryViewSet` (`/api/v1/catalog/admin/categories/`, `IsStaffOrAdmin`) with auto-slug, circular-parent guard, product/children counts, and `409 Conflict` non-empty/child deletion protection.
-  - Implemented `POST /internal/catalog/variants/quote/` (`IsInternalService`) batch SKU pricing endpoint returning authoritative decimal prices and `missing_variant_ids`.
-  - Implemented `GET /api/v1/inventory/admin/valuation/` (`IsStaffOrAdmin`, `apps/inventory/selectors.py`) returning exact `Decimal` USD/KHR retail valuation, stock-health counts, and department/category breakdowns.
-- **Verification:** `manage.py check`, clean `makemigrations --check --dry-run`, and `21/21` `product-service` pytest tests (including 8 new tests in `test_cache_categories_valuation.py`) passed.
+  - Implemented concurrency-safe transactional reservation lifecycle in `apps/inventory/services.py` (`create_stock_reservation`, `release_stock_reservation`, `confirm_stock_reservation`, `expire_stale_reservations`) using PostgreSQL `SELECT ... FOR UPDATE` row locks in sorted primary-key order (never consulting Redis catalog cache).
+  - Hardened reservation creation: rejects inactive products/variants (`VARIANT_INACTIVE`), aggregates duplicate `variant_id` rows, enforces `order_id` retry idempotency, and returns authoritative decimal `unit_price`, `line_total`, and variant snapshot metadata in `StockReservationItemSerializer`.
+  - Eliminated double-release and double-confirm races by locking `StockReservation` rows inside `transaction.atomic()`, safely expiring overdue reservations on `/confirm/`, and providing `SKIP LOCKED` `expire_stale_reservations()`.
+- **Verification:** `manage.py check`, clean `makemigrations --check --dry-run`, and `30/30` `product-service` pytest tests passed on real `postgres:16-alpine` (including 4 multi-threaded concurrency tests in `test_reservation_concurrency.py`).
 
 ---
 
 ## 2. Exact Next Recommended Task
 
-- **`TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle** (`Milestone M4`, branch `feat/TASK-015-concurrency-safe-stock-reservation` from `development`).
+- **`TASK-016` — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge** (`Milestone M4`, branch `feat/TASK-016-authoritative-checkout-cart-merge` from `development`).
