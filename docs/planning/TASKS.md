@@ -2,8 +2,8 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`12 COMPLETED`, `30 NOT_STARTED`)  
-**Last Updated:** 2026-12-21
+**Total Tasks:** 42 (`13 COMPLETED`, `29 NOT_STARTED`)  
+**Last Updated:** 2026-12-22
 
 ---
 
@@ -128,12 +128,13 @@
 - **Integration Metadata (`2026-12-21`):** Branch `feat/TASK-012-user-auth-security-hardening` (commits `8bddbf4`, `2aa597e`) merged into `development` (`2554eb1`, explicit `--no-ff` merge); verified `24/24` `user-service` pytest tests (including 12 exploit regression tests in `test_auth_security.py`), `11/11` `py-common` pytest tests, clean `makemigrations --check`, and `apps/web` `lint`, `9/9` Vitest tests (including 4 `google-oauth-state.spec.ts` CSRF tests), and prod `build`.
 
 #### `TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-012`
 - **Description:** Add `User.role` (`customer`, `rider`, `staff`) migration + seeded courier account; implement `POST /api/v1/auth/password/change/`, paginated `GET /api/v1/users/admin/customers/` (`IsStaffOrAdmin`), and User/Role Administration endpoints (`GET/POST /api/v1/users/admin/staff/`, `PATCH /api/v1/users/admin/users/<id>/role/` with `IsSuperUser` write guard and last-superuser self-demotion protection).
 - **Acceptance Criteria:** Customers can change passwords securely; staff can query paginated customer directory; superusers can create/manage staff & courier roles without being able to demote/deactivate their own last superuser account.
 - **Testing Requirements:** Unit & RBAC permission tests for password change, customer directory search, and role management guardrails.
+- **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-013-user-roles-customer-directory` (commit `1e58f01`) merged into `development` (`2ce805b`, explicit `--no-ff` merge); verified clean `makemigrations --check --dry-run`, `39/39` `user-service` pytest tests (including 15 new tests in `test_roles_and_directory.py`), and `11/11` `py-common` pytest tests.
 
 ---
 

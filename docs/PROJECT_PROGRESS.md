@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase C (`Milestone M3` — `IN_PROGRESS` `3/4`; `Milestone M2` **COMPLETED**)  
-**Current Milestone:** `M3` — Shared `py-common` & Hardened Identity/RBAC APIs (`TASK-012` Completed; `TASK-013` Ready)  
-**Overall Progress:** `12 / 42 Tasks Completed (28.6%)` · `2 / 15 Milestones Approved & Complete`  
-**Last Updated Date:** `2026-12-21`
+**Current Project Phase:** Phase D (`Milestone M4` — Ready; `Milestone M3` **COMPLETED** `4/4`)  
+**Current Milestone:** `M4` — Core Commerce, Analytics, Shipping & Admin Payment APIs (`TASK-014` Ready)  
+**Overall Progress:** `13 / 42 Tasks Completed (31.0%)` · `3 / 15 Milestones Approved & Complete`  
+**Last Updated Date:** `2026-12-22`
 
 ---
 
-## 1. Completed Tasks (`12 / 42`)
+## 1. Completed Tasks (`13 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -22,15 +22,16 @@
 - [x] **`TASK-010`** — Activate & Harden `packages/py-common` Across All 5 Microservices (Branch `feat/TASK-010-harden-py-common`, commits `db632ba`, `0961236`, merged into `development` `b025aa2`; `53/53` pytest tests passed across `py-common` and all 5 services)
 - [x] **`TASK-011`** — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics` (Branch `feat/TASK-011-health-probes-prometheus-metrics`, commit `fb6eecf`, merged into `development` `3098a46`; `58/58` pytest tests + all 5 service live/ready/metrics/OpenAPI 3.1 checks passed)
 - [x] **`TASK-012`** — `user-service` Auth & Escalation Vulnerability Remediation (Branch `feat/TASK-012-user-auth-security-hardening`, commits `8bddbf4`, `2aa597e`, merged into `development` `2554eb1`; `24/24` `user-service` tests, `11/11` `py-common` tests, and `apps/web` `9/9` tests + prod build passed)
+- [x] **`TASK-013`** — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs (Branch `feat/TASK-013-user-roles-customer-directory`, commit `1e58f01`, merged into `development` `2ce805b`; `39/39` `user-service` tests and `11/11` `py-common` tests passed)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs** (`NOT_STARTED` — Ready to branch `feat/TASK-013-user-roles-customer-directory` from `development`).
-- **Next Task:** **`TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API**.
+- **Current Task:** **`TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API** (`NOT_STARTED` — Ready to branch `feat/TASK-014-product-cache-category-valuation` from `development`).
+- **Next Task:** **`TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle**.
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-012`: remediated Google OAuth raw-email takeover, enforced `email_verified` + `aud == GOOGLE_CLIENT_ID` + explicit `redirect_uri` + frontend CSRF `state` validation, locked `is_staff`/`is_superuser`/`is_active` read-only on `PATCH /users/me/`, locked `GET /users/<id>/` to `IsStaffOrAdmin`, added refresh token rotation + `POST /auth/logout/` Redis `jti` revocation returning `401`, added partial unique index on default `CustomerAddress`, and merged into `development` (`2554eb1`).
+- **Last Completed Work:** Completed `TASK-013` (and **Milestone `M3` `4/4`**): added `User.role` (`customer`, `rider`, `staff`) + backfill migration `0003_user_role.py`, idempotent seeded courier account (`rider@clothes.ec`), `POST /api/v1/auth/password/change/`, paginated/searchable `GET /api/v1/users/admin/customers/` (`IsStaffOrAdmin`), `GET/POST /api/v1/users/admin/staff/` (`IsStaffOrAdmin` read / `IsSuperUser` write), and `PATCH /api/v1/users/admin/users/<id>/role/` (`IsSuperUser` with self-lockout and last-active-superuser protection), merged into `development` (`2ce805b`).
 
 ---
 
@@ -40,7 +41,7 @@
 | :--- | :--- | :--- | :--- |
 | **`M1`** | **Architecture, Brand & UI/UX Redesign Blueprint** | `TASK-001` – `TASK-004` | **COMPLETED & APPROVED** |
 | **`M2`** | **Clean Git Governance & Docker Runtime Foundation** | `TASK-005` – `TASK-009` | **COMPLETED (`5/5`)** |
-| `M3` | Shared `py-common` & Hardened Identity/RBAC APIs | `TASK-010` – `TASK-013` | `IN_PROGRESS` (`3/4`) |
+| **`M3`** | **Shared `py-common` & Hardened Identity/RBAC APIs** | `TASK-010` – `TASK-013` | **COMPLETED (`4/4`)** |
 | `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `NOT_STARTED` |
 | `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
 | `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `NOT_STARTED` |

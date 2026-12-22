@@ -140,3 +140,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Added Angular OAuth CSRF `state` nonce protection (`apps/web/src/app/core/utils/google-oauth-state.ts`, `google-oauth-state.spec.ts`, `login-page.ts`, `google-callback-page.ts`) and removed unnecessary `access_type=offline`.
   - Added 12 exploit regression tests in `backend/services/user-service/tests/test_auth_security.py`; verified `24/24` `user-service` tests, `11/11` `py-common` tests, clean `makemigrations --check`, and `apps/web` `lint`, `9/9` Vitest tests, and prod `build`.
 - **Next Scheduled Task:** `TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs.
+
+---
+
+## `2026-12-22` — `TASK-013`: `user-service` Password Change, Customer Directory & Staff User/Role Management APIs (`Milestone M3 COMPLETED`)
+
+- **Phase / Milestone:** `Phase C` / `Milestone M3` (`TASK-013` -> `COMPLETED`; **Milestone `M3` COMPLETED `4/4`**)
+- **Task Branch:** `feat/TASK-013-user-roles-customer-directory` (commit `1e58f01`, merged into `development` via `2ce805b`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added `User.role` (`customer`, `rider`, `staff`) with indexed `TextChoices` field, automatic staff-role alignment on save, read-only enforcement on `UserDetailSerializer` (`PATCH /api/v1/users/me/`), and migration `0003_user_role.py` backfilling existing staff/superusers.
+  - Updated `seed_users` management command with an idempotent seeded courier account (`rider@clothes.ec`, `role='rider'`) and fixed in-place dict mutation so repeated runs remain safe.
+  - Implemented `POST /api/v1/auth/password/change/` (`PasswordChangeSerializer` + `PasswordChangeView`) enforcing current-password verification, confirmation check, difference check, Django `AUTH_PASSWORD_VALIDATORS`, and fresh JWT issuance.
+  - Implemented paginated `GET /api/v1/users/admin/customers/` (`IsStaffOrAdmin`) with `?search=`, `?is_active=`, `?city_province=`, and `?page_size=` filtering.
+  - Implemented `GET/POST /api/v1/users/admin/staff/` (`IsStaffOrAdmin` read / `IsSuperUser` write) and `PATCH /api/v1/users/admin/users/<id>/role/` (`IsSuperUser`) with transactional `select_for_update()` self-demotion/self-deactivation and last-active-superuser protection.
+  - Added 15 unit & RBAC permission tests in `backend/services/user-service/tests/test_roles_and_directory.py` and expanded `test_auth_security.py`; verified clean `makemigrations --check --dry-run`, `39/39` `user-service` pytest tests, and `11/11` `py-common` pytest tests.
+- **Next Scheduled Task:** `TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API (`Milestone M4`).
