@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase D (`Milestone M4` — Ready; `Milestone M3` **COMPLETED** `4/4`)  
-**Current Milestone:** `M4` — Core Commerce, Analytics, Shipping & Admin Payment APIs (`TASK-014` Ready)  
-**Overall Progress:** `13 / 42 Tasks Completed (31.0%)` · `3 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase D (`Milestone M4` — `IN_PROGRESS` `1/5`; `Milestone M3` **COMPLETED** `4/4`)  
+**Current Milestone:** `M4` — Core Commerce, Analytics, Shipping & Admin Payment APIs (`TASK-014` Completed; `TASK-015` Ready)  
+**Overall Progress:** `14 / 42 Tasks Completed (33.3%)` · `3 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-22`
 
 ---
 
-## 1. Completed Tasks (`13 / 42`)
+## 1. Completed Tasks (`14 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -23,15 +23,16 @@
 - [x] **`TASK-011`** — Standardized Health Probes (`/health/live`, `/health/ready`) & Prometheus `/metrics` (Branch `feat/TASK-011-health-probes-prometheus-metrics`, commit `fb6eecf`, merged into `development` `3098a46`; `58/58` pytest tests + all 5 service live/ready/metrics/OpenAPI 3.1 checks passed)
 - [x] **`TASK-012`** — `user-service` Auth & Escalation Vulnerability Remediation (Branch `feat/TASK-012-user-auth-security-hardening`, commits `8bddbf4`, `2aa597e`, merged into `development` `2554eb1`; `24/24` `user-service` tests, `11/11` `py-common` tests, and `apps/web` `9/9` tests + prod build passed)
 - [x] **`TASK-013`** — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs (Branch `feat/TASK-013-user-roles-customer-directory`, commit `1e58f01`, merged into `development` `2ce805b`; `39/39` `user-service` tests and `11/11` `py-common` tests passed)
+- [x] **`TASK-014`** — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API (Branch `feat/TASK-014-product-cache-category-valuation`, commit `3ce8f70`, merged into `development` `60e2961`; `21/21` `product-service` tests passed)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API** (`NOT_STARTED` — Ready to branch `feat/TASK-014-product-cache-category-valuation` from `development`).
-- **Next Task:** **`TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle**.
+- **Current Task:** **`TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle** (`NOT_STARTED` — Ready to branch `feat/TASK-015-concurrency-safe-stock-reservation` from `development`).
+- **Next Task:** **`TASK-016` — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge**.
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-013` (and **Milestone `M3` `4/4`**): added `User.role` (`customer`, `rider`, `staff`) + backfill migration `0003_user_role.py`, idempotent seeded courier account (`rider@clothes.ec`), `POST /api/v1/auth/password/change/`, paginated/searchable `GET /api/v1/users/admin/customers/` (`IsStaffOrAdmin`), `GET/POST /api/v1/users/admin/staff/` (`IsStaffOrAdmin` read / `IsSuperUser` write), and `PATCH /api/v1/users/admin/users/<id>/role/` (`IsSuperUser` with self-lockout and last-active-superuser protection), merged into `development` (`2ce805b`).
+- **Last Completed Work:** Completed `TASK-014`: configured Redis catalog caching (`120s` TTL) with O(1) versioned write invalidation via Django signals on public category/product endpoints, implemented `AdminCategoryViewSet` (`/api/v1/catalog/admin/categories/`) with `IsStaffOrAdmin`, circular-parent guard, and non-empty/child deletion protection (`409`), added `POST /internal/catalog/variants/quote/` batch SKU pricing (`IsInternalService`), and added `GET /api/v1/inventory/admin/valuation/` (`IsStaffOrAdmin`) with exact `Decimal` USD/KHR and department/category breakdowns; merged into `development` (`60e2961`).
 
 ---
 
@@ -42,7 +43,7 @@
 | **`M1`** | **Architecture, Brand & UI/UX Redesign Blueprint** | `TASK-001` – `TASK-004` | **COMPLETED & APPROVED** |
 | **`M2`** | **Clean Git Governance & Docker Runtime Foundation** | `TASK-005` – `TASK-009` | **COMPLETED (`5/5`)** |
 | **`M3`** | **Shared `py-common` & Hardened Identity/RBAC APIs** | `TASK-010` – `TASK-013` | **COMPLETED (`4/4`)** |
-| `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `NOT_STARTED` |
+| `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `IN_PROGRESS` (`1/5`) |
 | `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
 | `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `NOT_STARTED` |
 | `M7` | Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP | `TASK-026` – `TASK-028` | `NOT_STARTED` |

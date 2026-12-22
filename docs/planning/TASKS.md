@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`13 COMPLETED`, `29 NOT_STARTED`)  
+**Total Tasks:** 42 (`14 COMPLETED`, `28 NOT_STARTED`)  
 **Last Updated:** 2026-12-22
 
 ---
@@ -143,12 +143,13 @@
 ### Module: `product-service`, `order-service` & `payment-service`
 
 #### `TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-010`
 - **Description:** Add Redis caching (`120s` TTL + deterministic write invalidation) on public catalog/category endpoints, implement `AdminCategoryViewSet` (`/api/v1/catalog/admin/categories/` full CRUD with safe product-count deletion guard), add `POST /internal/catalog/variants/quote/` batch SKU pricing endpoint, and add `GET /api/v1/inventory/admin/valuation/` for Admin Reports.
 - **Acceptance Criteria:** Category writes and price updates immediately invalidate stale Redis cache; Admin Category CRUD and Inventory Valuation endpoints enforce `IsStaffOrAdmin`.
 - **Testing Requirements:** Cache hit/invalidation tests, Category CRUD + non-empty delete protection tests, and inventory valuation math tests.
+- **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-014-product-cache-category-valuation` (commit `3ce8f70`) merged into `development` (`60e2961`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `21/21` `product-service` pytest tests (including 8 new cache/CRUD/quote/valuation tests in `test_cache_categories_valuation.py`).
 
 #### `TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle
 - **Status:** `NOT_STARTED`

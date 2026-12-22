@@ -169,3 +169,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Updated `backend/services/README.md` and `docs/architecture/BACKEND_ARCHITECTURE.md`.
   - Verified Django system checks (dev & prod), `makemigrations --check`, production fail-fast checks, `91/91` backend pytest tests (`17` `py-common`, `39` `user-service`, `13` `product-service`, `13` `order-service`, `6` `payment-service`, `3` `notification-service`), Docker Compose config & secret-isolation audit, and fresh Docker image build + startup check.
 - **Next Scheduled Task:** `TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API (`Milestone M4`).
+
+---
+
+## `2026-12-22` — `TASK-014`: `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API
+
+- **Phase / Milestone:** `Phase D` / `Milestone M4` (`TASK-014` -> `COMPLETED`; `M4` `1/5`)
+- **Task Branch:** `feat/TASK-014-product-cache-category-valuation` (commit `3ce8f70`, merged into `development` via `60e2961`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Configured Django `CACHES` in `product-service` (`RedisCache` when `REDIS_URL` is set, `LocMemCache` fallback in test/local mode) with `120s` TTL and added `apps/catalog/cache.py` + `apps/catalog/signals.py` for O(1) versioned cache invalidation on `Category`, `Product`, `ProductVariant`, and `ProductImage` mutations.
+  - Wired cached responses on public `GET /api/v1/catalog/categories/`, `GET /api/v1/catalog/products/`, and `GET /api/v1/catalog/products/<slug>/`.
+  - Implemented `AdminCategoryViewSet` (`/api/v1/catalog/admin/categories/`) protected by `IsStaffOrAdmin` with auto-slug generation, `product_count`/`children_count` annotations, circular-parent validation, and `409 Conflict` deletion protection for non-empty or parent categories.
+  - Implemented `POST /internal/catalog/variants/quote/` (`IsInternalService`) returning authoritative decimal `unit_price`, `line_total`, availability flags, and `missing_variant_ids`.
+  - Implemented `GET /api/v1/inventory/admin/valuation/` (`IsStaffOrAdmin`, backed by `apps/inventory/selectors.py`) returning exact `Decimal` USD/KHR retail valuation, SKU stock-health counts, and department/category breakdowns.
+  - Added 8 unit & RBAC tests in `backend/services/product-service/tests/test_cache_categories_valuation.py`; verified `manage.py check`, clean `makemigrations --check`, and `21/21` `product-service` pytest tests.
+- **Next Scheduled Task:** `TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle.

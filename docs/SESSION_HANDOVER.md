@@ -1,27 +1,24 @@
 # Session Handover (`SESSION_HANDOVER.md`)
 
 **Session Date:** `2026-12-22`  
-**Session Type:** Completed `TASK-013` (**Milestone `M3` COMPLETED `4/4`**) + Backend Architecture Standardization & Environment Configuration (`13 / 42` Tasks Complete)  
+**Session Type:** Completed `TASK-013`, Backend Architecture Standardization, and `TASK-014` (`14 / 42` Tasks Complete; Milestone `M3` Complete, Milestone `M4` `1/5`)  
 **Active Git Branch:** `development` (synchronized with `origin/development`; `main` untouched at `21d63ea`)
 
 ---
 
-## 1. Latest Completed Work
+## 1. Latest Completed Task (`TASK-014`)
 
-### A. Backend Architecture Standardization & Environment Configuration (`116036e`)
-- **Branch:** `refactor/backend-architecture-env-standardization` (commits `43441c6`, `246eed9`, `005d974`, merged into `development` via `116036e`, then deleted locally and on `origin`)
+- **Task ID & Status:** `TASK-014` — `COMPLETED`
+- **Branch:** `feat/TASK-014-product-cache-category-valuation` (commit `3ce8f70`, merged into `development` via `60e2961`, then deleted locally and on `origin`)
 - **Summary:**
-  - Added `packages/py-common/py_common/env.py` (non-overriding local `.env` loader disabled in prod/test, `DJANGO_ENV` resolution, DB config builder, fail-fast production validator) and removed misplaced `py_common/khqr.py`.
-  - Split all 5 services' flat `config/settings.py` into `config/settings/{__init__,base,dev,prod,test}.py` with fail-fast production checks and wired `DJANGO_ENV` into Docker Compose dev/prod overlays.
-  - Standardized all 5 per-service `.env.example` files to document only required variables; extracted `user-service/apps/accounts/{services,selectors}.py` and added Django `admin.py` across all domain apps.
-  - Updated `backend/services/README.md` and `docs/architecture/BACKEND_ARCHITECTURE.md`.
-- **Verification:** All 5 services passed `manage.py check` (dev + prod), `makemigrations --check`, prod fail-fast check, `91/91` pytest tests (`17` `py-common` + `74` across 5 services), Docker Compose config & env-isolation validation, and fresh Docker image build + startup check.
-
-### B. `TASK-013` — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs (`2ce805b`)
-- Completed `User.role` migration + courier seed, `POST /api/v1/auth/password/change/`, paginated `GET /api/v1/users/admin/customers/`, `GET/POST /api/v1/users/admin/staff/`, and `PATCH /api/v1/users/admin/users/<id>/role/` with `IsSuperUser` write guards and last-superuser/self-demotion protection.
+  - Added Redis catalog caching (`120s` TTL) with O(1) versioned write invalidation (`apps/catalog/cache.py`, `apps/catalog/signals.py`) on public `/api/v1/catalog/categories/`, `/api/v1/catalog/products/`, and `/api/v1/catalog/products/<slug>/`.
+  - Implemented `AdminCategoryViewSet` (`/api/v1/catalog/admin/categories/`, `IsStaffOrAdmin`) with auto-slug, circular-parent guard, product/children counts, and `409 Conflict` non-empty/child deletion protection.
+  - Implemented `POST /internal/catalog/variants/quote/` (`IsInternalService`) batch SKU pricing endpoint returning authoritative decimal prices and `missing_variant_ids`.
+  - Implemented `GET /api/v1/inventory/admin/valuation/` (`IsStaffOrAdmin`, `apps/inventory/selectors.py`) returning exact `Decimal` USD/KHR retail valuation, stock-health counts, and department/category breakdowns.
+- **Verification:** `manage.py check`, clean `makemigrations --check --dry-run`, and `21/21` `product-service` pytest tests (including 8 new tests in `test_cache_categories_valuation.py`) passed.
 
 ---
 
 ## 2. Exact Next Recommended Task
 
-- **`TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API** (`Milestone M4`, branch `feat/TASK-014-product-cache-category-valuation` from `development`).
+- **`TASK-015` — `product-service` Concurrency-Safe Stock Reservation Lifecycle** (`Milestone M4`, branch `feat/TASK-015-concurrency-safe-stock-reservation` from `development`).
