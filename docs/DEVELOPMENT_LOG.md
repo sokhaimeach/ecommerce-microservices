@@ -155,3 +155,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Implemented `GET/POST /api/v1/users/admin/staff/` (`IsStaffOrAdmin` read / `IsSuperUser` write) and `PATCH /api/v1/users/admin/users/<id>/role/` (`IsSuperUser`) with transactional `select_for_update()` self-demotion/self-deactivation and last-active-superuser protection.
   - Added 15 unit & RBAC permission tests in `backend/services/user-service/tests/test_roles_and_directory.py` and expanded `test_auth_security.py`; verified clean `makemigrations --check --dry-run`, `39/39` `user-service` pytest tests, and `11/11` `py-common` pytest tests.
 - **Next Scheduled Task:** `TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API (`Milestone M4`).
+
+---
+
+## `2026-12-22` — Backend Architecture Standardization & Environment Configuration
+
+- **Branch:** `refactor/backend-architecture-env-standardization` (commits `43441c6`, `246eed9`, `005d974`, merged into `development` via `116036e`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added `packages/py-common/py_common/env.py` (`get_django_env`, non-overriding `load_service_dotenv` disabled in `production`/`test`, `build_database_config`, and fail-fast `validate_production_settings`) and removed misplaced Bakong payment module `packages/py-common/py_common/khqr.py`.
+  - Replaced flat `config/settings.py` across all 5 microservices with standardized `config/settings/{__init__,base,dev,prod,test}.py` packages enforcing `DEBUG=False`, JSON-only DRF renderers, and fail-fast `ImproperlyConfigured` checks in production.
+  - Standardized all 5 per-service `.env.example` templates to list only each service's required variables and wired explicit `DJANGO_ENV` in `infrastructure/docker/docker-compose.{yml,dev.yml,prod.yml}` and `.env.example`.
+  - Refactored `user-service/apps/accounts/views.py` (~500 -> ~275 lines) by extracting `apps/accounts/services.py` and `apps/accounts/selectors.py`; added Django `admin.py` registrations across `accounts`, `catalog`, `inventory`, `payments`, and `notifications`; preserved `CustomerAddress` in `user-service/apps/accounts` to keep migration history intact.
+  - Updated `backend/services/README.md` and `docs/architecture/BACKEND_ARCHITECTURE.md`.
+  - Verified Django system checks (dev & prod), `makemigrations --check`, production fail-fast checks, `91/91` backend pytest tests (`17` `py-common`, `39` `user-service`, `13` `product-service`, `13` `order-service`, `6` `payment-service`, `3` `notification-service`), Docker Compose config & secret-isolation audit, and fresh Docker image build + startup check.
+- **Next Scheduled Task:** `TASK-014` — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API (`Milestone M4`).
