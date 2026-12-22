@@ -79,6 +79,9 @@ DATABASES = build_database_config(
     sqlite_filename="db_order.sqlite3",
     force_sqlite=is_test_mode() and not env_bool("TEST_USE_POSTGRES", False),
 )
+# Disable blanket ATOMIC_REQUESTS so outbound S2S HTTP calls never hold open DB transactions;
+# all local DB mutations use explicit transaction.atomic() blocks.
+DATABASES["default"]["ATOMIC_REQUESTS"] = False
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Phnom_Penh"

@@ -43,6 +43,11 @@ class Order(TimeStampedModel, UUIDModel):
         ('REFUNDED', 'Refunded'),
     )
 
+    PAYMENT_METHOD_CHOICES = (
+        ('KHQR', 'Bakong KHQR'),
+        ('COD', 'Cash on Delivery'),
+    )
+
     order_number = models.CharField(max_length=50, unique=True, db_index=True)
     user_id = models.IntegerField(null=True, blank=True, db_index=True)
     guest_access_token = models.CharField(
@@ -102,6 +107,12 @@ class Order(TimeStampedModel, UUIDModel):
 
     # Status tracking
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='PENDING')
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        default='KHQR',
+        db_index=True,
+    )
     payment_status = models.CharField(max_length=30, choices=PAYMENT_STATUS_CHOICES, default='UNPAID')
     tracking_number = models.CharField(max_length=64, blank=True)
     order_notes = models.TextField(blank=True)
@@ -181,6 +192,33 @@ class OrderStatusHistory(TimeStampedModel):
         verbose_name_plural = 'Order Status Histories'
         ordering = ['-created_at']
 
+class Courier(TimeStampedModel):
+    STATUS_CHOICES = (
+        ('AVAILABLE', 'Available'),
+        ('ON_DELIVERY', 'On Delivery'),
+        ('OFF_DUTY', 'Off Duty'),
+    )
+
+    user_id = models.IntegerField(null=True, blank=True, db_index=True)
+    name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=40)
+    vehicle_type = models.CharField(max_length=60, default='Motorbike')
+    plate_number = models.CharField(max_length=40, blank=True)
+    zone = models.CharField(max_length=100, default='Phnom Penh')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='AVAILABLE', db_index=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    current_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    current_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Courier'
+        verbose_name_plural = 'Couriers'
+        ordering = ['name']
+
+    def __str__(self):
+        return f"{self.name} ({self.zone} - {self.status})"
+
+
 class DeliveryShipment(TimeStampedModel, UUIDModel):
     STATUS_CHOICES = (
         ('PENDING_DISPATCH', 'Pending Dispatch'),
@@ -196,6 +234,13 @@ class DeliveryShipment(TimeStampedModel, UUIDModel):
         Order,
         on_delete=models.CASCADE,
         related_name='shipment'
+    )
+    courier = models.ForeignKey(
+        Courier,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='shipments'
     )
     tracking_number = models.CharField(max_length=64, unique=True, db_index=True)
     courier_name = models.CharField(max_length=120, default='Clothes Express Phnom Penh')

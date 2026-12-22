@@ -4,6 +4,7 @@ from rest_framework.test import APIClient
 from rest_framework import status
 from apps.orders.models import Order, ShippingMethod
 from apps.orders.fulfillment import FulfillmentService
+from py_common.auth import generate_jwt_tokens
 
 class DeliveryAPITestCase(TestCase):
     def setUp(self):
@@ -38,6 +39,8 @@ class DeliveryAPITestCase(TestCase):
         self.assertEqual(data['tracking_number'], self.shipment.tracking_number)
         self.assertIsNotNone(data['origin_lat'])
         self.assertIsNotNone(data['dest_lat'])
+        self.assertEqual(data['recipient_phone'], '011 *** 344')
+        self.assertEqual(data['destination_address'], '***, Phnom Penh')
 
     def test_rider_location_stream(self):
         url = f"/api/v1/orders/tracking/{self.shipment.tracking_number}/location/"
@@ -47,6 +50,15 @@ class DeliveryAPITestCase(TestCase):
             'heading': 120.0,
             'speed': 35.0
         }
+        rider_tokens = generate_jwt_tokens(
+            user_id=55,
+            email="rider@clothes.ec",
+            username="rider_55",
+            role="rider",
+            is_staff=False,
+            is_superuser=False,
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {rider_tokens['access']}")
         res = self.client.patch(url, payload, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.shipment.refresh_from_db()

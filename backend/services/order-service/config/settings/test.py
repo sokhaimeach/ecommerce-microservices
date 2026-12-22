@@ -14,3 +14,4 @@ DATABASES = build_database_config(
     sqlite_filename="db_order.sqlite3",
     force_sqlite=not env_bool("TEST_USE_POSTGRES", False),
 )
+DATABASES["default"]["ATOMIC_REQUESTS"] = False

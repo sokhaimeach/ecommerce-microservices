@@ -1,19 +1,25 @@
 from django.db import connection, transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.decorators import method_decorator
-from rest_framework import status, generics, permissions
+from rest_framework import status, generics, permissions, viewsets
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from apps.orders.models import (
+    Courier,
     Order,
     ShippingMethod,
     OrderStatusHistory,
     DeliveryShipment,
     DeliveryTimelineEvent,
 )
+from apps.orders.selectors import get_revenue_trajectory, get_sales_breakdown
 from apps.orders.serializers import (
+    AdminShippingMethodSerializer,
+    AssignCourierSerializer,
+    CourierSerializer,
     OrderSerializer,
+    PublicDeliveryShipmentSerializer,
     ShippingMethodSerializer,
     CheckoutInputSerializer,
     OrderStatusUpdateSerializer,
@@ -22,8 +28,8 @@ from apps.orders.serializers import (
     AdminOrderDetailSerializer,
     InternalOrderSummarySerializer,
 )
-from py_common.permissions import IsStaffOrAdmin as IsAdminOrStaffUser
-from apps.orders.services import CheckoutService
+from py_common.permissions import IsCourierOrAdmin, IsStaffOrAdmin as IsAdminOrStaffUser
+from apps.orders.services import CheckoutService, OrderStateTransitionError, transition_order_status
 from apps.orders.client import ProductServiceClient, NotificationServiceClient
 from apps.cart.views import get_or_create_cart, get_current_user_id
 
@@ -155,6 +161,7 @@ class InternalOrderSummaryView(APIView):
         return Response(InternalOrderSummarySerializer(order).data, status=status.HTTP_200_OK)
 
 
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class InternalOrderStatusUpdateView(APIView):
     permission_classes = [IsInternalService]
 
@@ -168,36 +175,17 @@ class InternalOrderStatusUpdateView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        old_status = order.status
-        old_payment_status = order.payment_status
-
-        if 'status' in data:
-            order.status = data['status']
-        if 'payment_status' in data:
-            order.payment_status = data['payment_status']
-
-        order.save(update_fields=['status', 'payment_status', 'updated_at'])
-
-        if 'status' in data and data['status'] != old_status:
-            OrderStatusHistory.objects.create(
+        try:
+            updated = transition_order_status(
                 order=order,
-                from_status=old_status,
-                to_status=data['status'],
+                new_status=data.get('status'),
+                new_payment_status=data.get('payment_status'),
                 changed_by_user_id=data.get('changed_by_user_id'),
-                notes=data.get('notes', 'Internal service status update')
+                notes=data.get('notes', 'Internal service status update'),
             )
-
-        # On successful payment, confirm stock deduction, provision delivery shipment, and dispatch customer notification
-        if order.payment_status == 'PAID' and old_payment_status != 'PAID':
-            if order.stock_reservation_id:
-                ProductServiceClient.confirm_stock(str(order.stock_reservation_id))
-            
-            from apps.orders.fulfillment import FulfillmentService
-            FulfillmentService.create_shipment_for_order(order)
-
-            NotificationServiceClient.send_order_confirmation(order)
-
-        return Response(OrderSerializer(order).data, status=status.HTTP_200_OK)
+        except OrderStateTransitionError as exc:
+            return Response(exc.to_response_payload(), status=status.HTTP_400_BAD_REQUEST)
+        return Response(OrderSerializer(updated).data, status=status.HTTP_200_OK)
 
 class PublicDeliveryTrackingView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -205,7 +193,7 @@ class PublicDeliveryTrackingView(APIView):
     def get(self, request, tracking_number):
         query_val = tracking_number.strip()
         shipment = DeliveryShipment.objects.prefetch_related('timeline').filter(
-            Q(tracking_number__iexact=query_val) | Q(order__order_number__iexact=query_val)
+            tracking_number__iexact=query_val
         ).first()
 
         if not shipment:
@@ -214,7 +202,7 @@ class PublicDeliveryTrackingView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        serializer = DeliveryShipmentSerializer(shipment)
+        serializer = PublicDeliveryShipmentSerializer(shipment)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 class OrderDetailDeliveryView(APIView):
@@ -248,7 +236,7 @@ class OrderDetailDeliveryView(APIView):
         return Response(DeliveryShipmentSerializer(shipment).data, status=status.HTTP_200_OK)
 
 class RiderLocationUpdateView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsCourierOrAdmin]
 
     def patch(self, request, tracking_number):
         try:
@@ -383,6 +371,7 @@ class AdminOrderDetailView(APIView):
         serializer = AdminOrderDetailSerializer(order)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class AdminOrderStatusUpdateView(APIView):
     permission_classes = [IsAdminOrStaffUser]
 
@@ -396,31 +385,17 @@ class AdminOrderStatusUpdateView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        old_status = order.status
-        old_payment = order.payment_status
-
-        if 'status' in data:
-            order.status = data['status']
-        if 'payment_status' in data:
-            order.payment_status = data['payment_status']
-
-        order.save(update_fields=['status', 'payment_status', 'updated_at'])
-
-        if ('status' in data and data['status'] != old_status) or ('payment_status' in data and data['payment_status'] != old_payment):
-            OrderStatusHistory.objects.create(
+        try:
+            updated = transition_order_status(
                 order=order,
-                from_status=old_status,
-                to_status=order.status,
+                new_status=data.get('status'),
+                new_payment_status=data.get('payment_status'),
                 changed_by_user_id=getattr(request, 'admin_user_id', None),
-                notes=data.get('notes', 'Admin dashboard status update')
+                notes=data.get('notes', 'Admin dashboard status update'),
             )
-
-        if order.payment_status == 'PAID' and old_payment != 'PAID':
-            from apps.orders.fulfillment import FulfillmentService
-            FulfillmentService.create_shipment_for_order(order)
-
-        order.refresh_from_db()
-        return Response(AdminOrderDetailSerializer(order).data, status=status.HTTP_200_OK)
+        except OrderStateTransitionError as exc:
+            return Response(exc.to_response_payload(), status=status.HTTP_400_BAD_REQUEST)
+        return Response(AdminOrderDetailSerializer(updated).data, status=status.HTTP_200_OK)
 
 class AdminDashboardStatsView(APIView):
     permission_classes = [IsAdminOrStaffUser]
@@ -441,5 +416,150 @@ class AdminDashboardStatsView(APIView):
             "dispatched_count": dispatched_count,
             "recent_orders": AdminOrderListSerializer(recent_orders, many=True).data
         }, status=status.HTTP_200_OK)
+
+
+class AdminShippingMethodViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminOrStaffUser]
+    serializer_class = AdminShippingMethodSerializer
+    queryset = ShippingMethod.objects.all().order_by("rate_usd", "name")
+    lookup_field = "id"
+    pagination_class = None
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.orders.exists():
+            return Response(
+                {
+                    "error": {
+                        "code": "SHIPPING_METHOD_IN_USE",
+                        "message": "Cannot delete a shipping method linked to existing orders. Deactivate it instead.",
+                    }
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        return super().destroy(request, *args, **kwargs)
+
+
+class AdminCourierViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminOrStaffUser]
+    serializer_class = CourierSerializer
+    lookup_field = "id"
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = Courier.objects.annotate(
+            active_shipments_agg=Count(
+                "shipments",
+                filter=~Q(shipments__status__in=["DELIVERED", "RETURNED"]),
+                distinct=True,
+            )
+        ).order_by("name")
+
+        status_filter = (self.request.query_params.get("status") or "").strip().upper()
+        if status_filter and status_filter != "ALL":
+            qs = qs.filter(status=status_filter)
+
+        zone = (self.request.query_params.get("zone") or "").strip()
+        if zone:
+            qs = qs.filter(zone__icontains=zone)
+
+        is_active = self.request.query_params.get("is_active")
+        if is_active is not None and is_active != "":
+            qs = qs.filter(is_active=(is_active.lower() in ("true", "1")))
+
+        search = (self.request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(name__icontains=search) | Q(phone__icontains=search) | Q(plate_number__icontains=search)
+            )
+        return qs
+
+
+class AdminShipmentAssignCourierView(APIView):
+    permission_classes = [IsAdminOrStaffUser]
+
+    def _assign(self, request, tracking_number):
+        shipment = DeliveryShipment.objects.select_related("order").filter(
+            tracking_number__iexact=tracking_number.strip()
+        ).first()
+        if not shipment:
+            return Response(
+                {"error": {"code": "NOT_FOUND", "message": "Shipment not found."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = AssignCourierSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        courier_id = serializer.validated_data["courier_id"]
+        next_shipment_status = serializer.validated_data["status"]
+
+        courier = Courier.objects.filter(id=courier_id, is_active=True).first()
+        if not courier:
+            return Response(
+                {"error": {"code": "COURIER_NOT_FOUND", "message": "Active courier not found."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        now = timezone.now()
+        with transaction.atomic():
+            shipment.courier = courier
+            shipment.driver_name = courier.name
+            shipment.driver_phone = courier.phone
+            shipment.vehicle_info = (
+                f"{courier.vehicle_type} ({courier.plate_number})"
+                if courier.plate_number
+                else courier.vehicle_type
+            )
+            shipment.status = next_shipment_status
+            if not shipment.dispatched_at and next_shipment_status in ("PICKED_UP", "OUT_FOR_DELIVERY"):
+                shipment.dispatched_at = now
+            shipment.save(
+                update_fields=[
+                    "courier",
+                    "driver_name",
+                    "driver_phone",
+                    "vehicle_info",
+                    "status",
+                    "dispatched_at",
+                    "updated_at",
+                ]
+            )
+
+            courier.status = "ON_DELIVERY"
+            courier.save(update_fields=["status", "updated_at"])
+
+            DeliveryTimelineEvent.objects.create(
+                shipment=shipment,
+                status=next_shipment_status,
+                title=f"Assigned to Courier {courier.name}",
+                description=f"Courier {courier.name} ({courier.vehicle_type}) assigned for delivery.",
+                location=courier.zone,
+                occurred_at=now,
+            )
+
+        shipment.refresh_from_db()
+        return Response(DeliveryShipmentSerializer(shipment).data, status=status.HTTP_200_OK)
+
+    def post(self, request, tracking_number):
+        return self._assign(request, tracking_number)
+
+    def patch(self, request, tracking_number):
+        return self._assign(request, tracking_number)
+
+
+class AdminAnalyticsTrajectoryView(APIView):
+    permission_classes = [IsAdminOrStaffUser]
+
+    def get(self, request):
+        range_param = request.query_params.get("range", "30d")
+        return Response(get_revenue_trajectory(range_param=range_param), status=status.HTTP_200_OK)
+
+
+class AdminAnalyticsBreakdownView(APIView):
+    permission_classes = [IsAdminOrStaffUser]
+
+    def get(self, request):
+        range_param = request.query_params.get("range", "30d")
+        return Response(get_sales_breakdown(range_param=range_param), status=status.HTTP_200_OK)
 
 

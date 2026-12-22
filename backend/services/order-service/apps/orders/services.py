@@ -8,10 +8,92 @@ from django.conf import settings
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
-from apps.orders.client import ProductServiceClient
+from apps.orders.client import NotificationServiceClient, ProductServiceClient
 from apps.orders.models import Order, OrderItem, OrderStatusHistory, ShippingMethod
 
 FREE_STANDARD_SHIPPING_THRESHOLD = Decimal("100.00")
+
+ORDER_STATE_TRANSITIONS = {
+    "PENDING": {"CONFIRMED", "PROCESSING", "CANCELLED"},
+    "CONFIRMED": {"PROCESSING", "CANCELLED"},
+    "PROCESSING": {"SHIPPED", "CANCELLED"},
+    "SHIPPED": {"DELIVERED"},
+    "DELIVERED": set(),
+    "CANCELLED": set(),
+}
+
+
+class OrderStateTransitionError(Exception):
+    """Raised when an illegal order status transition is requested."""
+
+    def __init__(self, message: str, code: str = "INVALID_STATE_TRANSITION"):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+    def to_response_payload(self) -> dict:
+        return {"error": {"code": self.code, "message": self.message}}
+
+
+def get_allowed_next_statuses(current_status: str) -> list:
+    return sorted(ORDER_STATE_TRANSITIONS.get(current_status, set()))
+
+
+def transition_order_status(
+    *,
+    order: Order,
+    new_status: str | None = None,
+    new_payment_status: str | None = None,
+    changed_by_user_id: int | None = None,
+    notes: str = "",
+) -> Order:
+    """Enforce strict ORDER_STATE_TRANSITIONS and unify PAID/CANCELLED side effects."""
+    with transaction.atomic():
+        locked = Order.objects.select_for_update().get(id=order.id)
+        old_status = locked.status
+        old_payment_status = locked.payment_status
+
+        if new_status and new_status != old_status:
+            allowed = ORDER_STATE_TRANSITIONS.get(old_status, set())
+            if new_status not in allowed:
+                raise OrderStateTransitionError(
+                    f"Illegal order transition from '{old_status}' to '{new_status}'. "
+                    f"Allowed next statuses: {sorted(allowed)}."
+                )
+            locked.status = new_status
+
+        if new_payment_status:
+            locked.payment_status = new_payment_status
+
+        locked.save(update_fields=["status", "payment_status", "updated_at"])
+
+        if locked.status != old_status or locked.payment_status != old_payment_status:
+            OrderStatusHistory.objects.create(
+                order=locked,
+                from_status=old_status,
+                to_status=locked.status,
+                changed_by_user_id=changed_by_user_id,
+                notes=notes or "Order status updated",
+            )
+
+    # Execute outbound S2S & fulfillment side effects OUTSIDE DB transaction
+    became_cancelled = locked.status == "CANCELLED" and old_status != "CANCELLED"
+    became_paid = locked.payment_status == "PAID" and old_payment_status != "PAID"
+
+    if became_cancelled and locked.stock_reservation_id:
+        ProductServiceClient.release_stock(str(locked.stock_reservation_id))
+
+    if became_paid:
+        if locked.stock_reservation_id:
+            ProductServiceClient.confirm_stock(str(locked.stock_reservation_id))
+
+        from apps.orders.fulfillment import FulfillmentService
+
+        FulfillmentService.create_shipment_for_order(locked)
+        NotificationServiceClient.send_order_confirmation(locked)
+
+    locked.refresh_from_db()
+    return locked
 
 
 def _aggregate_checkout_items(items_data: list) -> list:
@@ -106,6 +188,9 @@ class CheckoutService:
             khr_rate = Decimal(str(getattr(settings, "KHR_EXCHANGE_RATE", 4100)))
             total_khr = int((total_usd * khr_rate).quantize(Decimal("1")))
 
+            raw_payment_method = (customer_data.get("payment_method") or "KHQR").strip().upper()
+            payment_method = raw_payment_method if raw_payment_method in ("KHQR", "COD") else "KHQR"
+
             # 4. Persist Order & immutable OrderItem snapshots atomically in order_db
             with transaction.atomic():
                 order = Order.objects.create(
@@ -129,6 +214,7 @@ class CheckoutService:
                     total_usd=total_usd,
                     total_khr=total_khr,
                     status="PENDING",
+                    payment_method=payment_method,
                     payment_status="UNPAID",
                     order_notes=customer_data.get("order_notes", ""),
                 )
