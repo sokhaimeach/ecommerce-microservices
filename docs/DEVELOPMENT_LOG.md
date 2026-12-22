@@ -197,3 +197,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Hardened `ReleaseStockReservationView` and `ConfirmStockReservationView`: locks `StockReservation` rows via `select_for_update()` inside `transaction.atomic()` to eliminate double-release and double-confirm races, handles `EXPIRED` reservations idempotently on `/release/`, commits overdue `EXPIRED` stock restoration before returning `400 RESERVATION_EXPIRED` on `/confirm/`, and adds `SKIP LOCKED` `expire_stale_reservations()` for `TASK-020`.
   - Added 9 transactional & multi-threaded PostgreSQL concurrency tests in `backend/services/product-service/tests/test_reservation_concurrency.py`; verified `manage.py check`, clean `makemigrations --check`, and `30/30` `product-service` tests passing on real `postgres:16-alpine`.
 - **Next Scheduled Task:** `TASK-016` — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge.
+
+---
+
+## `2026-12-22` — `TASK-016`: `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge
+
+- **Phase / Milestone:** `Phase D` / `Milestone M4` (`TASK-016` -> `COMPLETED`; `M4` `3/5`)
+- **Task Branch:** `feat/TASK-016-authoritative-checkout-cart-merge` (commit `f451e3b`, merged into `development` via `77f8a3e`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Removed `X-Skip-Stock-Reservation` bypass from `CheckoutView` and `CheckoutService.process_checkout()`, and decorated outbound-HTTP views (`CheckoutView`, `CartItemAddView`, `CartMergeView`) with `transaction.non_atomic_requests` so DB transactions are never held open across HTTP calls.
+  - Refactored `CheckoutService.process_checkout()` to aggregate duplicate `variant_id` entries, reserve stock synchronously via `ProductServiceClient.reserve_stock()`, compute line totals, Cambodia shipping rules (`phnom_penh_standard` free iff subtotal >= `$100.00`), tax, and USD/KHR totals strictly from authoritative `product-service` prices (ignoring client-supplied `unit_price`), and trigger compensating `release_stock()` on any post-reservation failure.
+  - Added `ProductServiceClient.quote_variants()` and `apps/cart/services.py` enforcing authoritative catalog pricing & active-variant validation on `POST /api/v1/cart/items/` and implementing idempotent, ownership-guarded `POST /api/v1/cart/merge/` (`user_id__isnull=True` guest scoping, quantity aggregation, inactive-variant skipping).
+  - Redacted `guest_access_token` from `OrderSerializer` (issued once at top level of `POST /api/v1/orders/checkout/` only) and exposed `GET /internal/orders/<uuid:order_id>/summary/` (`IsInternalService`).
+  - Added 7 regression, shipping-boundary, merge, ownership, redaction, and internal-summary tests in `backend/services/order-service/tests/test_checkout_pricing_and_cart_merge.py`; verified `manage.py check`, clean `makemigrations --check`, and `20/20` `order-service` pytest tests.
+- **Next Scheduled Task:** `TASK-017` — `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs.

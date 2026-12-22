@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`15 COMPLETED`, `27 NOT_STARTED`)  
+**Total Tasks:** 42 (`16 COMPLETED`, `26 NOT_STARTED`)  
 **Last Updated:** 2026-12-22
 
 ---
@@ -161,12 +161,13 @@
 - **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-015-concurrency-safe-stock-reservation` (commit `a6b14f8`) merged into `development` (`64118cb`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `30/30` `product-service` pytest tests on real PostgreSQL 16 (`postgres:16-alpine`), including 4 multi-threaded row-lock concurrency tests (`test_reservation_concurrency.py`).
 
 #### `TASK-016` — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-012`, `TASK-015`
 - **Description:** Remove `X-Skip-Stock-Reservation`; avoid holding open DB transactions across outbound HTTP calls; compute order line totals, Cambodia shipping rules (free `phnom_penh_standard` >= `$100.00`), tax, and USD/KHR totals strictly from authoritative `product-service` prices and `ShippingMethod` records; add `POST /api/v1/cart/merge/`; redact `guest_access_token` from general serializer reads; expose `GET /internal/orders/<uuid:order_id>/summary/`.
 - **Acceptance Criteria:** Client-tampered `unit_price` in cart/checkout JSON is ignored in favor of true catalog price; guest cart merges into member cart on login.
 - **Testing Requirements:** Price-tampering regression tests, free-shipping boundary tests, cart merge tests, and compensating stock-release tests.
+- **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-016-authoritative-checkout-cart-merge` (commit `f451e3b`) merged into `development` (`77f8a3e`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `20/20` `order-service` pytest tests (including 7 new tests in `test_checkout_pricing_and_cart_merge.py`).
 
 #### `TASK-017` — `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs
 - **Status:** `NOT_STARTED`

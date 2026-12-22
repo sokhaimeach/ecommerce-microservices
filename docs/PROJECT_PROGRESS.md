@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase D (`Milestone M4` — `IN_PROGRESS` `2/5`; `Milestone M3` **COMPLETED** `4/4`)  
-**Current Milestone:** `M4` — Core Commerce, Analytics, Shipping & Admin Payment APIs (`TASK-015` Completed; `TASK-016` Ready)  
-**Overall Progress:** `15 / 42 Tasks Completed (35.7%)` · `3 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase D (`Milestone M4` — `IN_PROGRESS` `3/5`; `Milestone M3` **COMPLETED** `4/4`)  
+**Current Milestone:** `M4` — Core Commerce, Analytics, Shipping & Admin Payment APIs (`TASK-016` Completed; `TASK-017` Ready)  
+**Overall Progress:** `16 / 42 Tasks Completed (38.1%)` · `3 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-22`
 
 ---
 
-## 1. Completed Tasks (`15 / 42`)
+## 1. Completed Tasks (`16 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -25,15 +25,16 @@
 - [x] **`TASK-013`** — `user-service` Password Change, Customer Directory & Staff User/Role Management APIs (Branch `feat/TASK-013-user-roles-customer-directory`, commit `1e58f01`, merged into `development` `2ce805b`; `39/39` `user-service` tests and `11/11` `py-common` tests passed)
 - [x] **`TASK-014`** — `product-service` Redis Catalog Cache, Admin Category CRUD & Inventory Valuation API (Branch `feat/TASK-014-product-cache-category-valuation`, commit `3ce8f70`, merged into `development` `60e2961`; `21/21` `product-service` tests passed)
 - [x] **`TASK-015`** — `product-service` Concurrency-Safe Stock Reservation Lifecycle (Branch `feat/TASK-015-concurrency-safe-stock-reservation`, commit `a6b14f8`, merged into `development` `64118cb`; `30/30` `product-service` tests passed on real PostgreSQL 16)
+- [x] **`TASK-016`** — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge (Branch `feat/TASK-016-authoritative-checkout-cart-merge`, commit `f451e3b`, merged into `development` `77f8a3e`; `20/20` `order-service` tests passed)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-016` — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge** (`NOT_STARTED` — Ready to branch `feat/TASK-016-authoritative-checkout-cart-merge` from `development`).
-- **Next Task:** **`TASK-017` — `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs**.
+- **Current Task:** **`TASK-017` — `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs** (`NOT_STARTED` — Ready to branch `feat/TASK-017-order-state-machine-analytics-couriers` from `development`).
+- **Next Task:** **`TASK-018` — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs**.
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-015`: extracted concurrency-safe `apps/inventory/services.py` using sorted PostgreSQL `select_for_update()` row locks, rejecting inactive products/variants, aggregating duplicate `variant_id` entries, ensuring `order_id` create-retry idempotency, returning authoritative decimal `unit_price` + variant snapshot metadata, locking `StockReservation` rows on `/release/` and `/confirm/` to eliminate double-release/double-confirm races, committing overdue `EXPIRED` transitions safely, and adding `SKIP LOCKED` `expire_stale_reservations()`; verified `30/30` tests on `postgres:16-alpine` and merged into `development` (`64118cb`).
+- **Last Completed Work:** Completed `TASK-016`: removed `X-Skip-Stock-Reservation` bypass, moved outbound HTTP calls outside DB transactions (`transaction.non_atomic_requests`), computed checkout totals & Cambodia shipping (`phnom_penh_standard` free iff subtotal >= `$100.00`) strictly from authoritative `product-service` prices, enforced authoritative `quote_variants` pricing on cart adds, added idempotent ownership-guarded `POST /api/v1/cart/merge/`, redacted `guest_access_token` from `OrderSerializer`, and exposed `GET /internal/orders/<uuid:order_id>/summary/` (`IsInternalService`); merged into `development` (`77f8a3e`).
 
 ---
 
@@ -44,7 +45,7 @@
 | **`M1`** | **Architecture, Brand & UI/UX Redesign Blueprint** | `TASK-001` – `TASK-004` | **COMPLETED & APPROVED** |
 | **`M2`** | **Clean Git Governance & Docker Runtime Foundation** | `TASK-005` – `TASK-009` | **COMPLETED (`5/5`)** |
 | **`M3`** | **Shared `py-common` & Hardened Identity/RBAC APIs** | `TASK-010` – `TASK-013` | **COMPLETED (`4/4`)** |
-| `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `IN_PROGRESS` (`2/5`) |
+| `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `IN_PROGRESS` (`3/5`) |
 | `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
 | `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `NOT_STARTED` |
 | `M7` | Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP | `TASK-026` – `TASK-028` | `NOT_STARTED` |
