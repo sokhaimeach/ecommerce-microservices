@@ -30,6 +30,7 @@ services:
       sh -c "python manage.py migrate --noinput &&
              python manage.py runserver 0.0.0.0:8000"
     environment:
+      - DJANGO_ENV=development
       - DJANGO_DEBUG=True
       - PYTHONPATH=/packages/py-common
     volumes:
@@ -43,6 +44,7 @@ services:
       sh -c "python manage.py migrate --noinput &&
              python manage.py runserver 0.0.0.0:8000"
     environment:
+      - DJANGO_ENV=development
       - DJANGO_DEBUG=True
       - PYTHONPATH=/packages/py-common
     volumes:
@@ -56,6 +58,7 @@ services:
       sh -c "python manage.py migrate --noinput &&
              python manage.py runserver 0.0.0.0:8000"
     environment:
+      - DJANGO_ENV=development
       - DJANGO_DEBUG=True
       - PYTHONPATH=/packages/py-common
     volumes:
@@ -69,6 +72,7 @@ services:
       sh -c "python manage.py migrate --noinput &&
              python manage.py runserver 0.0.0.0:8000"
     environment:
+      - DJANGO_ENV=development
       - DJANGO_DEBUG=True
       - PAYMENT_SANDBOX_ENABLED=True
       - PYTHONPATH=/packages/py-common
@@ -83,6 +87,7 @@ services:
       sh -c "python manage.py migrate --noinput &&
              python manage.py runserver 0.0.0.0:8000"
     environment:
+      - DJANGO_ENV=development
       - DJANGO_DEBUG=True
       - SMTP_HOST=mailpit
       - SMTP_PORT=1025

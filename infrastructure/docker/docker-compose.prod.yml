@@ -5,23 +5,28 @@
 services:
   user-service:
     environment:
+      - DJANGO_ENV=production
       - DJANGO_DEBUG=False
 
   product-service:
     environment:
+      - DJANGO_ENV=production
       - DJANGO_DEBUG=False
 
   order-service:
     environment:
+      - DJANGO_ENV=production
       - DJANGO_DEBUG=False
 
   payment-service:
     environment:
+      - DJANGO_ENV=production
       - DJANGO_DEBUG=False
       - PAYMENT_SANDBOX_ENABLED=False
 
   notification-service:
     environment:
+      - DJANGO_ENV=production
       - DJANGO_DEBUG=False
 
   web:
