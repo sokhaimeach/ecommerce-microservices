@@ -38,7 +38,6 @@ class OrderSerializer(serializers.ModelSerializer):
             'id',
             'order_number',
             'user_id',
-            'guest_access_token',
             'stock_reservation_id',
             'customer_name',
             'customer_email',
@@ -64,13 +63,8 @@ class OrderSerializer(serializers.ModelSerializer):
         ]
 
 class CheckoutItemInputSerializer(serializers.Serializer):
-    variant_id = serializers.IntegerField()
+    variant_id = serializers.IntegerField(min_value=1)
     quantity = serializers.IntegerField(min_value=1)
-    product_title = serializers.CharField(required=False, default='Product')
-    sku = serializers.CharField(required=False, default='SKU')
-    size = serializers.CharField(required=False, allow_blank=True, default='')
-    color = serializers.CharField(required=False, allow_blank=True, default='')
-    unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, default=19.99)
 
 class CheckoutInputSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=150)
@@ -168,5 +162,34 @@ class AdminOrderDetailSerializer(OrderSerializer):
 
     class Meta(OrderSerializer.Meta):
         fields = OrderSerializer.Meta.fields + ['shipment', 'status_history', 'updated_at']
+
+
+class InternalOrderSummarySerializer(serializers.ModelSerializer):
+    order_id = serializers.UUIDField(source='id', read_only=True)
+    currency = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = [
+            'order_id',
+            'order_number',
+            'user_id',
+            'status',
+            'payment_status',
+            'subtotal',
+            'shipping_cost',
+            'tax',
+            'total_usd',
+            'total_khr',
+            'currency',
+            'stock_reservation_id',
+            'customer_name',
+            'customer_email',
+            'customer_phone',
+            'created_at',
+        ]
+
+    def get_currency(self, obj) -> str:
+        return 'USD'
 
 
