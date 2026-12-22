@@ -1,9 +1,10 @@
+from django.db import connection, transaction
 from django.db.models import Q
+from django.utils import timezone
+from django.utils.decorators import method_decorator
 from rest_framework import status, generics, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from django.db import connection
-from django.utils import timezone
 from apps.orders.models import (
     Order,
     ShippingMethod,
@@ -19,6 +20,7 @@ from apps.orders.serializers import (
     DeliveryShipmentSerializer,
     AdminOrderListSerializer,
     AdminOrderDetailSerializer,
+    InternalOrderSummarySerializer,
 )
 from py_common.permissions import IsStaffOrAdmin as IsAdminOrStaffUser
 from apps.orders.services import CheckoutService
@@ -49,6 +51,7 @@ class ShippingMethodListView(generics.ListAPIView):
     serializer_class = ShippingMethodSerializer
     pagination_class = None
 
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class CheckoutView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -73,24 +76,15 @@ class CheckoutView(APIView):
                 {
                     'variant_id': ci.variant_id,
                     'quantity': ci.quantity,
-                    'product_title': ci.product_title,
-                    'sku': ci.sku,
-                    'size': ci.size,
-                    'color': ci.color,
-                    'unit_price': ci.unit_price,
                 }
                 for ci in selected_items
             ]
-
-        # In testing or local environment, skip_reservation can be passed via header
-        skip_reservation = request.headers.get('X-Skip-Stock-Reservation', '').lower() == 'true'
 
         order = CheckoutService.process_checkout(
             customer_data=customer_data,
             items_data=items_data,
             user_id=user_id,
             cart=cart,
-            skip_reservation=skip_reservation
         )
 
         pay_method = customer_data.get('payment_method', 'KHQR').upper()
@@ -144,6 +138,22 @@ class OrderDetailView(generics.RetrieveAPIView):
         return Order.objects.none()
 
 from py_common.permissions import IsInternalService
+
+
+class InternalOrderSummaryView(APIView):
+    """Authoritative order financial summary for internal services (e.g. payment-service)."""
+
+    permission_classes = [IsInternalService]
+
+    def get(self, request, order_id):
+        order = Order.objects.filter(id=order_id).first()
+        if not order:
+            return Response(
+                {"error": {"code": "ORDER_NOT_FOUND", "message": "Order not found."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(InternalOrderSummarySerializer(order).data, status=status.HTTP_200_OK)
+
 
 class InternalOrderStatusUpdateView(APIView):
     permission_classes = [IsInternalService]

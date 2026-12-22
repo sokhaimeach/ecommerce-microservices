@@ -11,6 +11,23 @@ from py_common.http_client import get_internal_headers
 
 class ProductServiceClient:
     @classmethod
+    def quote_variants(cls, variant_ids: list, timeout: int = 5) -> dict:
+        """
+        Fetches authoritative variant prices, metadata, and availability from Product Service.
+        """
+        url = f"{PRODUCT_SERVICE_URL.rstrip('/')}/internal/catalog/variants/quote/"
+        payload = {"variant_ids": [int(v) for v in variant_ids]}
+        try:
+            response = requests.post(url, json=payload, headers=get_internal_headers(), timeout=timeout)
+            if response.status_code == 200:
+                return response.json()
+            error_data = response.json() if "application/json" in response.headers.get("Content-Type", "") else {}
+            message = error_data.get('error', {}).get('message', 'Failed to fetch variant pricing from Product Service.')
+            raise ValidationError(message)
+        except requests.RequestException as e:
+            raise ValidationError(f"Product Service unavailable: {str(e)}")
+
+    @classmethod
     def reserve_stock(cls, items: list, order_id: str = '', timeout: int = 5) -> dict:
         """
         Requests an atomic stock reservation from Product Service.

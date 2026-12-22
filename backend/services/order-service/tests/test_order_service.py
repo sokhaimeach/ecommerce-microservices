@@ -37,7 +37,25 @@ class TestOrderService:
         assert len(data) >= 1
         assert data[0]['code'] == "phnom_penh_express"
 
-    def test_cart_workflow(self, api_client):
+    @patch('apps.orders.client.ProductServiceClient.quote_variants')
+    def test_cart_workflow(self, mock_quote, api_client):
+        mock_quote.return_value = {
+            "quotes": [
+                {
+                    "variant_id": 41,
+                    "product_title": "Cotton Polo Shirt",
+                    "sku": "POLO-WHT-L",
+                    "size": "L",
+                    "color": "White",
+                    "unit_price": "25.00",
+                    "available_stock": 10,
+                    "is_active": True,
+                    "product_is_active": True,
+                    "is_available": True,
+                }
+            ],
+            "missing_variant_ids": [],
+        }
         # Set a session key header for guest cart persistence
         api_client.credentials(HTTP_X_SESSION_KEY="guest-session-uuid-12345")
 
@@ -75,7 +93,22 @@ class TestOrderService:
 
     @patch('apps.orders.client.ProductServiceClient.reserve_stock')
     def test_checkout_success(self, mock_reserve, api_client, shipping_method):
-        mock_reserve.return_value = {"id": "11111111-2222-3333-4444-555555555555", "status": "PENDING"}
+        mock_reserve.return_value = {
+            "id": "11111111-2222-3333-4444-555555555555",
+            "status": "PENDING",
+            "items": [
+                {
+                    "variant_id": 10,
+                    "product_title": "Denim Jeans",
+                    "sku": "JEANS-BLU-32",
+                    "size": "32",
+                    "color": "Blue",
+                    "unit_price": "40.00",
+                    "quantity": 2,
+                    "line_total": "80.00",
+                }
+            ],
+        }
 
         payload = {
             "name": "Dara Chan",
@@ -115,7 +148,20 @@ class TestOrderService:
     @patch('apps.orders.client.ProductServiceClient.release_stock')
     @patch('apps.orders.client.ProductServiceClient.reserve_stock')
     def test_checkout_failure_triggers_reservation_release(self, mock_reserve, mock_release, api_client, shipping_method):
-        mock_reserve.return_value = {"id": "99999999-8888-7777-6666-555555555555", "status": "PENDING"}
+        mock_reserve.return_value = {
+            "id": "99999999-8888-7777-6666-555555555555",
+            "status": "PENDING",
+            "items": [
+                {
+                    "variant_id": 10,
+                    "product_title": "Denim Jeans",
+                    "sku": "JEANS-BLU-32",
+                    "unit_price": "40.00",
+                    "quantity": 1,
+                    "line_total": "40.00",
+                }
+            ],
+        }
         mock_release.return_value = True
 
         # Intentionally force order creation to fail by patching Order.objects.create
