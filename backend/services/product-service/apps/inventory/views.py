@@ -16,6 +16,7 @@ from apps.inventory.serializers import (
     AdminInventoryItemSerializer,
 )
 
+from apps.inventory.selectors import compute_inventory_valuation
 from py_common.permissions import IsInternalService, IsStaffOrAdmin as IsAdminOrStaffUser
 
 class VariantStockDetailView(APIView):
@@ -291,4 +292,26 @@ class AdminStockMovementListView(APIView):
             "count": qs.count(),
             "results": serializer.data
         }, status=status.HTTP_200_OK)
+
+
+class AdminInventoryValuationView(APIView):
+    """Authoritative retail inventory valuation report for Admin Reports."""
+
+    permission_classes = [IsAdminOrStaffUser]
+
+    def get(self, request):
+        raw_threshold = request.query_params.get("low_stock_threshold", "5")
+        try:
+            low_stock_threshold = max(int(raw_threshold), 0)
+        except (TypeError, ValueError):
+            low_stock_threshold = 5
+
+        include_inactive = (request.query_params.get("include_inactive") or "").strip().lower() in ("true", "1", "yes")
+
+        report = compute_inventory_valuation(
+            low_stock_threshold=low_stock_threshold,
+            include_inactive=include_inactive,
+        )
+        return Response(report, status=status.HTTP_200_OK)
+
 

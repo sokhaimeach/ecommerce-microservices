@@ -14,3 +14,11 @@ DATABASES = build_database_config(
     sqlite_filename="db_product.sqlite3",
     force_sqlite=not env_bool("TEST_USE_POSTGRES", False),
 )
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "ec-catalog-test-cache",
+        "TIMEOUT": 120,
+    }
+}

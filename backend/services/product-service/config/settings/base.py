@@ -117,3 +117,23 @@ SPECTACULAR_SETTINGS = {
 JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "").strip()
 INTERNAL_SERVICE_KEY = os.environ.get("INTERNAL_SERVICE_KEY", "").strip()
 REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+
+CATALOG_CACHE_TTL_SECONDS = 120
+
+if REDIS_URL and not is_test_mode():
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": "ec_catalog",
+            "TIMEOUT": CATALOG_CACHE_TTL_SECONDS,
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "ec-catalog-local-cache",
+            "TIMEOUT": CATALOG_CACHE_TTL_SECONDS,
+        }
+    }
