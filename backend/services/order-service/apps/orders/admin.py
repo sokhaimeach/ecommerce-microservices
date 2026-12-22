@@ -1,5 +1,19 @@
 from django.contrib import admin
-from .models import Order, OrderItem, DeliveryShipment, DeliveryTimelineEvent
+from .models import Courier, DeliveryShipment, DeliveryTimelineEvent, Order, OrderItem, ShippingMethod
+
+
+@admin.register(ShippingMethod)
+class ShippingMethodAdmin(admin.ModelAdmin):
+    list_display = ("code", "name", "rate_usd", "estimated_delivery_days", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("code", "name")
+
+
+@admin.register(Courier)
+class CourierAdmin(admin.ModelAdmin):
+    list_display = ("name", "phone", "zone", "vehicle_type", "status", "is_active")
+    list_filter = ("status", "zone", "is_active")
+    search_fields = ("name", "phone", "plate_number")
 
 
 class OrderItemInline(admin.TabularInline):

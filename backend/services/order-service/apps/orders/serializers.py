@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.orders.models import (
+    Courier,
     Order,
     OrderItem,
     ShippingMethod,
@@ -7,11 +8,81 @@ from apps.orders.models import (
     DeliveryShipment,
     DeliveryTimelineEvent,
 )
+from apps.orders.services import get_allowed_next_statuses
+
+
+def mask_phone_number(phone: str) -> str:
+    raw = (phone or "").strip()
+    if len(raw) <= 6:
+        return "***" if raw else ""
+    return f"{raw[:3]} *** {raw[-3:]}"
+
+
+def mask_street_address(street: str, city: str = "") -> str:
+    city_clean = (city or "").strip()
+    if city_clean:
+        return f"***, {city_clean}"
+    return "***" if street else ""
+
 
 class ShippingMethodSerializer(serializers.ModelSerializer):
     class Meta:
         model = ShippingMethod
         fields = ['id', 'code', 'name', 'rate_usd', 'estimated_delivery_days']
+
+
+class AdminShippingMethodSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ShippingMethod
+        fields = [
+            'id',
+            'code',
+            'name',
+            'rate_usd',
+            'estimated_delivery_days',
+            'is_active',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+
+class CourierSerializer(serializers.ModelSerializer):
+    active_shipments_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Courier
+        fields = [
+            'id',
+            'user_id',
+            'name',
+            'phone',
+            'vehicle_type',
+            'plate_number',
+            'zone',
+            'status',
+            'is_active',
+            'current_lat',
+            'current_lng',
+            'active_shipments_count',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['id', 'active_shipments_count', 'created_at', 'updated_at']
+
+    def get_active_shipments_count(self, obj) -> int:
+        if hasattr(obj, 'active_shipments_agg'):
+            return obj.active_shipments_agg
+        return obj.shipments.exclude(status__in=['DELIVERED', 'RETURNED']).count()
+
+
+class AssignCourierSerializer(serializers.Serializer):
+    courier_id = serializers.IntegerField(min_value=1)
+    status = serializers.ChoiceField(
+        choices=['PACKED', 'PICKED_UP', 'OUT_FOR_DELIVERY'],
+        required=False,
+        default='PACKED',
+    )
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
@@ -55,6 +126,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'total_usd',
             'total_khr',
             'status',
+            'payment_method',
             'payment_status',
             'tracking_number',
             'order_notes',
@@ -102,6 +174,7 @@ class DeliveryShipmentSerializer(serializers.ModelSerializer):
             'id',
             'order_number',
             'tracking_number',
+            'courier',
             'courier_name',
             'courier_phone',
             'driver_name',
@@ -128,6 +201,17 @@ class DeliveryShipmentSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
+
+
+class PublicDeliveryShipmentSerializer(DeliveryShipmentSerializer):
+    recipient_phone = serializers.SerializerMethodField()
+    destination_address = serializers.SerializerMethodField()
+
+    def get_recipient_phone(self, obj) -> str:
+        return mask_phone_number(obj.recipient_phone)
+
+    def get_destination_address(self, obj) -> str:
+        return mask_street_address(obj.destination_address, obj.destination_city)
 
 class AdminOrderListSerializer(serializers.ModelSerializer):
     items_count = serializers.IntegerField(source='items.count', read_only=True)
@@ -159,9 +243,13 @@ class OrderStatusHistorySerializer(serializers.ModelSerializer):
 class AdminOrderDetailSerializer(OrderSerializer):
     shipment = DeliveryShipmentSerializer(read_only=True)
     status_history = OrderStatusHistorySerializer(many=True, read_only=True)
+    allowed_next_statuses = serializers.SerializerMethodField()
 
     class Meta(OrderSerializer.Meta):
-        fields = OrderSerializer.Meta.fields + ['shipment', 'status_history', 'updated_at']
+        fields = OrderSerializer.Meta.fields + ['shipment', 'status_history', 'allowed_next_statuses', 'updated_at']
+
+    def get_allowed_next_statuses(self, obj) -> list:
+        return get_allowed_next_statuses(obj.status)
 
 
 class InternalOrderSummarySerializer(serializers.ModelSerializer):
