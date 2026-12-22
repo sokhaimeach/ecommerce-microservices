@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ec-py-common"
-version = "0.2.0"
-description = "Shared Python library for EC microservices: hardened JWT auth, RBAC permissions, error envelope, structured logging middleware, internal HTTP client, and KHQR"
+version = "0.3.0"
+description = "Shared Python library for EC microservices: environment configuration, hardened JWT auth, RBAC permissions, health probes, error envelope, structured logging middleware, and internal HTTP client"
 authors = [{ name = "EC Engineering Team" }]
 dependencies = [
     "pyjwt>=2.8.0",

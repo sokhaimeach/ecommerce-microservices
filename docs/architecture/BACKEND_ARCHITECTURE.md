@@ -30,27 +30,35 @@ To eliminate the copy-pasted, divergent auth and permission files discovered dur
 ```text
 packages/py-common/
 └── py_common/
+    ├── env.py              # Environment resolution (DJANGO_ENV), non-overriding dotenv loader, DB builder, fail-fast prod validator
     ├── auth.py             # Unified PyJWT decode, token_type=='access' check, Redis JTI blocklist check
-    ├── permissions.py      # IsInternalService (hmac.compare_digest), IsStaffOrAdmin, IsCourierOrAdmin
+    ├── permissions.py      # IsInternalService (hmac.compare_digest), IsStaffOrAdmin, IsCourierOrAdmin, IsSuperUser
+    ├── health.py           # Standardized /health/live/ & /health/ready/ (DB + Redis) probes
     ├── exceptions.py       # Standardized DRF exception_handler -> {success: false, error: {code, message, details}}
-    ├── middleware.py       # RequestIDMiddleware (X-Request-ID propagation) + JSON structured access logging
-    ├── models.py           # TimeStampedModel, UUIDModel, OutboxEvent abstract base
-    └── http_client.py      # InternalServiceSession (requests.Session with timeouts, X-Request-ID, X-Internal-Service-Key)
+    ├── middleware.py       # RequestIDAndLoggingMiddleware (X-Request-ID propagation) + JSON structured access logging
+    ├── http_client.py      # InternalHTTPClient (timeouts, X-Request-ID, X-Internal-Service-Key)
+    └── responses.py        # Standardized api_success / api_error helpers
 ```
 
 Every microservice in `backend/services/<service-name>/` follows an identical layout:
 ```text
 <service-name>/
-├── apps/                   # Domain Django apps (models, serializers, services, views, tasks, urls)
+├── apps/                   # Domain Django apps (models, serializers, views, services, selectors, admin, urls)
 ├── config/
-│   ├── settings/           # base.py, dev.py, test.py, prod.py (fail-fast env var loading, DEBUG=False in prod)
-│   ├── celery.py           # Celery app bootstrap & queue routing
-│   ├── urls.py             # /health/live, /health/ready, /metrics, /api/v1/*, /internal/*
+│   ├── settings/           # __init__.py, base.py, dev.py, prod.py (fail-fast secret validation), test.py
+│   ├── celery.py           # Celery app bootstrap & queue routing (scheduled M5)
+│   ├── urls.py             # /health/live/, /health/ready/, /metrics, /api/schema/, /api/v1/*, /internal/*
 │   └── wsgi.py             # Gunicorn WSGI entrypoint
 ├── tests/                  # Unit, API, permission, and concurrency pytest suites
+├── .env.example            # Service-scoped env template (for direct non-Docker local runs only)
 ├── Dockerfile              # Multi-stage non-root Gunicorn/Celery production image
 └── requirements.txt        # Pinned dependencies including gunicorn, celery[redis], django-prometheus, drf-spectacular
 ```
+
+### Environment Configuration Precedence & Production Fail-Fast Policy
+- **Central Docker Development (`infrastructure/docker/.env`):** Single source of truth for Docker Compose; each service receives only its own DB credentials, Django secret, and domain-specific integration keys.
+- **Direct Local Host Development (`<service>/.env.example`):** `py_common.env.load_service_dotenv(BASE_DIR)` loads `<service>/.env` with `override=False` (never overriding Docker/OS env vars, never walking parent directories, and completely disabled in `production` and `test`).
+- **Production (`DJANGO_ENV=production`):** Enforces `DEBUG=False`, JSON-only DRF renderers, and raises `ImproperlyConfigured` at startup if `DJANGO_SECRET_KEY`, `JWT_SECRET_KEY`, `INTERNAL_SERVICE_KEY`, `DB_PASSWORD`, or explicit `DJANGO_ALLOWED_HOSTS` (no `*`) are missing or contain placeholder values.
 
 ---
 
