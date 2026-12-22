@@ -1,3 +1,4 @@
+from decimal import Decimal
 from rest_framework import serializers
 from apps.inventory.models import StockMovement, StockReservation, StockReservationItem
 from apps.catalog.models import ProductVariant
@@ -10,7 +11,7 @@ class StockMovementSerializer(serializers.ModelSerializer):
         fields = ['id', 'sku', 'quantity_change', 'movement_type', 'reference_id', 'balance_after', 'created_at', 'notes']
 
 class ReservationItemInputSerializer(serializers.Serializer):
-    variant_id = serializers.IntegerField()
+    variant_id = serializers.IntegerField(min_value=1)
     quantity = serializers.IntegerField(min_value=1)
 
 class CreateReservationSerializer(serializers.Serializer):
@@ -25,11 +26,40 @@ class CreateReservationSerializer(serializers.Serializer):
 
 class StockReservationItemSerializer(serializers.ModelSerializer):
     variant_id = serializers.IntegerField(source='variant.id', read_only=True)
+    product_id = serializers.IntegerField(source='variant.product_id', read_only=True)
+    product_title = serializers.CharField(source='variant.product.title', read_only=True)
+    product_slug = serializers.CharField(source='variant.product.slug', read_only=True)
     sku = serializers.CharField(source='variant.sku', read_only=True)
+    size = serializers.CharField(source='variant.size', read_only=True)
+    color = serializers.CharField(source='variant.color', read_only=True)
+    color_hex = serializers.CharField(source='variant.color_hex', read_only=True)
+    unit_price = serializers.SerializerMethodField()
+    line_total = serializers.SerializerMethodField()
+    thumbnail = serializers.CharField(source='variant.product.primary_image', read_only=True)
 
     class Meta:
         model = StockReservationItem
-        fields = ['variant_id', 'sku', 'quantity']
+        fields = [
+            'variant_id',
+            'product_id',
+            'product_title',
+            'product_slug',
+            'sku',
+            'size',
+            'color',
+            'color_hex',
+            'unit_price',
+            'quantity',
+            'line_total',
+            'thumbnail',
+        ]
+
+    def get_unit_price(self, obj) -> str:
+        return str(obj.variant.effective_price.quantize(Decimal('0.01')))
+
+    def get_line_total(self, obj) -> str:
+        unit_price = obj.variant.effective_price.quantize(Decimal('0.01'))
+        return str((unit_price * obj.quantity).quantize(Decimal('0.01')))
 
 class StockReservationDetailSerializer(serializers.ModelSerializer):
     items = StockReservationItemSerializer(many=True, read_only=True)
