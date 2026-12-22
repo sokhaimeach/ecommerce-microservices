@@ -211,3 +211,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Redacted `guest_access_token` from `OrderSerializer` (issued once at top level of `POST /api/v1/orders/checkout/` only) and exposed `GET /internal/orders/<uuid:order_id>/summary/` (`IsInternalService`).
   - Added 7 regression, shipping-boundary, merge, ownership, redaction, and internal-summary tests in `backend/services/order-service/tests/test_checkout_pricing_and_cart_merge.py`; verified `manage.py check`, clean `makemigrations --check`, and `20/20` `order-service` pytest tests.
 - **Next Scheduled Task:** `TASK-017` — `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs.
+
+---
+
+## `2026-12-22` — `TASK-017`: `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs
+
+- **Phase / Milestone:** `Phase D` / `Milestone M4` (`TASK-017` -> `COMPLETED`; `M4` `4/5`)
+- **Task Branch:** `feat/TASK-017-order-state-machine-analytics-couriers` (commit `ba1477c`, merged into `development` via `4aa3d38`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added `Courier` model, `DeliveryShipment.courier` FK, `Order.payment_method` (`KHQR`/`COD`), and migration `0004_courier_and_order_payment_method.py` (with Django Admin registrations).
+  - Implemented strict `ORDER_STATE_TRANSITIONS` (`transition_order_status()` + `OrderStateTransitionError` returning `400 INVALID_STATE_TRANSITION`) unifying `CANCELLED` stock release and `PAID` stock confirmation / fulfillment / notification side effects across admin and internal status views; disabled blanket `ATOMIC_REQUESTS` in `order-service` so outbound S2S HTTP calls never hold open DB transactions.
+  - Implemented `AdminShippingMethodViewSet` (`/api/v1/orders/admin/shipping-methods/`, `IsStaffOrAdmin`, with `409` delete protection when linked to orders), `AdminCourierViewSet` (`/api/v1/orders/admin/couriers/`), and `AdminShipmentAssignCourierView` (`/api/v1/orders/admin/shipments/<tracking_number>/assign/`).
+  - Secured `PATCH /api/v1/orders/tracking/<tracking_number>/location/` with `IsCourierOrAdmin`, restricted public tracking strictly to `tracking_number`, and masked recipient phone & street address via `PublicDeliveryShipmentSerializer`.
+  - Implemented real DB analytics endpoints `GET /api/v1/orders/admin/analytics/trajectory/` and `/breakdown/` (`apps/orders/selectors.py`) covering revenue by date, payment method, Cambodia province, and top SKUs.
+  - Added 6 tests in `backend/services/order-service/tests/test_state_machine_analytics_couriers.py` and updated `test_delivery_api.py`; verified `manage.py check`, clean `makemigrations --check`, and `26/26` `order-service` pytest tests.
+- **Next Scheduled Task:** `TASK-018` — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs.

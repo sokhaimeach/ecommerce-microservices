@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`16 COMPLETED`, `26 NOT_STARTED`)  
+**Total Tasks:** 42 (`17 COMPLETED`, `25 NOT_STARTED`)  
 **Last Updated:** 2026-12-22
 
 ---
@@ -170,12 +170,13 @@
 - **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-016-authoritative-checkout-cart-merge` (commit `f451e3b`) merged into `development` (`77f8a3e`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `20/20` `order-service` pytest tests (including 7 new tests in `test_checkout_pricing_and_cart_merge.py`).
 
 #### `TASK-017` — `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-016`
 - **Description:** Enforce strict `ORDER_STATE_TRANSITIONS` (releasing stock automatically on `CANCELLED` and unifying `PAID` side effects); add `AdminShippingMethodViewSet` (`GET/PATCH /api/v1/orders/admin/shipping-methods/:id/`) for Admin Settings; add `Courier` model + `/api/v1/orders/admin/couriers/` CRUD & `/api/v1/orders/admin/shipments/:trackingNumber/assign/`; secure `PATCH /orders/tracking/:num/location/` (`IsCourierOrAdmin`) and mask PII on public tracking; implement `GET /api/v1/orders/admin/analytics/trajectory/` and `/breakdown/` (revenue by date, payment method, Cambodia province, top SKUs).
 - **Acceptance Criteria:** Illegal order transitions return `400`; public tracking masks phone/street; courier dispatch, shipping settings, and analytics endpoints return real Postgres data.
 - **Testing Requirements:** State-machine matrix tests, courier RBAC & PII masking tests, shipping method update tests, and analytics aggregation tests.
+- **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-017-order-state-machine-analytics-couriers` (commit `ba1477c`) merged into `development` (`4aa3d38`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `26/26` `order-service` pytest tests (including 6 new tests in `test_state_machine_analytics_couriers.py`).
 
 #### `TASK-018` — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs
 - **Status:** `NOT_STARTED`
