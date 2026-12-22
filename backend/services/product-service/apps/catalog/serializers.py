@@ -3,9 +3,104 @@ from django.utils.text import slugify
 from apps.catalog.models import Category, Product, ProductVariant, ProductImage
 
 class CategorySerializer(serializers.ModelSerializer):
+    product_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Category
-        fields = ['id', 'name', 'slug', 'parent', 'department', 'audience', 'description']
+        fields = [
+            'id',
+            'name',
+            'slug',
+            'parent',
+            'department',
+            'audience',
+            'description',
+            'sort_order',
+            'product_count',
+        ]
+
+    def get_product_count(self, obj):
+        if hasattr(obj, 'active_product_count'):
+            return obj.active_product_count
+        return obj.products.filter(is_active=True).count()
+
+
+class AdminCategorySerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(required=False, allow_blank=True)
+    product_count = serializers.SerializerMethodField()
+    children_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Category
+        fields = [
+            'id',
+            'name',
+            'slug',
+            'parent',
+            'department',
+            'audience',
+            'description',
+            'is_active',
+            'sort_order',
+            'product_count',
+            'children_count',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['id', 'product_count', 'children_count', 'created_at', 'updated_at']
+
+    def get_product_count(self, obj):
+        if hasattr(obj, 'product_count_agg'):
+            return obj.product_count_agg
+        return obj.products.count()
+
+    def get_children_count(self, obj):
+        if hasattr(obj, 'children_count_agg'):
+            return obj.children_count_agg
+        return obj.children.count()
+
+    def validate_parent(self, parent):
+        if parent is not None and self.instance is not None:
+            if parent.id == self.instance.id:
+                raise serializers.ValidationError("A category cannot be its own parent.")
+            cursor = parent.parent
+            while cursor is not None:
+                if cursor.id == self.instance.id:
+                    raise serializers.ValidationError("Circular category parent hierarchy is not allowed.")
+                cursor = cursor.parent
+        return parent
+
+    def create(self, validated_data):
+        if not validated_data.get('slug'):
+            base_slug = slugify(validated_data['name']) or 'category'
+            slug = base_slug
+            counter = 1
+            while Category.objects.filter(slug=slug).exists():
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            validated_data['slug'] = slug
+        return super().create(validated_data)
+
+
+class VariantQuoteItemInputSerializer(serializers.Serializer):
+    variant_id = serializers.IntegerField(min_value=1)
+    quantity = serializers.IntegerField(min_value=1, required=False, default=1)
+
+
+class VariantQuoteRequestSerializer(serializers.Serializer):
+    variant_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        allow_empty=False,
+    )
+    items = VariantQuoteItemInputSerializer(many=True, required=False, allow_empty=False)
+
+    def validate(self, attrs):
+        variant_ids = attrs.get('variant_ids')
+        items = attrs.get('items')
+        if not variant_ids and not items:
+            raise serializers.ValidationError("Provide either 'variant_ids' or 'items'.")
+        return attrs
 
 class ProductImageSerializer(serializers.ModelSerializer):
     class Meta:
