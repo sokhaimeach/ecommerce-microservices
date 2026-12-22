@@ -3,9 +3,11 @@ import os
 
 import requests
 from django.conf import settings
-from django.db import connection
+from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import generics, permissions, status
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -15,13 +17,16 @@ from apps.accounts.serializers import (
     CustomerAddressSerializer,
     GoogleAuthSerializer,
     LogoutSerializer,
+    PasswordChangeSerializer,
     RefreshTokenSerializer,
+    StaffAccountCreateSerializer,
     UserDetailSerializer,
     UserLoginSerializer,
     UserRegistrationSerializer,
+    UserRoleUpdateSerializer,
 )
 from py_common.auth import extract_bearer_token, revoke_token_jti
-from py_common.permissions import IsStaffOrAdmin
+from py_common.permissions import IsStaffOrAdmin, IsSuperUser
 
 
 def _remaining_ttl_seconds(payload: dict, default_ttl: int = 86400) -> int:
@@ -410,3 +415,189 @@ class AddressDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return CustomerAddress.objects.filter(user=self.request.user)
+
+
+class PasswordChangeView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = PasswordChangeSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+
+        user = request.user
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+
+        tokens = generate_tokens_for_user(user)
+        return Response(
+            {
+                "message": "Password changed successfully.",
+                "tokens": tokens,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminDirectoryPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
+def _parse_bool_param(value):
+    if value is None:
+        return None
+    normalized = str(value).strip().lower()
+    if normalized in ("true", "1", "yes"):
+        return True
+    if normalized in ("false", "0", "no"):
+        return False
+    return None
+
+
+class AdminCustomerDirectoryView(generics.ListAPIView):
+    permission_classes = [IsStaffOrAdmin]
+    serializer_class = UserDetailSerializer
+    pagination_class = AdminDirectoryPagination
+
+    def get_queryset(self):
+        qs = (
+            User.objects.filter(
+                role=User.Role.CUSTOMER,
+                is_staff=False,
+                is_superuser=False,
+            )
+            .prefetch_related("addresses")
+            .order_by("-date_joined", "-id")
+        )
+
+        search = (self.request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(email__icontains=search)
+                | Q(username__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+                | Q(phone__icontains=search)
+                | Q(telegram__icontains=search)
+                | Q(addresses__city_province__icontains=search)
+            ).distinct()
+
+        is_active = _parse_bool_param(self.request.query_params.get("is_active"))
+        if is_active is not None:
+            qs = qs.filter(is_active=is_active)
+
+        city_province = (self.request.query_params.get("city_province") or "").strip()
+        if city_province:
+            qs = qs.filter(addresses__city_province__iexact=city_province).distinct()
+
+        return qs
+
+
+class AdminStaffListCreateView(generics.ListCreateAPIView):
+    pagination_class = AdminDirectoryPagination
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsSuperUser()]
+        return [IsStaffOrAdmin()]
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return StaffAccountCreateSerializer
+        return UserDetailSerializer
+
+    def get_queryset(self):
+        qs = (
+            User.objects.filter(
+                Q(role__in=[User.Role.STAFF, User.Role.RIDER])
+                | Q(is_staff=True)
+                | Q(is_superuser=True)
+            )
+            .prefetch_related("addresses")
+            .order_by("-is_superuser", "-is_staff", "-date_joined", "-id")
+        )
+
+        role = (self.request.query_params.get("role") or "").strip().lower()
+        if role in (User.Role.STAFF, User.Role.RIDER):
+            qs = qs.filter(role=role)
+
+        search = (self.request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(email__icontains=search)
+                | Q(username__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+                | Q(phone__icontains=search)
+                | Q(telegram__icontains=search)
+            )
+
+        is_active = _parse_bool_param(self.request.query_params.get("is_active"))
+        if is_active is not None:
+            qs = qs.filter(is_active=is_active)
+
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(UserDetailSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+class AdminUserRoleUpdateView(APIView):
+    permission_classes = [IsSuperUser]
+
+    def patch(self, request, id):
+        with transaction.atomic():
+            target = User.objects.select_for_update().filter(id=id).first()
+            if not target:
+                return Response(
+                    {"error": "User not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            serializer = UserRoleUpdateSerializer(
+                instance=target,
+                data=request.data,
+                partial=True,
+                context={"request": request},
+            )
+            serializer.is_valid(raise_exception=True)
+
+            new_role = serializer.validated_data["resolved_role"]
+            new_is_staff = serializer.validated_data["resolved_is_staff"]
+            new_is_superuser = serializer.validated_data["resolved_is_superuser"]
+            new_is_active = serializer.validated_data["resolved_is_active"]
+
+            acting_user_id = getattr(request.user, "id", None)
+            loses_superuser = target.is_superuser and not new_is_superuser
+            loses_active = target.is_active and not new_is_active
+
+            if acting_user_id == target.id and target.is_superuser and (loses_superuser or loses_active):
+                return Response(
+                    {"error": "Superusers cannot demote or deactivate their own account."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if target.is_superuser and target.is_active and (loses_superuser or loses_active):
+                other_active_superusers = (
+                    User.objects.select_for_update()
+                    .filter(is_superuser=True, is_active=True)
+                    .exclude(pk=target.pk)
+                    .count()
+                )
+                if other_active_superusers == 0:
+                    return Response(
+                        {"error": "Cannot demote or deactivate the last active superuser account."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+            target.role = new_role
+            target.is_staff = new_is_staff
+            target.is_superuser = new_is_superuser
+            target.is_active = new_is_active
+            target.save(update_fields=["role", "is_staff", "is_superuser", "is_active"])
+
+        return Response(UserDetailSerializer(target).data, status=status.HTTP_200_OK)

@@ -179,6 +179,7 @@ class TestAuthSecurityHardening:
             "/api/v1/users/me/",
             {
                 "first_name": "Updated",
+                "role": "staff",
                 "is_staff": True,
                 "is_superuser": True,
                 "is_active": False,
@@ -188,6 +189,7 @@ class TestAuthSecurityHardening:
         assert resp.status_code == status.HTTP_200_OK
         user.refresh_from_db()
         assert user.first_name == "Updated"
+        assert user.role == User.Role.CUSTOMER
         assert user.is_staff is False
         assert user.is_superuser is False
         assert user.is_active is True

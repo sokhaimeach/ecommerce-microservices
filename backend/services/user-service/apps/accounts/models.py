@@ -3,12 +3,28 @@ from django.db import models
 from apps.core.models import TimeStampedModel
 
 class User(AbstractUser):
+    class Role(models.TextChoices):
+        CUSTOMER = 'customer', 'Customer'
+        RIDER = 'rider', 'Rider'
+        STAFF = 'staff', 'Staff'
+
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=32, blank=True)
     telegram = models.CharField(max_length=64, blank=True)
+    role = models.CharField(
+        max_length=20,
+        choices=Role.choices,
+        default=Role.CUSTOMER,
+        db_index=True,
+    )
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
+
+    def save(self, *args, **kwargs):
+        if (self.is_staff or self.is_superuser) and self.role == self.Role.CUSTOMER:
+            self.role = self.Role.STAFF
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.email
