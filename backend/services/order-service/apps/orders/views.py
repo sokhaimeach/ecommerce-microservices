@@ -29,7 +29,12 @@ from apps.orders.serializers import (
     InternalOrderSummarySerializer,
 )
 from py_common.permissions import IsCourierOrAdmin, IsStaffOrAdmin as IsAdminOrStaffUser
-from apps.orders.services import CheckoutService, OrderStateTransitionError, transition_order_status
+from apps.orders.services import (
+    CheckoutService,
+    OrderStateTransitionError,
+    expire_unpaid_orders,
+    transition_order_status,
+)
 from apps.orders.client import ProductServiceClient, NotificationServiceClient
 from apps.cart.views import get_or_create_cart, get_current_user_id
 
@@ -186,6 +191,26 @@ class InternalOrderStatusUpdateView(APIView):
         except OrderStateTransitionError as exc:
             return Response(exc.to_response_payload(), status=status.HTTP_400_BAD_REQUEST)
         return Response(OrderSerializer(updated).data, status=status.HTTP_200_OK)
+
+
+class InternalExpireUnpaidOrdersView(APIView):
+    """Expire unpaid PENDING orders whose stock reservations timed out in product-service."""
+
+    permission_classes = [IsInternalService]
+
+    def post(self, request):
+        reservation_ids = request.data.get("reservation_ids") or []
+        order_references = request.data.get("order_references") or []
+        if not isinstance(reservation_ids, list) or not isinstance(order_references, list):
+            return Response(
+                {"error": {"code": "INVALID_PAYLOAD", "message": "reservation_ids and order_references must be lists."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        expired_count = expire_unpaid_orders(
+            reservation_ids=reservation_ids,
+            order_references=order_references,
+        )
+        return Response({"expired_count": expired_count}, status=status.HTTP_200_OK)
 
 class PublicDeliveryTrackingView(APIView):
     permission_classes = [permissions.AllowAny]

@@ -6,8 +6,10 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 
+from apps.core.models import OutboxEvent
 from apps.orders.client import NotificationServiceClient, ProductServiceClient
 from apps.orders.models import Order, OrderItem, OrderStatusHistory, ShippingMethod
 
@@ -47,7 +49,8 @@ def transition_order_status(
     changed_by_user_id: int | None = None,
     notes: str = "",
 ) -> Order:
-    """Enforce strict ORDER_STATE_TRANSITIONS and unify PAID/CANCELLED side effects."""
+    """Enforce strict ORDER_STATE_TRANSITIONS, persist OutboxEvents atomically, and dispatch."""
+    outbox_events: list[OutboxEvent] = []
     with transaction.atomic():
         locked = Order.objects.select_for_update().get(id=order.id)
         old_status = locked.status
@@ -76,24 +79,105 @@ def transition_order_status(
                 notes=notes or "Order status updated",
             )
 
-    # Execute outbound S2S & fulfillment side effects OUTSIDE DB transaction
-    became_cancelled = locked.status == "CANCELLED" and old_status != "CANCELLED"
-    became_paid = locked.payment_status == "PAID" and old_payment_status != "PAID"
+        became_cancelled = locked.status == "CANCELLED" and old_status != "CANCELLED"
+        became_paid = locked.payment_status == "PAID" and old_payment_status != "PAID"
 
-    if became_cancelled and locked.stock_reservation_id:
-        ProductServiceClient.release_stock(str(locked.stock_reservation_id))
+        if became_cancelled and locked.stock_reservation_id:
+            outbox_events.append(
+                OutboxEvent.objects.create(
+                    event_type="ORDER_CANCELLED",
+                    aggregate_id=str(locked.id),
+                    payload={
+                        "order_id": str(locked.id),
+                        "order_number": locked.order_number,
+                        "stock_reservation_id": str(locked.stock_reservation_id),
+                    },
+                )
+            )
 
-    if became_paid:
-        if locked.stock_reservation_id:
-            ProductServiceClient.confirm_stock(str(locked.stock_reservation_id))
+        if became_paid:
+            outbox_events.append(
+                OutboxEvent.objects.create(
+                    event_type="ORDER_PAID",
+                    aggregate_id=str(locked.id),
+                    payload={
+                        "order_id": str(locked.id),
+                        "order_number": locked.order_number,
+                        "stock_reservation_id": (
+                            str(locked.stock_reservation_id) if locked.stock_reservation_id else ""
+                        ),
+                    },
+                )
+            )
 
-        from apps.orders.fulfillment import FulfillmentService
+    # Dispatch OutboxEvents OUTSIDE DB transaction; Beat relay retries on transient failure
+    if outbox_events:
+        from apps.orders.tasks import dispatch_order_outbox_event
 
-        FulfillmentService.create_shipment_for_order(locked)
-        NotificationServiceClient.send_order_confirmation(locked)
+        for event in outbox_events:
+            dispatch_order_outbox_event(event.id)
 
     locked.refresh_from_db()
     return locked
+
+
+def expire_unpaid_orders(
+    *,
+    reservation_ids: list[str] | None = None,
+    order_references: list[str] | None = None,
+) -> int:
+    """
+    Atomically cancel unpaid PENDING orders whose stock reservations expired in product-service.
+    Does not emit ORDER_CANCELLED stock-release outbox events since stock is already released.
+    """
+    res_ids = [str(r).strip() for r in (reservation_ids or []) if str(r).strip()]
+    refs = [str(r).strip() for r in (order_references or []) if str(r).strip()]
+    if not res_ids and not refs:
+        return 0
+
+    query = Q()
+    if res_ids:
+        valid_uuids = []
+        for raw_id in res_ids:
+            try:
+                valid_uuids.append(uuid.UUID(raw_id))
+            except ValueError:
+                continue
+        if valid_uuids:
+            query |= Q(stock_reservation_id__in=valid_uuids)
+    if refs:
+        query |= Q(order_number__in=refs)
+        ref_uuids = []
+        for ref in refs:
+            try:
+                ref_uuids.append(uuid.UUID(ref))
+            except ValueError:
+                continue
+        if ref_uuids:
+            query |= Q(id__in=ref_uuids)
+
+    if not query:
+        return 0
+
+    expired_count = 0
+    with transaction.atomic():
+        candidates = list(
+            Order.objects.select_for_update(skip_locked=True)
+            .filter(query, status="PENDING", payment_status="UNPAID")
+        )
+        for order in candidates:
+            order.status = "CANCELLED"
+            order.save(update_fields=["status", "updated_at"])
+            OrderStatusHistory.objects.create(
+                order=order,
+                from_status="PENDING",
+                to_status="CANCELLED",
+                changed_by_user_id=None,
+                notes="Stock reservation expired after 15 minutes",
+            )
+            expired_count += 1
+
+    return expired_count
 
 
 def _aggregate_checkout_items(items_data: list) -> list:

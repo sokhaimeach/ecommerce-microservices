@@ -9,8 +9,10 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.payments.client import OrderServiceClient
+from apps.core.models import OutboxEvent
+from apps.payments.client import OrderServiceClient  # noqa: F401 (re-exported for mocks)
 from apps.payments.models import Payment, PaymentTransaction
+from apps.payments.tasks import dispatch_payment_outbox_event
 
 
 class PaymentStateError(ValueError):
@@ -36,10 +38,12 @@ def complete_payment(
 ) -> Tuple[Payment, bool]:
     """
     Atomically transition a PENDING payment to COMPLETED, record an immutable PaymentTransaction,
-    and notify order-service OUTSIDE the database transaction.
+    persist a PAYMENT_COMPLETED OutboxEvent in the same DB transaction, and dispatch immediately
+    after commit (with Beat relay retrying automatically on transient downstream failure).
 
     Returns (payment, newly_completed). If already COMPLETED, returns (payment, False) idempotently.
     """
+    outbox_event = None
     with transaction.atomic():
         payment = Payment.objects.select_for_update().get(id=payment_id)
         if payment.status == "COMPLETED":
@@ -61,10 +65,19 @@ def complete_payment(
             raw_data=raw_data or {"status": "COMPLETED"},
         )
 
-    OrderServiceClient.notify_order_paid(
-        order_id=str(payment.order_id),
-        payment_id=str(payment.id),
-    )
+        outbox_event = OutboxEvent.objects.create(
+            event_type="PAYMENT_COMPLETED",
+            aggregate_id=str(payment.id),
+            payload={
+                "payment_id": str(payment.id),
+                "order_id": str(payment.order_id),
+                "order_number": payment.order_number,
+                "amount_usd": str(payment.amount_usd),
+            },
+        )
+
+    if outbox_event is not None:
+        dispatch_payment_outbox_event(outbox_event.id)
     return payment, True
 
 
@@ -75,9 +88,10 @@ def refund_payment(
     actor: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Payment, bool]:
     """
-    Atomically transition a COMPLETED payment to REFUNDED, record audit log,
-    and notify order-service OUTSIDE the database transaction.
+    Atomically transition a COMPLETED payment to REFUNDED, record audit log and
+    PAYMENT_REFUNDED OutboxEvent, and dispatch immediately after commit.
     """
+    outbox_event = None
     with transaction.atomic():
         payment = Payment.objects.select_for_update().get(id=payment_id)
         if payment.status == "REFUNDED":
@@ -98,11 +112,18 @@ def refund_payment(
             },
         )
 
-    OrderServiceClient.notify_order_refunded(
-        order_id=str(payment.order_id),
-        payment_id=str(payment.id),
-        notes=notes,
-    )
+        outbox_event = OutboxEvent.objects.create(
+            event_type="PAYMENT_REFUNDED",
+            aggregate_id=str(payment.id),
+            payload={
+                "payment_id": str(payment.id),
+                "order_id": str(payment.order_id),
+                "notes": notes,
+            },
+        )
+
+    if outbox_event is not None:
+        dispatch_payment_outbox_event(outbox_event.id)
     return payment, True
 
 

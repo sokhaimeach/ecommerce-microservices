@@ -13,6 +13,7 @@ from apps.orders.views import (
     AdminShippingMethodViewSet,
     CheckoutView,
     HealthCheckView,
+    InternalExpireUnpaidOrdersView,
     InternalOrderStatusUpdateView,
     InternalOrderSummaryView,
     InternalShipmentStatusUpdateView,
@@ -48,6 +49,7 @@ urlpatterns = [
     path("api/v1/orders/<str:order_number>/", OrderDetailView.as_view(), name="order-detail"),
     path("api/v1/orders/<str:order_number>/delivery/", OrderDetailDeliveryView.as_view(), name="order-detail-delivery"),
     # Internal service routes
+    path("internal/orders/expire-unpaid/", InternalExpireUnpaidOrdersView.as_view(), name="internal-order-expire-unpaid"),
     path("internal/orders/<uuid:order_id>/summary/", InternalOrderSummaryView.as_view(), name="internal-order-summary"),
     path("internal/orders/<uuid:order_id>/status/", InternalOrderStatusUpdateView.as_view(), name="internal-order-status-update"),
     path("internal/orders/shipments/<str:tracking_number>/status/", InternalShipmentStatusUpdateView.as_view(), name="internal-shipment-status-update"),
