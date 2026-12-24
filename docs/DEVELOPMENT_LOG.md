@@ -282,3 +282,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Restricted `GET /api/v1/notifications/` and `GET /api/v1/notifications/<id>/` to `StatelessJWTAuthentication` + `IsAuthenticated` (`401 Unauthorized` for anonymous callers, strict `user_id == request.user.id` scoping for customers, full visibility for staff).
   - Verified `manage.py check`, clean `makemigrations --check --dry-run`, and `9/9` `notification-service` pytest tests.
 - **Next Scheduled Task:** `TASK-022` — `CLOTHES` Refined Atelier (Concept C) SVG Brand Asset Suite, Favicons & Webmanifest (`Milestone M6`).
+
+---
+
+## `2026-12-24` — `TASK-022`: `CLOTHES` Refined Atelier (Concept C) SVG Brand Asset Suite, Favicons & Webmanifest
+
+- **Phase / Milestone:** `Phase F` / `Milestone M6` (`TASK-022` -> `COMPLETED`; `M6` `1/4`)
+- **Task Branch:** `feat/TASK-022-brand-svg-assets-favicons` (commit `05b8ab5`, merged into `development` via `f9aa643`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Crafted the approved **Concept C (`CLOTHES` — Refined Atelier Overhaul)** *Folded Lapel & Tailor's Stitch* SVG asset suite in `packages/ui/assets/brand/` (`logo-mark.svg`, `logo-monochrome.svg`, `logo-primary-light.svg`, `logo-primary-dark.svg`, `logo-admin-lockup.svg`, adaptive Light/Dark `favicon.svg`) plus 3 bespoke Cambodia domain SVGs (`bakong-khqr-badge.svg`, `moto-courier-pin.svg`, `fabric-gsm-icon.svg`).
+  - Generated multi-size `favicon.ico` (`16x16` + `32x32`), `apple-touch-icon.png` (`180x180`), `icon-512.png` (`512x512`), and tailored `site.webmanifest` files, syncing `packages/ui/assets/brand/` cleanly to `apps/web/public/brand/` and `apps/admin/public/brand/`.
+  - Wired vector lockups and adaptive favicons across `apps/web` (`index.html`, `header.ts`, `footer.ts`, `invoice-template.ts`) and `apps/admin` (`index.html`, `admin-sidebar.ts`, `admin-login-page.ts`), retiring `/images/logoDevs.png` and all `"C"` placeholder boxes.
+  - Deleted 38 duplicated storefront product/image files from `apps/admin/public/` (`collection/`, `images/`, `products/`).
+  - Passed `antislop: DURING` Delivery Gate: verified XML validity across `27` SVGs & `3` manifests, zero legacy logo references, `apps/web` (`lint`, `9/9` tests, prod `build`), and `apps/admin` (`lint`, `7/7` tests, prod `build` with zero warnings).
+- **Next Scheduled Task:** `TASK-023` — Clean `@ec/types` Contract Normalization & Silent JWT Refresh Pipeline.

@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`21 COMPLETED`, `21 NOT_STARTED`)  
+**Total Tasks:** 42 (`22 COMPLETED`, `20 NOT_STARTED`)  
 **Last Updated:** 2026-12-24
 
 ---
@@ -227,12 +227,13 @@
 ### Module: Approved Brand Identity & Reusable Angular Design System (`packages/ui`)
 
 #### `TASK-022` — `CLOTHES` Refined Atelier (Concept C) SVG Brand Asset Suite, Favicons & Webmanifest
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-005`
 - **Description:** Implement the stakeholder-approved **Concept C (`CLOTHES` — Refined Atelier Overhaul)** vector brand system (`docs/design/BRAND_IDENTITY.md`): craft bespoke *Folded Lapel & Tailor's Stitch* SVG emblem and lockups (`logo-primary-light.svg`, `logo-primary-dark.svg`, `logo-admin-lockup.svg`, `logo-mark.svg`, `logo-monochrome.svg`, adaptive `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-512.png`, `site.webmanifest`) plus custom Cambodia domain SVGs (NBC Bakong KHQR badge, moto-courier pin, fabric GSM icon) in `packages/ui/assets/brand/` synced to `apps/web` and `apps/admin`; retire `/images/logoDevs.png` and the admin `"C"` box; remove the 38 duplicated storefront product files from `apps/admin/public/`.
 - **Acceptance Criteria:** Crisp `CLOTHES` Refined Atelier vector SVG lockups render cleanly at `16px`–`240px` in both Light and Dark themes; browser tabs display adaptive vector favicon; zero legacy placeholder logos (`/images/logoDevs.png` or `"C"` box) remain in UI templates.
 - **Testing Requirements:** SVG XML validity check, broken-asset link audit, and Light/Dark visual contrast check (`antislop: DURING` gate).
+- **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-022-brand-svg-assets-favicons` (commit `05b8ab5`) merged into `development` (`f9aa643`, explicit `--no-ff` merge); verified XML validity across all `27` SVGs & `3` `site.webmanifest` files, zero legacy `logoDevs.png` / `"C"` box references, `apps/web` (`lint` pass, `9/9` tests pass, prod `build` pass), and `apps/admin` (`lint` pass, `7/7` tests pass, prod `build` pass with zero warnings).
 
 #### `TASK-023` — Clean `@ec/types` Contract Normalization & Silent JWT Refresh Pipeline
 - **Status:** `NOT_STARTED`
