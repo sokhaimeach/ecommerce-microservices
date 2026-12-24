@@ -117,6 +117,7 @@ SPECTACULAR_SETTINGS = {
 JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "").strip()
 INTERNAL_SERVICE_KEY = os.environ.get("INTERNAL_SERVICE_KEY", "").strip()
 REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+ORDER_SERVICE_URL = os.environ.get("ORDER_SERVICE_URL", "http://order-service:8000").strip()
 
 CATALOG_CACHE_TTL_SECONDS = 120
 

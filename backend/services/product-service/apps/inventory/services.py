@@ -273,10 +273,17 @@ def confirm_stock_reservation(reservation_id: UUID) -> StockReservation:
     )
 
 
-def expire_stale_reservations(*, now: Optional[datetime.datetime] = None, batch_size: int = 100) -> int:
+def expire_stale_reservations(
+    *,
+    now: Optional[datetime.datetime] = None,
+    batch_size: int = 100,
+    return_details: bool = False,
+):
     """Sweep overdue PENDING reservations using SKIP LOCKED so concurrent workers never double-release."""
     cutoff = now or timezone.now()
     expired_count = 0
+    expired_reservation_ids: list[str] = []
+    expired_order_ids: list[str] = []
 
     with transaction.atomic():
         stale_reservations = list(
@@ -291,5 +298,14 @@ def expire_stale_reservations(*, now: Optional[datetime.datetime] = None, batch_
                 note=f"Expired stale reservation {reservation.id}",
             )
             expired_count += 1
+            expired_reservation_ids.append(str(reservation.id))
+            if reservation.order_id:
+                expired_order_ids.append(str(reservation.order_id))
 
+    if return_details:
+        return {
+            "expired_count": expired_count,
+            "expired_reservation_ids": expired_reservation_ids,
+            "expired_order_ids": expired_order_ids,
+        }
     return expired_count
