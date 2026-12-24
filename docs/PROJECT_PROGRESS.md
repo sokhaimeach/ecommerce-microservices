@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase E (`Milestone M5` — `IN_PROGRESS` `2/3`; `Milestone M4` **COMPLETED** `5/5`)  
-**Current Milestone:** `M5` — Celery 5 + Redis 7 + Transactional Outbox Workers (`TASK-020` Completed; `TASK-021` Ready)  
-**Overall Progress:** `20 / 42 Tasks Completed (47.6%)` · `4 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase F (`Milestone M6` — Ready; `Milestone M5` **COMPLETED** `3/3`)  
+**Current Milestone:** `M6` — Approved Brand SVG Assets & `@ec/ui` Design System (`TASK-021` Completed; `TASK-022` Ready)  
+**Overall Progress:** `21 / 42 Tasks Completed (50.0%)` · `5 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-24`
 
 ---
 
-## 1. Completed Tasks (`20 / 42`)
+## 1. Completed Tasks (`21 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -30,15 +30,16 @@
 - [x] **`TASK-018`** — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs (Branch `feat/TASK-018-bakong-khqr-hardening-admin-payments`, commit `628f625`, merged into `development` `31dc864`; `26/26` `payment-service` tests passed)
 - [x] **`TASK-019`** — Celery 5, Redis Queues & Celery Beat Infrastructure (Branch `feat/TASK-019-celery-redis-beat-infrastructure`, commit `6db9592`, merged into `development` `ed9f682`; `docker compose config` dev & prod pass, `104` backend pytest tests passed across `py-common` & 4 worker services)
 - [x] **`TASK-020`** — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays (Branch `feat/TASK-020-reservation-sweeper-outbox-relays`, commit `3dd17a2`, merged into `development` `fca0fcd`; `88` backend pytest tests passed across `product-service`, `order-service`, and `payment-service`)
+- [x] **`TASK-021`** — `notification-service` Real SMTP Email & Telegram Bot Celery Workers (Branch `feat/TASK-021-notification-smtp-telegram-workers`, commit `7c4343b`, merged into `development` `c32044d`; `9/9` `notification-service` pytest tests passed)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-021` — `notification-service` Real SMTP Email & Telegram Bot Celery Workers** (`NOT_STARTED` — Ready to branch `feat/TASK-021-notification-smtp-telegram-workers` from `development`).
-- **Next Task:** **`TASK-022` — `CLOTHES` Refined Atelier (Concept C) SVG Brand Asset Suite, Favicons & Webmanifest** (`Milestone M6`).
+- **Current Task:** **`TASK-022` — `CLOTHES` Refined Atelier (Concept C) SVG Brand Asset Suite, Favicons & Webmanifest** (`NOT_STARTED` — Ready to branch `feat/TASK-022-brand-svg-assets-favicons` from `development`).
+- **Next Task:** **`TASK-023` — Clean `@ec/types` Contract Normalization & Silent JWT Refresh Pipeline** (`Milestone M6`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-020`: implemented 60s Beat task `expire_stale_reservations` + `release_cancelled_order_stock` in `product-service`, added `POST /internal/orders/expire-unpaid/` in `order-service` to cancel overdue unpaid `PENDING` orders, and wired transactional `OutboxEvent` persistence + Beat relays (`relay_payment_outbox_events`, `relay_order_outbox_events`) with exponential backoff and `DEAD_LETTER` exhaustion in `payment-service` and `order-service`; merged into `development` (`fca0fcd`).
+- **Last Completed Work:** Completed `TASK-021` (and **Milestone `M5` `3/3` — 50% Overall Completion!**): added unique `Notification.idempotency_key` (`0002_notification_idempotency_key.py`), configured Django SMTP email backend for Mailpit/prod, built XSS-safe CLOTHES Atelier HTML/text email templates (`apps/notifications/templates.py`), implemented idempotent `send_email_notification` and `send_telegram_notification` Celery workers with exponential backoff retries (`10s -> 30s -> 90s -> 270s -> 600s`), and locked `GET /api/v1/notifications/` & `/<id>/` to `StatelessJWTAuthentication` + `IsAuthenticated` (`401` anonymous, strict owner-or-staff scoping); merged into `development` (`c32044d`).
 
 ---
 
@@ -50,7 +51,7 @@
 | **`M2`** | **Clean Git Governance & Docker Runtime Foundation** | `TASK-005` – `TASK-009` | **COMPLETED (`5/5`)** |
 | **`M3`** | **Shared `py-common` & Hardened Identity/RBAC APIs** | `TASK-010` – `TASK-013` | **COMPLETED (`4/4`)** |
 | **`M4`** | **Core Commerce, Analytics, Shipping & Admin Payment APIs** | `TASK-014` – `TASK-018` | **COMPLETED (`5/5`)** |
-| `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `IN_PROGRESS` (`2/3`) |
+| **`M5`** | **Celery 5 + Redis 7 + Transactional Outbox Workers** | `TASK-019` – `TASK-021` | **COMPLETED (`3/3`)** |
 | `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `NOT_STARTED` |
 | `M7` | Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP | `TASK-026` – `TASK-028` | `NOT_STARTED` |
 | `M8` | Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking | `TASK-029` – `TASK-031` | `NOT_STARTED` |

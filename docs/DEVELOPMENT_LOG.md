@@ -268,3 +268,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Implemented `backend/services/order-service/apps/orders/tasks.py` (`dispatch_order_outbox_event`, `process_order_outbox_batch`, `relay_order_outbox_events`, `confirm_or_release_stock_async`), updated `transition_order_status()` to atomically persist `ORDER_PAID` / `ORDER_CANCELLED` `OutboxEvent` rows, and added `POST /internal/orders/expire-unpaid/` (`InternalExpireUnpaidOrdersView`, `IsInternalService`) to cancel unpaid `PENDING` orders whose reservations expired.
   - Verified `manage.py check`, clean `makemigrations --check --dry-run`, and `88` passing pytest tests (`product-service` `28 passed / 4 Postgres-only skipped`, `order-service` `30/30`, `payment-service` `30/30`).
 - **Next Scheduled Task:** `TASK-021` — `notification-service` Real SMTP Email & Telegram Bot Celery Workers (`Milestone M5` final task `3/3`).
+
+---
+
+## `2026-12-24` — `TASK-021`: `notification-service` Real SMTP Email & Telegram Bot Celery Workers (`Milestone M5 COMPLETED`)
+
+- **Phase / Milestone:** `Phase E` / `Milestone M5` (`TASK-021` -> `COMPLETED`; **Milestone `M5` COMPLETED `3/3` — `21 / 42` Tasks Complete (`50.0%`)**)
+- **Task Branch:** `feat/TASK-021-notification-smtp-telegram-workers` (commit `7c4343b`, merged into `development` via `c32044d`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added unique `Notification.idempotency_key` + migration `0002_notification_idempotency_key.py` and configured Django SMTP `EmailBackend` (Mailpit `:1025` in dev, `locmem` in tests) + `StatelessJWTAuthentication` in `notification-service`.
+  - Created XSS-safe branded CLOTHES Refined Atelier HTML + plain-text transactional email renderer (`apps/notifications/templates.py`).
+  - Implemented row-locked, idempotent Celery workers (`apps/notifications/tasks.py`: `send_email_notification` and `send_telegram_notification`) with exponential backoff retries (`10s -> 30s -> 90s -> 270s -> 600s`, `max_retries=5`) and zero duplicate sends across duplicate API requests or task replays.
+  - Restricted `GET /api/v1/notifications/` and `GET /api/v1/notifications/<id>/` to `StatelessJWTAuthentication` + `IsAuthenticated` (`401 Unauthorized` for anonymous callers, strict `user_id == request.user.id` scoping for customers, full visibility for staff).
+  - Verified `manage.py check`, clean `makemigrations --check --dry-run`, and `9/9` `notification-service` pytest tests.
+- **Next Scheduled Task:** `TASK-022` — `CLOTHES` Refined Atelier (Concept C) SVG Brand Asset Suite, Favicons & Webmanifest (`Milestone M6`).

@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`20 COMPLETED`, `22 NOT_STARTED`)  
+**Total Tasks:** 42 (`21 COMPLETED`, `21 NOT_STARTED`)  
 **Last Updated:** 2026-12-24
 
 ---
@@ -212,12 +212,13 @@
 - **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-020-reservation-sweeper-outbox-relays` (commit `3dd17a2`) merged into `development` (`fca0fcd`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `88` passing pytest tests (`product-service` `28 passed / 4 Postgres-only skipped`, `order-service` `30/30`, `payment-service` `30/30`).
 
 #### `TASK-021` — `notification-service` Real SMTP Email & Telegram Bot Celery Workers
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-019`
 - **Description:** Implement idempotent (`idempotency_key`) Celery workers dispatching branded HTML/text transactional emails via SMTP (verifiable in Mailpit `:8025` locally) and customer/ops alerts via Telegram Bot API with exponential backoff retries; restrict `GET /api/v1/notifications/` to authenticated owners or staff.
 - **Acceptance Criteria:** Order confirmation and payment receipts arrive as real emails in Mailpit; duplicate task runs send zero duplicate emails; anonymous notification reads return `401`.
 - **Testing Requirements:** Email template rendering tests, Telegram HTTP retry tests, idempotency deduplication tests, and endpoint RBAC tests.
+- **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-021-notification-smtp-telegram-workers` (commit `7c4343b`) merged into `development` (`c32044d`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `9/9` `notification-service` pytest tests (including template rendering/XSS escaping, SMTP multipart dispatch, idempotency deduplication, Telegram HTTP retry/exhaustion, and `401`/owner/staff RBAC).
 
 ---
 
