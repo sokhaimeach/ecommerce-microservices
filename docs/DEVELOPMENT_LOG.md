@@ -296,3 +296,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Deleted 38 duplicated storefront product/image files from `apps/admin/public/` (`collection/`, `images/`, `products/`).
   - Passed `antislop: DURING` Delivery Gate: verified XML validity across `27` SVGs & `3` manifests, zero legacy logo references, `apps/web` (`lint`, `9/9` tests, prod `build`), and `apps/admin` (`lint`, `7/7` tests, prod `build` with zero warnings).
 - **Next Scheduled Task:** `TASK-023` — Clean `@ec/types` Contract Normalization & Silent JWT Refresh Pipeline.
+
+---
+
+## `2026-12-24` — `TASK-023`: Clean `@ec/types` Contract Normalization & Silent JWT Refresh Pipeline
+
+- **Phase / Milestone:** `Phase F` / `Milestone M6` (`TASK-023` -> `COMPLETED`; `M6` `2/4`)
+- **Task Branch:** `feat/TASK-023-types-normalization-jwt-refresh` (commit `b391ccf`, merged into `development` via `e323057`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Aligned `apps/web/tsconfig.json` and `apps/admin/tsconfig.json` to extend `packages/typescript-config/base.json`.
+  - Normalized `packages/types/src/index.ts` to 100% strict `camelCase` models covering all Storefront and 12 Admin modules (zero duplicate `snake_case`/`camelCase` optional fields), added pure `snake_case` -> `camelCase` DTO mappers (`packages/types/src/mappers.ts`) and browser-safe JWT decoder/expiry helpers (`packages/types/src/jwt.ts`), and mapped responses at the API service boundaries (`admin-api.service.ts`, `api.service.ts`).
+  - Upgraded `SessionService`, `AdminSessionService`, `AuthService`, `AdminAuthService`, `authInterceptor`, and `adminAuthInterceptor` to store refresh tokens, validate JWT expiry, execute single-flight queued `401 -> POST /auth/refresh/` retries without dropping concurrent in-flight calls, and revoke sessions via `POST /auth/logout/` on logout.
+  - Enforced explicit `enableOfflineFixtures: false` opt-in across both apps and defaulted production `apiUrl` cleanly to `/api/v1`.
+  - Verified `apps/web` (`lint`, `13/13` Vitest tests including 4 new `auth.interceptor.spec.ts` tests, prod `build`) and `apps/admin` (`lint`, `8/8` Vitest tests including `admin-auth.interceptor.spec.ts`, prod `build` with zero warnings).
+- **Next Scheduled Task:** `TASK-024` — `packages/ui` (`@ec/ui`) Foundation: Light/Dark Theme Tokens, Buttons, Inputs & Forms.

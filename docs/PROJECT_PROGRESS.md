@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase F (`Milestone M6` — `IN_PROGRESS` `1/4`; `Milestone M5` **COMPLETED** `3/3`)  
-**Current Milestone:** `M6` — Approved Brand SVG Assets & `@ec/ui` Design System (`TASK-022` Completed; `TASK-023` Ready)  
-**Overall Progress:** `22 / 42 Tasks Completed (52.4%)` · `5 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase F (`Milestone M6` — `IN_PROGRESS` `2/4`; `Milestone M5` **COMPLETED** `3/3`)  
+**Current Milestone:** `M6` — Approved Brand SVG Assets & `@ec/ui` Design System (`TASK-023` Completed; `TASK-024` Ready)  
+**Overall Progress:** `23 / 42 Tasks Completed (54.8%)` · `5 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-24`
 
 ---
 
-## 1. Completed Tasks (`22 / 42`)
+## 1. Completed Tasks (`23 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -32,15 +32,16 @@
 - [x] **`TASK-020`** — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays (Branch `feat/TASK-020-reservation-sweeper-outbox-relays`, commit `3dd17a2`, merged into `development` `fca0fcd`; `88` backend pytest tests passed across `product-service`, `order-service`, and `payment-service`)
 - [x] **`TASK-021`** — `notification-service` Real SMTP Email & Telegram Bot Celery Workers (Branch `feat/TASK-021-notification-smtp-telegram-workers`, commit `7c4343b`, merged into `development` `c32044d`; `9/9` `notification-service` pytest tests passed)
 - [x] **`TASK-022`** — `CLOTHES` Refined Atelier (Concept C) SVG Brand Asset Suite, Favicons & Webmanifest (Branch `feat/TASK-022-brand-svg-assets-favicons`, commit `05b8ab5`, merged into `development` `f9aa643`; `27` SVGs XML-verified, `apps/web` `9/9` tests + build & `apps/admin` `7/7` tests + build pass)
+- [x] **`TASK-023`** — Clean `@ec/types` Contract Normalization & Silent JWT Refresh Pipeline (Branch `feat/TASK-023-types-normalization-jwt-refresh`, commit `b391ccf`, merged into `development` `e323057`; `apps/web` `13/13` tests + build & `apps/admin` `8/8` tests + zero-warning build pass)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-023` — Clean `@ec/types` Contract Normalization & Silent JWT Refresh Pipeline** (`NOT_STARTED` — Ready to branch `feat/TASK-023-types-normalization-jwt-refresh` from `development`).
-- **Next Task:** **`TASK-024` — `packages/ui` (`@ec/ui`) Foundation: Light/Dark Theme Tokens, Buttons, Inputs & Forms** (`Milestone M6`).
+- **Current Task:** **`TASK-024` — `packages/ui` (`@ec/ui`) Foundation: Light/Dark Theme Tokens, Buttons, Inputs & Forms** (`NOT_STARTED` — Ready to branch `feat/TASK-024-ui-foundation-tokens-forms` from `development`).
+- **Next Task:** **`TASK-025` — `packages/ui` (`@ec/ui`) Complex Primitives: Tables, Dialogs, Drawers, Cards, Feedback & Money** (`Milestone M6`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-022` (`antislop: DURING` gate passed): crafted the approved Concept C *Folded Lapel & Tailor's Stitch* SVG brand suite (`logo-mark.svg`, `logo-monochrome.svg`, `logo-primary-light.svg`, `logo-primary-dark.svg`, `logo-admin-lockup.svg`, adaptive `favicon.svg`) + 3 Cambodia domain SVGs (`bakong-khqr-badge.svg`, `moto-courier-pin.svg`, `fabric-gsm-icon.svg`) + multi-size `favicon.ico`, `apple-touch-icon.png`, `icon-512.png`, and `site.webmanifest` in `packages/ui/assets/brand/` synced to `apps/web` and `apps/admin`; wired into storefront header/footer/invoice and admin sidebar/login; retired `/images/logoDevs.png` and `"C"` placeholder boxes; removed 38 duplicated storefront files from `apps/admin/public/`; merged into `development` (`f9aa643`).
+- **Last Completed Work:** Completed `TASK-023`: aligned `apps/web` & `apps/admin` `tsconfig.json` with `@ec/typescript-config/base.json`; normalized `packages/types` (`@ec/types`) to 100% strict `camelCase` covering all Storefront and 12 Admin modules with zero duplicate `snake_case` fields + pure DTO mappers (`packages/types/src/mappers.ts`) and browser-safe JWT expiry utilities (`packages/types/src/jwt.ts`); upgraded `SessionService`, `AdminSessionService`, `AuthService`, `AdminAuthService`, and both HTTP interceptors with JWT expiry checks, refresh token storage, queued single-flight `401 -> POST /auth/refresh/` replay, and `POST /auth/logout/` revocation; enforced opt-in `enableOfflineFixtures: false` and production `apiUrl: '/api/v1'`; merged into `development` (`e323057`).
 
 ---
 
@@ -53,7 +54,7 @@
 | **`M3`** | **Shared `py-common` & Hardened Identity/RBAC APIs** | `TASK-010` – `TASK-013` | **COMPLETED (`4/4`)** |
 | **`M4`** | **Core Commerce, Analytics, Shipping & Admin Payment APIs** | `TASK-014` – `TASK-018` | **COMPLETED (`5/5`)** |
 | **`M5`** | **Celery 5 + Redis 7 + Transactional Outbox Workers** | `TASK-019` – `TASK-021` | **COMPLETED (`3/3`)** |
-| `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `IN_PROGRESS` (`1/4`) |
+| `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `IN_PROGRESS` (`2/4`) |
 | `M7` | Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP | `TASK-026` – `TASK-028` | `NOT_STARTED` |
 | `M8` | Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking | `TASK-029` – `TASK-031` | `NOT_STARTED` |
 | `M9` | Admin Workspace Shell (Light/Dark), Overview & Merchandising | `TASK-032` – `TASK-034` | `NOT_STARTED` |

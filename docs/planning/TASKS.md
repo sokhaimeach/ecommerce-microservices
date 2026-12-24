@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`22 COMPLETED`, `20 NOT_STARTED`)  
+**Total Tasks:** 42 (`23 COMPLETED`, `19 NOT_STARTED`)  
 **Last Updated:** 2026-12-24
 
 ---
@@ -236,12 +236,13 @@
 - **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-022-brand-svg-assets-favicons` (commit `05b8ab5`) merged into `development` (`f9aa643`, explicit `--no-ff` merge); verified XML validity across all `27` SVGs & `3` `site.webmanifest` files, zero legacy `logoDevs.png` / `"C"` box references, `apps/web` (`lint` pass, `9/9` tests pass, prod `build` pass), and `apps/admin` (`lint` pass, `7/7` tests pass, prod `build` pass with zero warnings).
 
 #### `TASK-023` — Clean `@ec/types` Contract Normalization & Silent JWT Refresh Pipeline
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-013`, `TASK-014`, `TASK-017`, `TASK-018`
 - **Description:** Align `apps/web` and `apps/admin` `tsconfig.json` with `@ec/typescript-config`; normalize `packages/types` to strict `camelCase` models covering all Storefront and 12 Admin modules (mapping `snake_case` DTOs at API service boundaries); upgrade `SessionService`, `AdminSessionService`, and HTTP interceptors to validate JWT expiry, store refresh tokens, execute queued silent `401 -> POST /auth/refresh/` retries, and revoke sessions on logout; enforce explicit `enableOfflineFixtures` opt-in flag.
 - **Acceptance Criteria:** Zero duplicate `snake_case`/`camelCase` optional fields remain in `@ec/types`; expired access tokens silently refresh once without dropping in-flight HTTP calls; production `apiUrl` defaults cleanly to `/api/v1`.
 - **Testing Requirements:** Vitest unit tests for DTO mappers, JWT expiry checks, and queued `401` interceptor refresh replay.
+- **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-023-types-normalization-jwt-refresh` (commit `b391ccf`) merged into `development` (`e323057`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `13/13` Vitest tests pass including 4 new `auth.interceptor.spec.ts` tests, prod `build` pass) and `apps/admin` (`lint` pass, `8/8` Vitest tests pass including `admin-auth.interceptor.spec.ts`, prod `build` pass with zero warnings).
 
 #### `TASK-024` — `packages/ui` (`@ec/ui`) Foundation: Light/Dark Theme Tokens, Buttons, Inputs & Forms
 - **Status:** `NOT_STARTED`
