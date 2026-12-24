@@ -226,3 +226,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Implemented real DB analytics endpoints `GET /api/v1/orders/admin/analytics/trajectory/` and `/breakdown/` (`apps/orders/selectors.py`) covering revenue by date, payment method, Cambodia province, and top SKUs.
   - Added 6 tests in `backend/services/order-service/tests/test_state_machine_analytics_couriers.py` and updated `test_delivery_api.py`; verified `manage.py check`, clean `makemigrations --check`, and `26/26` `order-service` pytest tests.
 - **Next Scheduled Task:** `TASK-018` — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs.
+
+---
+
+## `2026-12-24` — `TASK-018`: `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs (`Milestone M4 COMPLETED`)
+
+- **Phase / Milestone:** `Phase D` / `Milestone M4` (`TASK-018` -> `COMPLETED`; **Milestone `M4` COMPLETED `5/5`**)
+- **Task Branch:** `feat/TASK-018-bakong-khqr-hardening-admin-payments` (commit `628f625`, merged into `development` via `31dc864`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added `Payment.expires_at` (15-minute KHQR TTL), `payment_amount_usd_non_negative` `CheckConstraint`, and `unique_completed_payment_per_order` partial `UniqueConstraint` (`0002_payment_expires_at_and_constraints.py`); disabled blanket `ATOMIC_REQUESTS` in `payment-service` so outbound `order-service` and Bakong HTTP calls never hold open DB transactions.
+  - Preserved the working EMVCo TLV/CRC16/MD5 generator in `apps/payments/khqr.py` while replacing `float(amount)` in Tag 54 with exact `Decimal` quantization (`format_khqr_amount`) and rejecting `amount <= 0` instead of coercing `$0` to `$1`.
+  - Refactored `PaymentCreateView` to fetch authoritative `total_usd`, `total_khr`, and `order_number` from `order-service` (`GET /internal/orders/<order_id>/summary/`) outside any DB transaction, ignoring client-tampered amounts while preserving idempotent pending-intent reuse.
+  - Implemented `BakongClient.check_transaction_by_md5()` and transactional `apps/payments/services.py` (`complete_payment`, `refund_payment`, `fail_payment`, `is_sandbox_enabled`) so `POST /api/v1/payments/<id>/verify/` only settles payments confirmed by NBC Bakong; isolated local test-mode settlement to `POST /api/v1/payments/<id>/sandbox-confirm/` returning `404` when `PAYMENT_SANDBOX_ENABLED=False` or `DJANGO_ENV=production`.
+  - Exposed HMAC-SHA256 verified external webhook `POST /api/v1/payments/webhooks/bakong/` (`X-Bakong-Signature`), locked `/internal/payments/callback/` to `IsInternalService`, and implemented `IsStaffOrAdmin` Admin Payment Management APIs (`GET /api/v1/payments/admin/`, `GET /api/v1/payments/admin/stats/`, `GET /api/v1/payments/admin/<id>/`, `POST /api/v1/payments/admin/<id>/reconcile/`).
+  - Verified `manage.py check`, clean `makemigrations --check --dry-run`, and `26/26` `payment-service` pytest tests (6 preserved/updated in `test_payment_service.py` + 20 new in `test_khqr_hardening_and_admin.py`).
+- **Next Scheduled Task:** `TASK-019` — Celery 5, Redis Queues & Celery Beat Infrastructure (`Milestone M5`).

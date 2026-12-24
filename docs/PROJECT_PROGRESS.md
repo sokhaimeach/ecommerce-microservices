@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase D (`Milestone M4` — `IN_PROGRESS` `4/5`; `Milestone M3` **COMPLETED** `4/4`)  
-**Current Milestone:** `M4` — Core Commerce, Analytics, Shipping & Admin Payment APIs (`TASK-017` Completed; `TASK-018` Ready)  
-**Overall Progress:** `17 / 42 Tasks Completed (40.5%)` · `3 / 15 Milestones Approved & Complete`  
-**Last Updated Date:** `2026-12-22`
+**Current Project Phase:** Phase E (`Milestone M5` — Ready; `Milestone M4` **COMPLETED** `5/5`)  
+**Current Milestone:** `M5` — Celery 5 + Redis 7 + Transactional Outbox Workers (`TASK-018` Completed; `TASK-019` Ready)  
+**Overall Progress:** `18 / 42 Tasks Completed (42.9%)` · `4 / 15 Milestones Approved & Complete`  
+**Last Updated Date:** `2026-12-24`
 
 ---
 
-## 1. Completed Tasks (`17 / 42`)
+## 1. Completed Tasks (`18 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -27,15 +27,16 @@
 - [x] **`TASK-015`** — `product-service` Concurrency-Safe Stock Reservation Lifecycle (Branch `feat/TASK-015-concurrency-safe-stock-reservation`, commit `a6b14f8`, merged into `development` `64118cb`; `30/30` `product-service` tests passed on real PostgreSQL 16)
 - [x] **`TASK-016`** — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge (Branch `feat/TASK-016-authoritative-checkout-cart-merge`, commit `f451e3b`, merged into `development` `77f8a3e`; `20/20` `order-service` tests passed)
 - [x] **`TASK-017`** — `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs (Branch `feat/TASK-017-order-state-machine-analytics-couriers`, commit `ba1477c`, merged into `development` `4aa3d38`; `26/26` `order-service` tests passed)
+- [x] **`TASK-018`** — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs (Branch `feat/TASK-018-bakong-khqr-hardening-admin-payments`, commit `628f625`, merged into `development` `31dc864`; `26/26` `payment-service` tests passed)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-018` — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs** (`NOT_STARTED` — Ready to branch `feat/TASK-018-bakong-khqr-hardening-admin-payments` from `development`).
-- **Next Task:** **`TASK-019` — Celery 5, Redis Queues & Celery Beat Infrastructure** (`Milestone M5`).
+- **Current Task:** **`TASK-019` — Celery 5, Redis Queues & Celery Beat Infrastructure** (`NOT_STARTED` — Ready to branch `feat/TASK-019-celery-redis-beat-infrastructure` from `development`).
+- **Next Task:** **`TASK-020` — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays** (`Milestone M5`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-017`: added `Courier` model, `DeliveryShipment.courier`, `Order.payment_method` + migration `0004_courier_and_order_payment_method.py`, enforced strict `ORDER_STATE_TRANSITIONS` releasing stock on `CANCELLED` and unifying `PAID` side effects, added `AdminShippingMethodViewSet`, `AdminCourierViewSet`, `AdminShipmentAssignCourierView`, secured `PATCH /orders/tracking/<num>/location/` with `IsCourierOrAdmin`, masked phone/street PII on public tracking, and added real DB `GET /api/v1/orders/admin/analytics/trajectory/` & `/breakdown/`; merged into `development` (`4aa3d38`).
+- **Last Completed Work:** Completed `TASK-018` (and **Milestone `M4` `5/5`**): hardened `khqr.py` Tag 54 with exact `Decimal` quantization and `<= 0` rejection, fetched authoritative `order-service` totals on payment creation (ignoring client-tampered amounts), added `Payment.expires_at` + non-negative/partial-unique constraints (`0002_payment_expires_at_and_constraints.py`), implemented real `BakongClient.check_transaction_by_md5()` verification, isolated `/sandbox-confirm/` (`404` when disabled or in prod), added HMAC-SHA256 `/webhooks/bakong/`, secured `/internal/payments/callback/` with `IsInternalService`, and implemented `IsStaffOrAdmin` Admin Payment Management APIs (`/admin/`, `/admin/stats/`, `/admin/<id>/`, `/admin/<id>/reconcile/`); merged into `development` (`31dc864`).
 
 ---
 
@@ -46,7 +47,7 @@
 | **`M1`** | **Architecture, Brand & UI/UX Redesign Blueprint** | `TASK-001` – `TASK-004` | **COMPLETED & APPROVED** |
 | **`M2`** | **Clean Git Governance & Docker Runtime Foundation** | `TASK-005` – `TASK-009` | **COMPLETED (`5/5`)** |
 | **`M3`** | **Shared `py-common` & Hardened Identity/RBAC APIs** | `TASK-010` – `TASK-013` | **COMPLETED (`4/4`)** |
-| `M4` | Core Commerce, Analytics, Shipping & Admin Payment APIs | `TASK-014` – `TASK-018` | `IN_PROGRESS` (`4/5`) |
+| **`M4`** | **Core Commerce, Analytics, Shipping & Admin Payment APIs** | `TASK-014` – `TASK-018` | **COMPLETED (`5/5`)** |
 | `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
 | `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `NOT_STARTED` |
 | `M7` | Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP | `TASK-026` – `TASK-028` | `NOT_STARTED` |

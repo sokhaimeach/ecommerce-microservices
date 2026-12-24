@@ -2,8 +2,8 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`17 COMPLETED`, `25 NOT_STARTED`)  
-**Last Updated:** 2026-12-22
+**Total Tasks:** 42 (`18 COMPLETED`, `24 NOT_STARTED`)  
+**Last Updated:** 2026-12-24
 
 ---
 
@@ -179,12 +179,13 @@
 - **Integration Metadata (`2026-12-22`):** Branch `feat/TASK-017-order-state-machine-analytics-couriers` (commit `ba1477c`) merged into `development` (`4aa3d38`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `26/26` `order-service` pytest tests (including 6 new tests in `test_state_machine_analytics_couriers.py`).
 
 #### `TASK-018` — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-016`
 - **Description:** Preserve the working EMVCo TLV/CRC16/MD5 generator (`payment-service/apps/payments/khqr.py`) and payment-intent idempotency logic (`PaymentCreateView`) while surgically remediating the 5 audited defects: (1) fetch authoritative `total_usd`/`total_khr`/`order_number` from `order-service` (`/internal/orders/<order_id>/summary/`) instead of trusting client amounts; (2) replace `float(amount)` in `khqr.py` Tag 54 with exact `Decimal` quantization and reject `amount <= 0` instead of coercing `$0` to `$1`; (3) implement real `BakongClient.check_transaction_by_md5()` in `POST /api/v1/payments/<id>/verify/` so orders transition to `PAID` authoritatively on the backend only when settled, isolating local test-mode confirmation to `POST /api/v1/payments/<id>/sandbox-confirm/` (`404` when `PAYMENT_SANDBOX_ENABLED=False` or `prod`); (4) expose HMAC-verified external webhook `POST /api/v1/payments/webhooks/bakong/`; and (5) implement **Admin Payment Management endpoints** (`GET /api/v1/payments/admin/`, `GET /api/v1/payments/admin/stats/`, `GET /api/v1/payments/admin/<id>/`, `POST /api/v1/payments/admin/<id>/reconcile/`).
 - **Acceptance Criteria:** Working EMVCo Tag 00/01/29/52/53/54/58/59/60/62/99/63 generation & idempotency tests continue passing; client-tampered payment amounts are ignored; unconfirmed KHQR MD5s cannot be marked `PAID`; `/sandbox-confirm/` returns `404` in prod; Admin Payment Ledger & Reconciliation APIs enforce `IsStaffOrAdmin`.
 - **Testing Requirements:** Existing + expanded EMVCo TLV/CRC16 unit tests, mocked Bakong MD5 verification tests, webhook HMAC signature tests, and Admin payment ledger/reconciliation tests.
+- **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-018-bakong-khqr-hardening-admin-payments` (commit `628f625`) merged into `development` (`31dc864`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `26/26` `payment-service` pytest tests (6 preserved/hardened in `test_payment_service.py` + 20 new in `test_khqr_hardening_and_admin.py`).
 
 ---
 
