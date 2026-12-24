@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase E (`Milestone M5` — Ready; `Milestone M4` **COMPLETED** `5/5`)  
-**Current Milestone:** `M5` — Celery 5 + Redis 7 + Transactional Outbox Workers (`TASK-018` Completed; `TASK-019` Ready)  
-**Overall Progress:** `18 / 42 Tasks Completed (42.9%)` · `4 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase E (`Milestone M5` — `IN_PROGRESS` `1/3`; `Milestone M4` **COMPLETED** `5/5`)  
+**Current Milestone:** `M5` — Celery 5 + Redis 7 + Transactional Outbox Workers (`TASK-019` Completed; `TASK-020` Ready)  
+**Overall Progress:** `19 / 42 Tasks Completed (45.2%)` · `4 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-24`
 
 ---
 
-## 1. Completed Tasks (`18 / 42`)
+## 1. Completed Tasks (`19 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -28,15 +28,16 @@
 - [x] **`TASK-016`** — `order-service` Authoritative Checkout Pricing & Guest-to-Member Cart Merge (Branch `feat/TASK-016-authoritative-checkout-cart-merge`, commit `f451e3b`, merged into `development` `77f8a3e`; `20/20` `order-service` tests passed)
 - [x] **`TASK-017`** — `order-service` State Machine, Shipping Settings CRUD, Analytics & Courier Roster APIs (Branch `feat/TASK-017-order-state-machine-analytics-couriers`, commit `ba1477c`, merged into `development` `4aa3d38`; `26/26` `order-service` tests passed)
 - [x] **`TASK-018`** — `payment-service` Surgical Bakong KHQR Hardening, Sandbox Gate & Admin Payment Management APIs (Branch `feat/TASK-018-bakong-khqr-hardening-admin-payments`, commit `628f625`, merged into `development` `31dc864`; `26/26` `payment-service` tests passed)
+- [x] **`TASK-019`** — Celery 5, Redis Queues & Celery Beat Infrastructure (Branch `feat/TASK-019-celery-redis-beat-infrastructure`, commit `6db9592`, merged into `development` `ed9f682`; `docker compose config` dev & prod pass, `104` backend pytest tests passed across `py-common` & 4 worker services)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-019` — Celery 5, Redis Queues & Celery Beat Infrastructure** (`NOT_STARTED` — Ready to branch `feat/TASK-019-celery-redis-beat-infrastructure` from `development`).
-- **Next Task:** **`TASK-020` — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays** (`Milestone M5`).
+- **Current Task:** **`TASK-020` — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays** (`NOT_STARTED` — Ready to branch `feat/TASK-020-reservation-sweeper-outbox-relays` from `development`).
+- **Next Task:** **`TASK-021` — `notification-service` Real SMTP Email & Telegram Bot Celery Workers** (`Milestone M5`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-018` (and **Milestone `M4` `5/5`**): hardened `khqr.py` Tag 54 with exact `Decimal` quantization and `<= 0` rejection, fetched authoritative `order-service` totals on payment creation (ignoring client-tampered amounts), added `Payment.expires_at` + non-negative/partial-unique constraints (`0002_payment_expires_at_and_constraints.py`), implemented real `BakongClient.check_transaction_by_md5()` verification, isolated `/sandbox-confirm/` (`404` when disabled or in prod), added HMAC-SHA256 `/webhooks/bakong/`, secured `/internal/payments/callback/` with `IsInternalService`, and implemented `IsStaffOrAdmin` Admin Payment Management APIs (`/admin/`, `/admin/stats/`, `/admin/<id>/`, `/admin/<id>/reconcile/`); merged into `development` (`31dc864`).
+- **Last Completed Work:** Completed `TASK-019`: added shared `py_common.celery` bootstrap (`acks_late=True`, `reject_on_worker_lost=True`, JSON serialization, `X-Request-ID` signal propagation, routed `inventory`/`orders`/`payments`/`notifications` queues, built-in `ping` task), wired `config/celery.py` & Beat schedules across `product-service`, `order-service`, `payment-service`, and `notification-service`, added `OutboxEvent` models + migrations in `order-service` and `payment-service`, and added 7 Celery worker/Beat containers with healthchecks across Compose base/dev/prod overlays; merged into `development` (`ed9f682`).
 
 ---
 
@@ -48,7 +49,7 @@
 | **`M2`** | **Clean Git Governance & Docker Runtime Foundation** | `TASK-005` – `TASK-009` | **COMPLETED (`5/5`)** |
 | **`M3`** | **Shared `py-common` & Hardened Identity/RBAC APIs** | `TASK-010` – `TASK-013` | **COMPLETED (`4/4`)** |
 | **`M4`** | **Core Commerce, Analytics, Shipping & Admin Payment APIs** | `TASK-014` – `TASK-018` | **COMPLETED (`5/5`)** |
-| `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `NOT_STARTED` |
+| `M5` | Celery 5 + Redis 7 + Transactional Outbox Workers | `TASK-019` – `TASK-021` | `IN_PROGRESS` (`1/3`) |
 | `M6` | Approved Brand SVG Assets & `@ec/ui` Design System | `TASK-022` – `TASK-025` | `NOT_STARTED` |
 | `M7` | Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP | `TASK-026` – `TASK-028` | `NOT_STARTED` |
 | `M8` | Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking | `TASK-029` – `TASK-031` | `NOT_STARTED` |

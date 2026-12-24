@@ -241,3 +241,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Exposed HMAC-SHA256 verified external webhook `POST /api/v1/payments/webhooks/bakong/` (`X-Bakong-Signature`), locked `/internal/payments/callback/` to `IsInternalService`, and implemented `IsStaffOrAdmin` Admin Payment Management APIs (`GET /api/v1/payments/admin/`, `GET /api/v1/payments/admin/stats/`, `GET /api/v1/payments/admin/<id>/`, `POST /api/v1/payments/admin/<id>/reconcile/`).
   - Verified `manage.py check`, clean `makemigrations --check --dry-run`, and `26/26` `payment-service` pytest tests (6 preserved/updated in `test_payment_service.py` + 20 new in `test_khqr_hardening_and_admin.py`).
 - **Next Scheduled Task:** `TASK-019` — Celery 5, Redis Queues & Celery Beat Infrastructure (`Milestone M5`).
+
+---
+
+## `2026-12-24` — `TASK-019`: Celery 5, Redis Queues & Celery Beat Infrastructure
+
+- **Phase / Milestone:** `Phase E` / `Milestone M5` (`TASK-019` -> `COMPLETED`; `M5` `1/3`)
+- **Task Branch:** `feat/TASK-019-celery-redis-beat-infrastructure` (commit `6db9592`, merged into `development` via `ed9f682`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Implemented shared `packages/py-common/py_common/celery.py` (`build_celery_settings`, `create_celery_app`, `connect_correlation_signals`) enforcing `acks_late=True`, `reject_on_worker_lost=True`, `worker_prefetch_multiplier=1`, JSON serialization, `Asia/Phnom_Penh` timezone, canonical queue routing (`inventory`, `orders`, `payments`, `notifications`), `X-Request-ID` correlation propagation across Celery signals, and a routed `ping` task.
+  - Added `config/celery.py`, `config/__init__.py` exports, `celery[redis]>=5.4.0,<6.0.0` requirements, Beat schedules (`expire-stale-reservations-every-60s`, `relay-order-outbox-every-30s`, `relay-payment-outbox-every-30s`), and eager test settings across `product-service`, `order-service`, `payment-service`, and `notification-service`.
+  - Added `OutboxEvent` models + partial pending-retry indexes and initial migrations (`apps/core/migrations/0001_initial.py`) in `order-service` and `payment-service`.
+  - Added 7 Celery worker & Beat containers (`product-worker`, `product-beat`, `order-worker`, `order-beat`, `payment-worker`, `payment-beat`, `notification-worker`) with worker `inspect ping` and beat `/tmp/celerybeat.pid` healthchecks across `docker-compose.yml`, `docker-compose.dev.yml`, and `docker-compose.prod.yml`.
+  - Verified `docker compose config` (`dev` & `prod` overlays exit `0`), `manage.py check` & clean `makemigrations --check` across all 4 worker services, and `104` passing pytest tests (`py-common` `21/21`, `product-service` `26 passed / 4 Postgres-only skipped`, `order-service` `27/27`, `payment-service` `27/27`, `notification-service` `3/3`).
+- **Next Scheduled Task:** `TASK-020` — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays.

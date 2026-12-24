@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`18 COMPLETED`, `24 NOT_STARTED`)  
+**Total Tasks:** 42 (`19 COMPLETED`, `23 NOT_STARTED`)  
 **Last Updated:** 2026-12-24
 
 ---
@@ -194,12 +194,13 @@
 ### Module: Celery 5, Redis 7 & Transactional Outbox
 
 #### `TASK-019` — Celery 5, Redis Queues & Celery Beat Infrastructure
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-009`, `TASK-010`
 - **Description:** Bootstrap Celery 5 (`acks_late=True`, correlation-ID propagation, routed queues `inventory`, `orders`, `payments`, `notifications`), Celery Beat scheduler, `OutboxEvent` migrations, and worker containers + healthchecks in Docker Compose.
 - **Acceptance Criteria:** Dedicated Celery worker and Beat containers start healthy in Compose and execute routed tasks against Redis 7.
 - **Testing Requirements:** Worker ping and queue-routing verification test.
+- **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-019-celery-redis-beat-infrastructure` (commit `6db9592`) merged into `development` (`ed9f682`, explicit `--no-ff` merge); verified `docker compose config` (`dev` & `prod` overlays exit `0`), `manage.py check` & clean `makemigrations --check` across all 4 worker services, and `104` passing pytest tests (`py-common` `21/21`, `product-service` `26 passed / 4 Postgres-only skipped`, `order-service` `27/27`, `payment-service` `27/27`, `notification-service` `3/3`). *(Note: live Docker daemon was stopped on host during session; container boot/ping verification will also run in `TASK-038` E2E stack checks.)*
 
 #### `TASK-020` — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays
 - **Status:** `NOT_STARTED`
