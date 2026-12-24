@@ -112,7 +112,7 @@ import { AdminApiService } from '../../core/services/admin-api.service';
             } @else {
               @for (item of items(); track item.id) {
                 @let currentVal = getVariantStockValue(item);
-                @let colorHex = item.color_hex || item.colorHex;
+                @let colorHex = item.colorHex;
                 <tr class="hover:bg-neutral-50/70 transition-colors">
                   <td class="py-3.5 px-5">
                     <div class="flex items-center gap-2.5">
@@ -141,16 +141,16 @@ import { AdminApiService } from '../../core/services/admin-api.service';
 
                   <td class="py-3.5 px-4 max-w-xs truncate">
                     <div class="font-semibold text-neutral-900 truncate">
-                      {{ item.product_title || item.productTitle || 'Product' }}
+                      {{ item.productTitle || 'Product' }}
                     </div>
                     <div class="text-[11px] text-neutral-400 capitalize">
                       {{ item.department || 'General' }} •
-                      {{ item.category_name || item.categoryName || 'Apparel' }}
+                      {{ item.categoryName || 'Apparel' }}
                     </div>
                   </td>
 
                   <td class="py-3.5 px-4 font-mono font-semibold text-neutral-900 tabular-nums">
-                    {{ (item.effective_price ?? item.effectivePrice ?? 0) | currency: 'USD' : 'symbol' : '1.2-2' }}
+                    {{ item.effectivePrice | currency: 'USD' : 'symbol' : '1.2-2' }}
                   </td>
 
                   <td class="py-3.5 px-4">

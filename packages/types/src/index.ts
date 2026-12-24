@@ -1,19 +1,43 @@
-export type Audience = "all" | "men" | "women" | "kids" | "unisex";
-export type Department = "all" | "clothes" | "shoes" | "accessories";
+export * from './jwt';
+export * from './mappers';
+
+export type Audience = 'all' | 'men' | 'women' | 'kids' | 'unisex';
+export type Department = 'all' | 'clothes' | 'shoes' | 'accessories';
 export type Subcategory =
-  | "all"
+  | 'all'
   // Clothes
-  | "tshirt"
-  | "sweater"
-  | "hoodies"
+  | 'tshirt'
+  | 'sweater'
+  | 'hoodies'
   // Shoes
-  | "running"
-  | "basketball"
-  | "lifestyle"
+  | 'running'
+  | 'basketball'
+  | 'lifestyle'
   // Accessories
-  | "hat"
-  | "jewelry"
-  | "socks";
+  | 'hat'
+  | 'jewelry'
+  | 'socks';
+
+export type UserRole = 'customer' | 'rider' | 'staff';
+
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  parentId?: number | null;
+  department: Department;
+  audience: Audience;
+  isActive: boolean;
+  sortOrder: number;
+  productCount?: number;
+}
 
 export type ProductVariant = {
   id: number;
@@ -25,6 +49,7 @@ export type ProductVariant = {
   price?: number;
   stock: number;
   isDefault?: boolean;
+  isActive?: boolean;
   thumbnail?: string;
 };
 
@@ -37,11 +62,9 @@ export type Product = {
   stock: number;
   thumbnail: string;
   category: string;
-
   audience?: Audience;
   department?: Department;
   subcategory?: Subcategory;
-
   fabric?: string;
   sizes?: string[];
   colors?: { name: string; hex?: string; thumbnail?: string }[];
@@ -67,6 +90,10 @@ export type CartItem = {
 
 export type WishlistItem = {
   productId: number;
+  variantId?: number;
+  sku?: string;
+  selectedSize?: string;
+  selectedColor?: string;
   title: string;
   price: number;
   thumbnail: string;
@@ -81,11 +108,21 @@ export type WishlistItem = {
 };
 
 export type ShippingMethod =
-  | "phnom_penh_express"
-  | "phnom_penh_standard"
-  | "provincial";
+  | 'phnom_penh_express'
+  | 'phnom_penh_standard'
+  | 'provincial';
 
-export type PaymentMethod = "khqr" | "cod" | "card";
+export interface ShippingMethodConfig {
+  id: number;
+  code: ShippingMethod | string;
+  name: string;
+  description?: string;
+  rateUsd: number;
+  estimatedDeliveryDays: string;
+  isActive: boolean;
+}
+
+export type PaymentMethod = 'khqr' | 'cod' | 'card';
 
 export type Customer = {
   name: string;
@@ -93,26 +130,33 @@ export type Customer = {
   phone: string;
   telegram?: string;
   address: string;
-
   cityProvince: string;
   khanDistrict?: string;
   sangkatCommune?: string;
   streetAddress: string;
   landmark?: string;
-
   street?: string;
   apartment?: string;
   city?: string;
   state?: string;
   zipCode?: string;
   country?: string;
-
   shippingMethod?: ShippingMethod;
   shippingCost?: number;
   paymentMethod?: PaymentMethod;
   cardNumberLast4?: string;
   orderNotes?: string;
 };
+
+export type OrderStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'PROCESSING'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
+export type OrderPaymentStatus = 'UNPAID' | 'PAID' | 'REFUNDED';
 
 export type Order = {
   id: string;
@@ -125,16 +169,21 @@ export type Order = {
   total: number;
   totalKhr?: number;
   trackingNumber?: string;
-  status?: "confirmed" | "processing" | "out_for_delivery" | "delivered" | "pending";
-  paymentStatus?: "PAID" | "UNPAID" | "PENDING" | "FAILED" | string;
+  status?: 'confirmed' | 'processing' | 'out_for_delivery' | 'delivered' | 'pending' | OrderStatus;
+  paymentStatus?: OrderPaymentStatus | 'PENDING' | 'FAILED' | string;
 };
 
 export type UserAddress = {
+  id?: number;
+  fullName?: string;
+  phone?: string;
+  telegram?: string;
   cityProvince: string;
   khanDistrict?: string;
   sangkatCommune?: string;
   streetAddress: string;
   landmark?: string;
+  isDefault?: boolean;
   street?: string;
   city?: string;
   state?: string;
@@ -146,19 +195,50 @@ export type User = {
   id: string;
   name: string;
   email: string;
+  role?: UserRole;
+  isStaff?: boolean;
+  isSuperuser?: boolean;
   phone?: string;
   telegram?: string;
   address?: UserAddress;
 };
 
+export interface AdminCustomerSummary {
+  id: number;
+  email: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  telegram: string;
+  role: UserRole;
+  isActive: boolean;
+  dateJoined: string;
+  addresses?: UserAddress[];
+}
+
+export interface StaffUserSummary {
+  id: number;
+  email: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  role: UserRole;
+  isStaff: boolean;
+  isSuperuser: boolean;
+  isActive: boolean;
+  dateJoined: string;
+}
+
 export type DeliveryStatus =
-  | "PENDING_DISPATCH"
-  | "PACKED"
-  | "PICKED_UP"
-  | "OUT_FOR_DELIVERY"
-  | "DELIVERED"
-  | "FAILED_ATTEMPT"
-  | "RETURNED";
+  | 'PENDING_DISPATCH'
+  | 'PACKED'
+  | 'PICKED_UP'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'FAILED_ATTEMPT'
+  | 'RETURNED';
 
 export type DeliveryTimelineEvent = {
   id: number;
@@ -166,13 +246,26 @@ export type DeliveryTimelineEvent = {
   title: string;
   description: string;
   location: string;
-  occurred_at: string;
+  occurredAt: string;
 };
+
+export interface Courier {
+  id: number;
+  userId?: number | null;
+  name: string;
+  phone: string;
+  vehicleType: 'MOTO' | 'TUKTUK' | 'VAN' | string;
+  vehiclePlate: string;
+  isActive: boolean;
+  lastLat?: number | null;
+  lastLng?: number | null;
+}
 
 export type DeliveryShipment = {
   id: string;
   orderNumber: string;
   trackingNumber: string;
+  courierId?: number | null;
   courierName: string;
   courierPhone: string;
   driverName?: string;
@@ -210,119 +303,191 @@ export type StockMovementType =
 
 export type StockMovement = {
   id: number;
-  variantId?: number;
-  variant_id?: number;
+  variantId: number;
   sku: string;
-  productTitle?: string;
-  product_title?: string;
-  quantityChange?: number;
-  quantity_change?: number;
-  movementType?: StockMovementType;
-  movement_type?: StockMovementType;
-  referenceId?: string;
-  reference_id?: string;
-  balanceAfter?: number;
-  balance_after?: number;
-  notes?: string;
-  createdAt?: string;
-  created_at?: string;
+  productTitle: string;
+  quantityChange: number;
+  movementType: StockMovementType;
+  referenceId: string;
+  balanceAfter: number;
+  notes: string;
+  createdAt: string;
 };
 
 export type AdminInventoryItem = {
   id: number;
-  productId?: number;
-  product_id?: number;
-  productTitle?: string;
-  product_title?: string;
-  categoryName?: string;
-  category_name?: string;
-  department?: string;
+  productId: number;
+  productTitle: string;
+  categoryName: string;
+  department: string;
   sku: string;
-  size?: string;
-  color?: string;
-  colorHex?: string;
-  color_hex?: string;
+  size: string;
+  color: string;
+  colorHex: string;
   stock: number;
-  effectivePrice?: number;
-  effective_price?: number;
-  thumbnail?: string;
-  isActive?: boolean;
-  is_active?: boolean;
-  lowStock?: boolean;
-  low_stock?: boolean;
+  effectivePrice: number;
+  thumbnail: string;
+  isActive: boolean;
+  lowStock: boolean;
 };
+
+export interface InventoryValuation {
+  totalSkus: number;
+  activeSkus: number;
+  totalUnits: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+  totalValuationUsd: number;
+  byDepartment: Array<{
+    department: string;
+    skuCount: number;
+    units: number;
+    valuationUsd: number;
+  }>;
+}
 
 export type AdminOrderSummary = {
   id: string;
-  orderNumber?: string;
-  order_number?: string;
-  customerName?: string;
-  customer_name?: string;
-  customerEmail?: string;
-  customer_email?: string;
-  customerPhone?: string;
-  customer_phone?: string;
-  cityProvince?: string;
-  city_province?: string;
-  totalUsd?: number;
-  total_usd?: number;
-  totalKhr?: number;
-  total_khr?: number;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  cityProvince: string;
+  totalUsd: number;
+  totalKhr: number;
   status: string;
-  paymentStatus?: string;
-  payment_status?: string;
-  shippingMethodName?: string;
-  shipping_method_name?: string;
-  itemsCount?: number;
-  items_count?: number;
-  createdAt?: string;
-  created_at?: string;
+  paymentMethod?: string;
+  paymentStatus: string;
+  shippingMethodName: string;
+  itemsCount: number;
+  createdAt: string;
 };
 
 export type AdminOrderStatusHistory = {
   id: number;
-  fromStatus?: string;
-  from_status?: string;
-  toStatus?: string;
-  to_status?: string;
-  changedByUserId?: number | null;
-  changed_by_user_id?: number | null;
-  notes?: string;
-  createdAt?: string;
-  created_at?: string;
+  fromStatus: string;
+  toStatus: string;
+  changedByUserId: number | null;
+  notes: string;
+  createdAt: string;
 };
 
 export type AdminOrderDetail = Order & {
-  orderNumber?: string;
-  order_number?: string;
-  payment_status?: string;
-  total_usd?: number;
-  subtotal_usd?: number;
-  shipping_fee_usd?: number;
-  customer_name?: string;
-  customer_phone?: string;
-  customer_email?: string;
-  shipping_address?: string;
-  city_province?: string;
-  statusHistory?: AdminOrderStatusHistory[];
-  status_history?: AdminOrderStatusHistory[];
+  orderNumber: string;
+  paymentMethod?: string;
+  subtotalUsd: number;
+  shippingFeeUsd: number;
+  totalUsd: number;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  shippingAddress: string;
+  cityProvince: string;
+  allowedNextStatuses?: OrderStatus[];
+  statusHistory: AdminOrderStatusHistory[];
   shipment?: DeliveryShipment;
-  updatedAt?: string;
-  updated_at?: string;
+  updatedAt: string;
 };
 
 export type AdminDashboardStats = {
-  totalRevenue?: number;
-  total_revenue?: number;
-  totalOrders?: number;
-  total_orders?: number;
-  pendingFulfillmentCount?: number;
-  pending_fulfillment_count?: number;
-  dispatchedCount?: number;
-  dispatched_count?: number;
-  recentOrders?: AdminOrderSummary[];
-  recent_orders?: AdminOrderSummary[];
+  totalRevenue: number;
+  totalOrders: number;
+  pendingFulfillmentCount: number;
+  dispatchedCount: number;
+  recentOrders: AdminOrderSummary[];
 };
+
+export interface SalesTrajectoryPoint {
+  date: string;
+  ordersCount: number;
+  revenueUsd: number;
+  paidOrdersCount: number;
+}
+
+export interface AnalyticsBreakdown {
+  summary: {
+    totalOrders: number;
+    paidOrders: number;
+    cancelledOrders: number;
+    totalRevenueUsd: number;
+    averageOrderValueUsd: number;
+  };
+  byPaymentMethod: Array<{ paymentMethod: string; ordersCount: number; revenueUsd: number }>;
+  byProvince: Array<{ cityProvince: string; ordersCount: number; revenueUsd: number }>;
+  topSkus: Array<{ sku: string; productTitle: string; unitsSold: number; revenueUsd: number }>;
+}
+
+export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
+
+export interface PaymentTransaction {
+  id: number;
+  action: string;
+  rawData: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface Payment {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  paymentMethod: 'KHQR' | 'COD' | string;
+  amountUsd: number;
+  amountKhr: number;
+  status: PaymentStatus;
+  transactionReference: string | null;
+  khqrPayload?: string;
+  khqrMd5?: string;
+  expiresAt?: string | null;
+  paidAt?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  transactionCount?: number;
+  transactions?: PaymentTransaction[];
+}
+
+export interface AdminPaymentStats {
+  totalPayments: number;
+  totalRevenueUsd: number;
+  totalRevenueKhr: number;
+  settledCount: number;
+  totalSettledKhqrUsd: number;
+  totalSettledKhqrKhr: number;
+  settledKhqrCount: number;
+  pendingCodUsd: number;
+  pendingCodKhr: number;
+  pendingCodCount: number;
+  settledCodUsd: number;
+  settledCodKhr: number;
+  settledCodCount: number;
+  pendingKhqrCount: number;
+  expiredKhqrCount: number;
+  failedCount: number;
+  refundedUsd: number;
+  refundedKhr: number;
+  refundedCount: number;
+}
+
+export type PaymentReconcileAction =
+  | 'REVERIFY_KHQR'
+  | 'MARK_COD_COLLECTED'
+  | 'MARK_REFUNDED'
+  | 'MARK_FAILED';
+
+export interface NotificationItem {
+  id: string;
+  userId: number | null;
+  orderId: string | null;
+  idempotencyKey?: string | null;
+  channel: 'EMAIL' | 'TELEGRAM';
+  recipient: string;
+  subject: string;
+  message: string;
+  status: 'PENDING' | 'SENT' | 'FAILED';
+  errorMessage?: string;
+  retryCount: number;
+  sentAt: string | null;
+  createdAt: string;
+}
 
 export type ProductUpsertInput = {
   title: string;
@@ -355,4 +520,3 @@ export type ProductUpsertInput = {
     sortOrder?: number;
   }[];
 };
-

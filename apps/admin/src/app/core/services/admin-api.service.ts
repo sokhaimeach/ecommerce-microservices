@@ -7,6 +7,11 @@ import {
   AdminOrderDetail,
   AdminOrderSummary,
   StockMovement,
+  mapAdminDashboardStatsDto,
+  mapAdminInventoryItemDto,
+  mapAdminOrderDetailDto,
+  mapAdminOrderSummaryDto,
+  mapStockMovementDto,
 } from '@ec/types';
 import { environment } from '../../../environments/environment';
 import {
@@ -98,7 +103,7 @@ export class AdminApiService {
     try {
       return await request();
     } catch (error) {
-      if (environment.production) throw error;
+      if (environment.production || !environment.enableOfflineFixtures) throw error;
       this.usingDevelopmentData.set(true);
       return fixture();
     }
@@ -128,7 +133,10 @@ export class AdminApiService {
 
   async fetchAdminDashboardStats(): Promise<AdminDashboardStats> {
     return this.withDevelopmentFallback(
-      () => firstValueFrom(this.http.get<AdminDashboardStats>(`${this.base}/orders/admin/stats/`)),
+      async () =>
+        mapAdminDashboardStatsDto(
+          await firstValueFrom(this.http.get<Record<string, unknown>>(`${this.base}/orders/admin/stats/`)),
+        ),
       fixtureDashboardStats,
     );
   }
@@ -158,24 +166,34 @@ export class AdminApiService {
     }
 
     const res = await this.withDevelopmentFallback(
-      () => firstValueFrom(
-        this.http.get<PaginatedResponse<AdminOrderSummary> | AdminOrderSummary[]>(
-          `${this.base}/orders/admin/`, { params: httpParams },
-        ),
-      ),
+      async () => {
+        const raw = await firstValueFrom(
+          this.http.get<PaginatedResponse<Record<string, unknown>> | Record<string, unknown>[]>(
+            `${this.base}/orders/admin/`,
+            { params: httpParams },
+          ),
+        );
+        if (Array.isArray(raw)) {
+          return { results: raw.map(mapAdminOrderSummaryDto), count: raw.length };
+        }
+        const results = (raw.results || []).map(mapAdminOrderSummaryDto);
+        return { results, count: raw.count ?? results.length };
+      },
       () => fixtureOrders(params),
     );
-    if (Array.isArray(res)) {
-      return { results: res, count: res.length };
-    }
-    return { results: res.results || [], count: res.count ?? res.results?.length ?? 0 };
+    return res;
   }
 
   async fetchAdminOrderDetail(orderNumber: string): Promise<AdminOrderDetail> {
     return this.withDevelopmentFallback(
-      () => firstValueFrom(this.http.get<AdminOrderDetail>(
-        `${this.base}/orders/admin/${encodeURIComponent(orderNumber)}/`,
-      )),
+      async () =>
+        mapAdminOrderDetailDto(
+          await firstValueFrom(
+            this.http.get<Record<string, unknown>>(
+              `${this.base}/orders/admin/${encodeURIComponent(orderNumber)}/`,
+            ),
+          ),
+        ),
       () => fixtureOrderDetail(orderNumber),
     );
   }
@@ -185,10 +203,15 @@ export class AdminApiService {
     payload: { status?: string; payment_status?: string; notes?: string },
   ): Promise<AdminOrderDetail> {
     return this.withDevelopmentFallback(
-      () => firstValueFrom(this.http.patch<AdminOrderDetail>(
-        `${this.base}/orders/admin/${encodeURIComponent(orderNumber)}/status/`,
-        payload,
-      )),
+      async () =>
+        mapAdminOrderDetailDto(
+          await firstValueFrom(
+            this.http.patch<Record<string, unknown>>(
+              `${this.base}/orders/admin/${encodeURIComponent(orderNumber)}/status/`,
+              payload,
+            ),
+          ),
+        ),
       () => updateFixtureOrder(orderNumber, payload),
     );
   }
@@ -214,15 +237,22 @@ export class AdminApiService {
     }
 
     const res = await this.withDevelopmentFallback(
-      () => firstValueFrom(this.http.get<PaginatedResponse<AdminInventoryItem> | AdminInventoryItem[]>(
-        `${this.base}/inventory/admin/`, { params: httpParams },
-      )),
+      async () => {
+        const raw = await firstValueFrom(
+          this.http.get<PaginatedResponse<Record<string, unknown>> | Record<string, unknown>[]>(
+            `${this.base}/inventory/admin/`,
+            { params: httpParams },
+          ),
+        );
+        if (Array.isArray(raw)) {
+          return { results: raw.map(mapAdminInventoryItemDto), count: raw.length };
+        }
+        const results = (raw.results || []).map(mapAdminInventoryItemDto);
+        return { results, count: raw.count ?? results.length };
+      },
       () => fixtureInventory(params),
     );
-    if (Array.isArray(res)) {
-      return { results: res, count: res.length };
-    }
-    return { results: res.results || [], count: res.count ?? res.results?.length ?? 0 };
+    return res;
   }
 
   async adjustStock(payload: StockAdjustmentPayload): Promise<Record<string, unknown>> {
@@ -253,15 +283,22 @@ export class AdminApiService {
     }
 
     const res = await this.withDevelopmentFallback(
-      () => firstValueFrom(this.http.get<PaginatedResponse<StockMovement> | StockMovement[]>(
-        `${this.base}/inventory/admin/movements/`, { params: httpParams },
-      )),
+      async () => {
+        const raw = await firstValueFrom(
+          this.http.get<PaginatedResponse<Record<string, unknown>> | Record<string, unknown>[]>(
+            `${this.base}/inventory/admin/movements/`,
+            { params: httpParams },
+          ),
+        );
+        if (Array.isArray(raw)) {
+          return { results: raw.map(mapStockMovementDto), count: raw.length };
+        }
+        const results = (raw.results || []).map(mapStockMovementDto);
+        return { results, count: raw.count ?? results.length };
+      },
       () => fixtureMovements(params),
     );
-    if (Array.isArray(res)) {
-      return { results: res, count: res.length };
-    }
-    return { results: res.results || [], count: res.count ?? res.results?.length ?? 0 };
+    return res;
   }
 
   async fetchCategories(): Promise<AdminCategory[]> {

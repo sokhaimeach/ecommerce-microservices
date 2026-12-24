@@ -127,6 +127,7 @@ export class AuthService {
       );
 
       const accessToken = data.tokens?.access || data.access || '';
+      const refreshToken = data.tokens?.refresh || null;
       const rawUser = data.user || {};
       const defaultAddr = rawUser.addresses?.[0] || {};
 
@@ -150,7 +151,7 @@ export class AuthService {
         },
       };
 
-      this.session.setSession(targetUser, accessToken);
+      this.session.setSession(targetUser, accessToken, refreshToken);
       return { success: true };
     } catch (err: unknown) {
       throw new Error(extractHttpError(err, 'Authentication failed.'));
@@ -180,6 +181,7 @@ export class AuthService {
       );
 
       const accessToken = data.tokens?.access || data.access || '';
+      const refreshToken = data.tokens?.refresh || null;
       const rawUser = data.user || {};
       const defaultAddr = rawUser.addresses?.[0] || {};
 
@@ -202,14 +204,14 @@ export class AuthService {
         },
       };
 
-      this.session.setSession(targetUser, accessToken);
+      this.session.setSession(targetUser, accessToken, refreshToken);
       return { success: true };
     } catch (err: unknown) {
       if (googlePayload?.code || googlePayload?.id_token) {
         throw new Error(extractHttpError(err, 'Google authentication failed on server.'));
       }
 
-      if (environment.production) {
+      if (environment.production || !environment.enableOfflineFixtures) {
         throw new Error(extractHttpError(err, 'Google authentication is currently unavailable.'));
       }
 
@@ -244,6 +246,20 @@ export class AuthService {
   }
 
   logout(): void {
+    const refresh = this.session.refreshToken();
+    const access = this.session.token();
+    if (access || refresh) {
+      void firstValueFrom(
+        this.http.post(
+          `${environment.apiUrl}/auth/logout/`,
+          { refresh: refresh || '' },
+          {
+            context: new HttpContext().set(SKIP_AUTH, true),
+            headers: access ? { Authorization: `Bearer ${access}` } : undefined,
+          },
+        ),
+      ).catch(() => undefined);
+    }
     this.session.clearSession();
   }
 

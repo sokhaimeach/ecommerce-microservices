@@ -229,7 +229,7 @@ export class ApiService {
       this.catalogSource.set('api');
       return results.map(transformDjangoProduct);
     } catch (error) {
-      if (!environment.production) {
+      if (!environment.production && environment.enableOfflineFixtures) {
         this.catalogSource.set('fixtures');
         console.warn('Catalog API unavailable; using development fixtures.', error);
         return getCatalogFixtures(params);
@@ -246,7 +246,7 @@ export class ApiService {
       );
       return transformDjangoProduct(data);
     } catch (error) {
-      if (!environment.production) {
+      if (!environment.production && environment.enableOfflineFixtures) {
         this.catalogSource.set('fixtures');
         console.warn(
           `Product API unavailable; using development fixture for "${slugOrId}".`,
@@ -480,7 +480,7 @@ export class ApiService {
           title: ev.title,
           description: ev.description,
           location: ev.location,
-          occurred_at: ev.occurred_at,
+          occurredAt: ev.occurred_at,
         })),
         createdAt: data.created_at,
         updatedAt: data.updated_at,

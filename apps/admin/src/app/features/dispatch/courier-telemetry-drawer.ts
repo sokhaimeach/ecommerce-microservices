@@ -187,9 +187,9 @@ export interface CourierData {
                   Assign Pending Order
                 </span>
                 <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
-                  @for (po of pendingOrders().slice(0, 5); track po.order_number || po.orderNumber || po.id) {
-                    @let num = po.order_number || po.orderNumber || po.id;
-                    @let cust = po.customer_name || po.customerName || 'Customer';
+                  @for (po of pendingOrders().slice(0, 5); track po.orderNumber || po.id) {
+                    @let num = po.orderNumber || po.id;
+                    @let cust = po.customerName || 'Customer';
                     <div class="p-2 bg-neutral-800/80 hover:bg-neutral-800 border border-neutral-700/60 rounded-lg flex items-center justify-between text-xs transition">
                       <div>
                         <div class="font-mono font-semibold text-white">{{ num }}</div>

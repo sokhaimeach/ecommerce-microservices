@@ -13,14 +13,14 @@ describe('admin development fixtures', () => {
     const paid = fixtureOrders({ payment_status: 'PAID', limit: 2 });
     expect(paid.count).toBeGreaterThan(2);
     expect(paid.results).toHaveLength(2);
-    expect(paid.results.every((order) => order.payment_status === 'PAID')).toBe(true);
+    expect(paid.results.every((order) => order.paymentStatus === 'PAID')).toBe(true);
   });
 
   it('provides a complete order detail suitable for the management UI', () => {
     const order = fixtureOrderDetail('CEC-10482');
-    expect(order.customer_name).toBe('Sophea Chan');
+    expect(order.customerName).toBe('Sophea Chan');
     expect(order.items).toHaveLength(1);
-    expect(order.total_usd).toBeGreaterThan(0);
+    expect(order.totalUsd).toBeGreaterThan(0);
   });
 
   it('supports local product and inventory interactions', () => {

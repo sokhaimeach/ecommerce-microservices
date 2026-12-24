@@ -48,7 +48,7 @@ import { AdminApiService, StockAdjustmentPayload } from '../../core/services/adm
         <form (ngSubmit)="handleSubmit(currentItem)" novalidate class="mt-5 space-y-4 text-xs">
           <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
             <div class="font-bold text-slate-800 text-sm">
-              {{ currentItem.product_title || currentItem.productTitle }}
+              {{ currentItem.productTitle }}
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-2 text-slate-500">
               @if (currentItem.size) {
@@ -57,10 +57,10 @@ import { AdminApiService, StockAdjustmentPayload } from '../../core/services/adm
               @if (currentItem.color) {
                 <span class="flex items-center gap-1">
                   Color: <strong>{{ currentItem.color }}</strong>
-                  @if (currentItem.color_hex || currentItem.colorHex) {
+                  @if (currentItem.colorHex) {
                     <span
                       class="inline-block h-2.5 w-2.5 rounded-full border border-slate-300"
-                      [style.backgroundColor]="currentItem.color_hex || currentItem.colorHex"
+                      [style.backgroundColor]="currentItem.colorHex"
                     ></span>
                   }
                 </span>

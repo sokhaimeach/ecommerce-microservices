@@ -222,11 +222,11 @@ const INITIAL_COURIERS: CourierData[] = [
                   <p class="mt-0.5">No orders pending courier assignment.</p>
                 </div>
               } @else {
-                @for (o of pendingOrders(); track o.order_number || o.orderNumber || o.id) {
-                  @let num = o.order_number || o.orderNumber || o.id;
-                  @let name = o.customer_name || o.customerName || 'Customer';
-                  @let city = o.city_province || o.cityProvince || 'Phnom Penh';
-                  @let total = o.total_usd || o.totalUsd || 0;
+                @for (o of pendingOrders(); track o.orderNumber || o.id) {
+                  @let num = o.orderNumber || o.id;
+                  @let name = o.customerName || 'Customer';
+                  @let city = o.cityProvince || 'Phnom Penh';
+                  @let total = o.totalUsd || 0;
                   <div class="p-3 bg-neutral-50 hover:bg-neutral-100/80 rounded-xl border border-neutral-200 text-xs space-y-1.5 transition">
                     <div class="flex items-center justify-between font-mono font-bold text-neutral-900">
                       <a [routerLink]="['/orders', num]" class="hover:underline">{{ num }}</a>
@@ -487,7 +487,7 @@ export class DispatchPageComponent implements OnInit, OnDestroy {
       ),
     );
     this.pendingOrders.update((prev) =>
-      prev.filter((o) => (o.order_number || o.orderNumber || o.id) !== orderNum),
+      prev.filter((o) => (o.orderNumber || o.id) !== orderNum),
     );
     this.showToast(`Order #${orderNum} dispatched to Courier ${courierId}!`);
   }
