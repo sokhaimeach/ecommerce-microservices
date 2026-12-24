@@ -1,14 +1,19 @@
 import uuid
 from decimal import Decimal
 from unittest.mock import patch
+
 import pytest
+from django.conf import settings
 from rest_framework import status
 from rest_framework.test import APIClient
-from apps.payments.models import Payment, PaymentTransaction
+
+from apps.payments.models import Payment
+
 
 @pytest.fixture
 def api_client():
     return APIClient()
+
 
 @pytest.mark.django_db
 class TestPaymentService:
@@ -21,14 +26,23 @@ class TestPaymentService:
         assert data['status'] == 'healthy'
         assert data['database'] == 'healthy'
 
-    def test_create_khqr_payment(self, api_client):
+    @patch('apps.payments.views.OrderServiceClient.get_order_summary')
+    def test_create_khqr_payment(self, mock_summary, api_client):
         order_uuid = str(uuid.uuid4())
+        mock_summary.return_value = {
+            "order_id": order_uuid,
+            "order_number": "CLO-20261121-AABBCC",
+            "status": "PENDING",
+            "payment_status": "UNPAID",
+            "total_usd": "45.00",
+            "total_khr": 184500,
+        }
         payload = {
             "order_id": order_uuid,
             "order_number": "CLO-20261121-AABBCC",
             "payment_method": "KHQR",
             "amount_usd": "45.00",
-            "amount_khr": 184500
+            "amount_khr": 184500,
         }
         res = api_client.post('/api/v1/payments/', payload, format='json')
         assert res.status_code == status.HTTP_201_CREATED
@@ -39,6 +53,13 @@ class TestPaymentService:
         assert data['khqr_payload'] != ''
         assert data['khqr_md5'] != ''
         assert data['transaction_reference'] == data['khqr_md5']
+        assert data['expires_at'] is not None
+
+        # Idempotent retry returns the same pending payment intent with 200 OK
+        res2 = api_client.post('/api/v1/payments/', payload, format='json')
+        assert res2.status_code == status.HTTP_200_OK
+        assert res2.json()['id'] == data['id']
+        assert res2.json()['khqr_md5'] == data['khqr_md5']
 
     def test_retrieve_payment_status(self, api_client):
         order_uuid = uuid.uuid4()
@@ -49,40 +70,54 @@ class TestPaymentService:
             amount_usd=Decimal("20.00"),
             amount_khr=82000,
             status="PENDING",
-            khqr_md5="abc123md5hash"
+            khqr_md5="abc123md5hash",
         )
         res = api_client.get(f'/api/v1/payments/{payment.id}/status/')
         assert res.status_code == status.HTTP_200_OK
         assert res.json()['status'] == 'PENDING'
         assert res.json()['khqr_md5'] == 'abc123md5hash'
 
-    @patch('apps.payments.client.OrderServiceClient.notify_order_paid')
-    def test_verify_payment_success_and_notify_order(self, mock_notify, api_client):
+    @patch('apps.payments.services.OrderServiceClient.notify_order_paid')
+    @patch('apps.payments.views.BakongClient.check_transaction_by_md5')
+    def test_verify_payment_success_and_notify_order(self, mock_bakong, mock_notify, api_client):
         mock_notify.return_value = True
+        mock_bakong.return_value = {
+            "paid": True,
+            "response_code": 0,
+            "message": "Success",
+            "transaction_hash": "bakong_tx_hash_001",
+            "raw": {"responseCode": 0, "data": {"hash": "bakong_tx_hash_001", "amount": 30.0}},
+        }
         order_uuid = uuid.uuid4()
         payment = Payment.objects.create(
             order_id=order_uuid,
             order_number="CLO-20261121-VERIFY",
             payment_method="KHQR",
             amount_usd=Decimal("30.00"),
-            status="PENDING"
+            status="PENDING",
+            khqr_md5="verify_md5_hash_001",
+            transaction_reference="verify_md5_hash_001",
         )
 
         res = api_client.post(f'/api/v1/payments/{payment.id}/verify/', format='json')
         assert res.status_code == status.HTTP_200_OK
         assert res.json()['status'] == 'SUCCESS'
+        assert res.json()['paid'] is True
 
         payment.refresh_from_db()
         assert payment.status == 'COMPLETED'
         assert payment.paid_at is not None
+        mock_bakong.assert_called_once_with("verify_md5_hash_001")
         mock_notify.assert_called_once_with(order_id=str(order_uuid), payment_id=str(payment.id))
 
-        # Test idempotency: second call does not re-transition
+        # Test idempotency: second call does not re-transition or re-call Bakong
         res2 = api_client.post(f'/api/v1/payments/{payment.id}/verify/', format='json')
         assert res2.status_code == status.HTTP_200_OK
         assert 'already verified' in res2.json()['message'].lower()
+        assert mock_bakong.call_count == 1
+        assert mock_notify.call_count == 1
 
-    @patch('apps.payments.client.OrderServiceClient.notify_order_paid')
+    @patch('apps.payments.services.OrderServiceClient.notify_order_paid')
     def test_callback_idempotency(self, mock_notify, api_client):
         mock_notify.return_value = True
         order_uuid = uuid.uuid4()
@@ -93,26 +128,36 @@ class TestPaymentService:
             amount_usd=Decimal("15.00"),
             status="PENDING",
             khqr_md5=md5_test,
-            transaction_reference=md5_test
+            transaction_reference=md5_test,
         )
 
         callback_payload = {"md5": md5_test, "status": "SUCCESS"}
-        res = api_client.post('/internal/payments/callback/', callback_payload, format='json')
+        # Internal callback requires X-Internal-Service-Key
+        unauth_res = api_client.post('/internal/payments/callback/', callback_payload, format='json')
+        assert unauth_res.status_code == status.HTTP_403_FORBIDDEN
+
+        headers = {"HTTP_X_INTERNAL_SERVICE_KEY": settings.INTERNAL_SERVICE_KEY}
+        res = api_client.post('/internal/payments/callback/', callback_payload, format='json', **headers)
         assert res.status_code == status.HTTP_200_OK
         payment.refresh_from_db()
         assert payment.status == 'COMPLETED'
 
         # Duplicate callback test
-        res_dupe = api_client.post('/internal/payments/callback/', callback_payload, format='json')
+        res_dupe = api_client.post('/internal/payments/callback/', callback_payload, format='json', **headers)
         assert res_dupe.status_code == status.HTTP_200_OK
         assert 'already processed' in res_dupe.json()['message'].lower()
+        assert mock_notify.call_count == 1
 
     def test_khqr_generate_utility(self, api_client):
-        res = api_client.post('/api/v1/payments/khqr/generate/', {
-            "amount": "10.50",
-            "currency": "USD",
-            "bill_number": "INV-1001"
-        }, format='json')
+        res = api_client.post(
+            '/api/v1/payments/khqr/generate/',
+            {
+                "amount": "10.50",
+                "currency": "USD",
+                "bill_number": "INV-1001",
+            },
+            format='json',
+        )
         assert res.status_code == status.HTTP_200_OK
         data = res.json()
         assert "qr_payload" in data
