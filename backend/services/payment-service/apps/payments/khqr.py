@@ -1,6 +1,7 @@
 import hashlib
 import time
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
 
 def crc16_ccitt(data: str) -> str:
     """
@@ -17,11 +18,13 @@ def crc16_ccitt(data: str) -> str:
                 crc = (crc << 1) & 0xFFFF
     return f"{crc:04X}"
 
+
 def format_tlv(tag: str, value: str) -> str:
     """Formats Tag-Length-Value according to EMVCo Merchant-Presented Mode specifications."""
     value_str = str(value)
     length = len(value_str.encode('utf-8'))
     return f"{tag}{length:02d}{value_str}"
+
 
 def get_acquiring_bank(account_id: str) -> str:
     """
@@ -42,6 +45,34 @@ def get_acquiring_bank(account_id: str) -> str:
         }
         return mapping.get(domain, "Bakong")
     return "Bakong"
+
+
+def format_khqr_amount(amount: Decimal | str | int, currency: str = "USD") -> str:
+    """
+    Quantize and format an exact Decimal amount for EMVCo Tag 54 without binary float drift.
+    Rejects non-numeric, NaN/Inf, or <= 0 amounts.
+    """
+    try:
+        dec_amount = amount if isinstance(amount, Decimal) else Decimal(str(amount).strip())
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ValueError("Invalid payment amount.") from exc
+
+    if not dec_amount.is_finite() or dec_amount <= Decimal("0"):
+        raise ValueError("Payment amount must be greater than zero.")
+
+    normalized_currency = (currency or "USD").strip().upper()
+    if normalized_currency == "KHR":
+        quantized = dec_amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        if quantized <= Decimal("0"):
+            raise ValueError("Payment amount must be greater than zero.")
+        return format(quantized, "f")
+
+    quantized = dec_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if quantized <= Decimal("0.00"):
+        raise ValueError("Payment amount must be greater than zero.")
+    amount_str = format(quantized, "f").rstrip("0").rstrip(".")
+    return amount_str
+
 
 def generate_khqr_payload(
     bakong_account_id: str,
@@ -71,13 +102,11 @@ def generate_khqr_payload(
 
     payload += format_tlv("52", "5999")
 
-    currency_code = "840" if currency.upper() == "USD" else "116"
+    normalized_currency = (currency or "USD").strip().upper()
+    currency_code = "840" if normalized_currency == "USD" else "116"
     payload += format_tlv("53", currency_code)
 
-    amount_float = float(amount)
-    amount_str = f"{amount_float:.2f}".rstrip("0").rstrip(".")
-    if not amount_str or amount_str == "0":
-        amount_str = "1"
+    amount_str = format_khqr_amount(amount, currency=normalized_currency)
     payload += format_tlv("54", amount_str)
 
     payload += format_tlv("58", "KH")
@@ -108,6 +137,7 @@ def generate_khqr_payload(
     pre_crc = payload + "6304"
     crc_hex = crc16_ccitt(pre_crc)
     return pre_crc + crc_hex
+
 
 def generate_khqr_md5(payload: str) -> str:
     return hashlib.md5(payload.encode('utf-8')).hexdigest()

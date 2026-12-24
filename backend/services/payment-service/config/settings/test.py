@@ -6,6 +6,8 @@ from .base import *  # noqa: F401, F403
 
 DEBUG = False
 SECRET_KEY = SECRET_KEY or "test-only-payment-service-secret-key-32-chars-min"
+JWT_SECRET_KEY = JWT_SECRET_KEY or "test-only-jwt-secret-key-32-chars-minimum"
+INTERNAL_SERVICE_KEY = INTERNAL_SERVICE_KEY or "test-only-internal-service-key-32-chars"
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
 
 DATABASES = build_database_config(
@@ -14,3 +16,4 @@ DATABASES = build_database_config(
     sqlite_filename="db_payment.sqlite3",
     force_sqlite=not env_bool("TEST_USE_POSTGRES", False),
 )
+DATABASES["default"]["ATOMIC_REQUESTS"] = False
