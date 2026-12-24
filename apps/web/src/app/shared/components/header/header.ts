@@ -156,18 +156,16 @@ interface FilterParams {
 
           <a
             routerLink="/"
-            class="flex items-center gap-2.5 text-ink transition-opacity hover:opacity-85"
+            aria-label="CLOTHES Refined Atelier — Home"
+            class="flex items-center text-ink transition-opacity hover:opacity-85"
           >
-            <div class="relative h-7 w-9 shrink-0">
-              <img
-                src="/images/logoDevs.png"
-                alt="Clothes™ Logo"
-                class="h-full w-full object-contain"
-              />
-            </div>
-            <span class="type-display text-2xl font-semibold tracking-tight">
-              Clothes<span class="text-xs align-super font-sans text-ink-soft">™</span>
-            </span>
+            <img
+              src="/brand/logo-primary-light.svg"
+              alt="CLOTHES"
+              width="160"
+              height="32"
+              class="h-8 w-auto"
+            />
           </a>
 
           <nav
@@ -811,15 +809,14 @@ interface FilterParams {
       >
         <div class="flex h-full w-full flex-col bg-paper">
           <div class="flex items-center justify-between p-4 border-b border-border bg-canvas/40">
-            <div class="flex items-center gap-2">
-              <div class="relative h-6 w-8">
-                <img
-                  src="/images/logoDevs.png"
-                  alt="Clothes Logo"
-                  class="h-full w-full object-contain"
-                />
-              </div>
-              <span class="type-display text-lg font-semibold text-ink">Clothes™</span>
+            <div class="flex items-center">
+              <img
+                src="/brand/logo-primary-light.svg"
+                alt="CLOTHES"
+                width="140"
+                height="28"
+                class="h-7 w-auto"
+              />
             </div>
             <button
               type="button"

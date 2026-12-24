@@ -35,22 +35,29 @@ import {
         <a
           routerLink="/"
           (click)="navigate.emit()"
-          class="flex min-w-0 items-center gap-3 text-white"
+          aria-label="CLOTHES Operations — Home"
+          class="flex min-w-0 items-center text-white"
         >
-          <span
-            class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--admin-primary)] text-sm font-black shadow-lg shadow-black/20"
-          >
-            C
-          </span>
-          @if (!collapsed()) {
-            <span class="min-w-0 leading-tight">
-              <span class="block truncate text-sm font-bold tracking-tight">Clothes EC</span>
-              <span
-                class="block truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400"
-              >
-                Operations
-              </span>
+          @if (collapsed()) {
+            <span
+              class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#FAF8F5] p-1.5 shadow-sm"
+            >
+              <img
+                src="/brand/logo-mark.svg"
+                alt="CLOTHES"
+                width="24"
+                height="24"
+                class="h-full w-full"
+              />
             </span>
+          } @else {
+            <img
+              src="/brand/logo-admin-lockup.svg"
+              alt="CLOTHES Operations"
+              width="192"
+              height="32"
+              class="h-8 w-auto"
+            />
           }
         </a>
 

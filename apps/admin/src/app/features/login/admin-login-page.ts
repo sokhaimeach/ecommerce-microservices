@@ -6,7 +6,6 @@ import {
   LucideArrowRight,
   LucideLock,
   LucideMail,
-  LucideShieldCheck,
 } from '@lucide/angular';
 import { AdminAuthService } from '../../core/services/admin-auth.service';
 
@@ -15,7 +14,6 @@ import { AdminAuthService } from '../../core/services/admin-auth.service';
   standalone: true,
   imports: [
     FormsModule,
-    LucideShieldCheck,
     LucideLock,
     LucideMail,
     LucideAlertCircle,
@@ -25,13 +23,15 @@ import { AdminAuthService } from '../../core/services/admin-auth.service';
     <div class="flex min-h-screen items-center justify-center bg-slate-900 px-4 py-12">
       <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-950/80 p-8 shadow-2xl backdrop-blur-xl">
         <div class="flex flex-col items-center text-center">
-          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-white shadow-lg shadow-amber-900/40">
-            <svg lucideShieldCheck class="h-6 w-6" aria-hidden="true"></svg>
-          </div>
-          <h1 class="mt-4 text-xl font-semibold tracking-tight text-white">
-            Clothes EC Console
-          </h1>
-          <p class="mt-1 text-xs text-slate-400">
+          <img
+            src="/brand/logo-admin-lockup.svg"
+            alt="CLOTHES Operations"
+            width="216"
+            height="36"
+            class="h-9 w-auto"
+          />
+          <h1 class="sr-only">CLOTHES Operations Sign In</h1>
+          <p class="mt-3 text-xs text-slate-400">
             Authorized administrator access for inventory &amp; orders
           </p>
         </div>

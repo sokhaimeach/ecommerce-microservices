@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Woven Fabric GSM Icon">
+  <title>Natural Textile Weave &amp; GSM</title>
+  <!-- Architectural interlocking warp & weft textile threads -->
+  <path d="M3 8H21"/>
+  <path d="M3 16H21"/>
+  <path d="M8 3V6M8 10V14M8 18V21"/>
+  <path d="M16 3V6M16 10V14M16 18V21"/>
+  <rect x="10.5" y="10.5" width="3" height="3" rx="0.5" fill="currentColor" stroke="none"/>
+</svg>
