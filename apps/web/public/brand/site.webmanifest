@@ -1,0 +1,22 @@
+{
+  "name": "CLOTHES — Refined Atelier Cambodia",
+  "short_name": "CLOTHES",
+  "description": "Accessible conscious luxury wardrobe essentials tailored for Phnom Penh and modern tropical living.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#161615",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

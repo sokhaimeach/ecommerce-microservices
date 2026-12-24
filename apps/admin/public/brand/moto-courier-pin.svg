@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 44" width="36" height="44" fill="none" role="img" aria-label="Phnom Penh Moto-Courier Pin">
+  <title>Cambodia Moto-Courier Marker</title>
+  <path d="M18 2C9.716 2 3 8.716 3 17C3 27.5 18 42 18 42C18 42 33 27.5 33 17C33 8.716 26.284 2 18 2Z" fill="#9E4F3B" stroke="#FAF8F5" stroke-width="2"/>
+  <circle cx="18" cy="17" r="9" fill="#161615"/>
+  <!-- Minimal moto wheel & parcel carrier silhouette -->
+  <circle cx="14" cy="20" r="2.2" stroke="#FAF8F5" stroke-width="1.5"/>
+  <circle cx="22" cy="20" r="2.2" stroke="#FAF8F5" stroke-width="1.5"/>
+  <path d="M14 17.8L16.5 14H20.5L22 17.8M15 14H12.5V16.5" stroke="#FAF8F5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

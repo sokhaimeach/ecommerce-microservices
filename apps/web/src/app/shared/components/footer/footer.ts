@@ -12,14 +12,13 @@ import { RouterLink } from '@angular/router';
         <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
           <div class="lg:col-span-7 flex flex-col gap-5">
             <div class="flex items-center gap-3">
-              <div class="relative h-9 w-12 shrink-0">
-                <img
-                  src="/images/logoDevs.png"
-                  alt="Clothes™ Logo"
-                  class="h-full w-full object-contain brightness-0 invert opacity-95"
-                />
-              </div>
-              <span class="type-label text-sm tracking-widest text-paper/80">CLOTHES™ CAMBODIA</span>
+              <img
+                src="/brand/logo-primary-dark.svg"
+                alt="CLOTHES — Refined Atelier"
+                width="180"
+                height="36"
+                class="h-9 w-auto"
+              />
             </div>
 
             <h2 class="type-display text-[clamp(2.25rem,5.5vw,4.25rem)] leading-[0.94] text-paper">

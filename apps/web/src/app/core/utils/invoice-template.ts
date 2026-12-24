@@ -118,9 +118,15 @@ export function buildInvoiceHtml(order: Order): string {
   <div class="invoice-card">
     <div class="header-bar">
       <div class="brand-section">
-        <div class="brand-logo-emblem">C</div>
+        <div class="brand-logo-emblem" aria-label="CLOTHES Emblem">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
+            <path d="M29 12V6H12L6 12V24L12 30H29V24H13.5L11 21.5V14.5L13.5 12H29Z" fill="currentColor"/>
+            <rect x="20" y="15.5" width="9" height="2" rx="0.5" fill="currentColor"/>
+            <rect x="20" y="19.5" width="6" height="2" rx="0.5" fill="currentColor"/>
+          </svg>
+        </div>
         <div>
-          <div class="brand-text-title">Clothes™ Apparel Co.</div>
+          <div class="brand-text-title">CLOTHES Apparel Co.</div>
           <div class="brand-text-sub">Phnom Penh, Cambodia &bull; Official Tax Invoice</div>
         </div>
       </div>
