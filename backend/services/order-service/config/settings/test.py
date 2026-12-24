@@ -15,3 +15,8 @@ DATABASES = build_database_config(
     force_sqlite=not env_bool("TEST_USE_POSTGRES", False),
 )
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
+
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_BROKER_URL = "memory://"
+CELERY_RESULT_BACKEND = "cache+memory://"

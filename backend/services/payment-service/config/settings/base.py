@@ -132,3 +132,19 @@ BAKONG_PHONE_NUMBER = os.environ.get("BAKONG_PHONE_NUMBER", "").strip()
 BAKONG_API_URL = os.environ.get("BAKONG_API_URL", "https://api-bakong.nbc.gov.kh/v1/").strip()
 BAKONG_API_TOKEN = os.environ.get("BAKONG_API_TOKEN", "").strip()
 BAKONG_WEBHOOK_SECRET = os.environ.get("BAKONG_WEBHOOK_SECRET", "").strip()
+
+# Celery 5 & Beat Configuration (queue: payments)
+from py_common.celery import build_celery_settings  # noqa: E402
+
+globals().update(
+    build_celery_settings(
+        default_queue="payments",
+        beat_schedule={
+            "relay-payment-outbox-every-30s": {
+                "task": "apps.payments.tasks.relay_payment_outbox_events",
+                "schedule": 30.0,
+                "options": {"queue": "payments"},
+            },
+        },
+    )
+)

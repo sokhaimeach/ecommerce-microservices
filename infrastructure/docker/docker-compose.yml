@@ -16,6 +16,20 @@ x-service-healthcheck: &service-healthcheck
   retries: 5
   start_period: 25s
 
+x-celery-worker-healthcheck: &celery-worker-healthcheck
+  test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5"]
+  interval: 30s
+  timeout: 10s
+  retries: 5
+  start_period: 30s
+
+x-celery-beat-healthcheck: &celery-beat-healthcheck
+  test: ["CMD-SHELL", "test -f /tmp/celerybeat.pid && kill -0 $$(cat /tmp/celerybeat.pid)"]
+  interval: 30s
+  timeout: 5s
+  retries: 5
+  start_period: 20s
+
 services:
   # ----------------------------------------------------
   # Shared PostgreSQL 16 (5 Isolated Logical Databases)
@@ -124,6 +138,8 @@ services:
       - DB_HOST=postgres
       - DB_PORT=5432
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
       - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-change-me-local-internal-hmac-secret-key}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-local-shared-jwt-secret-key-at-least-32-chars}
     expose:
@@ -161,6 +177,8 @@ services:
       - DB_HOST=postgres
       - DB_PORT=5432
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
       - PRODUCT_SERVICE_URL=http://product-service:8000
       - PAYMENT_SERVICE_URL=http://payment-service:8000
       - NOTIFICATION_SERVICE_URL=http://notification-service:8000
@@ -204,6 +222,8 @@ services:
       - DB_HOST=postgres
       - DB_PORT=5432
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
       - ORDER_SERVICE_URL=http://order-service:8000
       - PAYMENT_SANDBOX_ENABLED=${PAYMENT_SANDBOX_ENABLED:-False}
       - BAKONG_ACCOUNT_ID=${BAKONG_ACCOUNT_ID:-clothes@abaa}
@@ -252,6 +272,8 @@ services:
       - DB_HOST=postgres
       - DB_PORT=5432
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - SMTP_HOST=${SMTP_HOST:-mailpit}
@@ -298,6 +320,245 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    networks:
+      - ecommerce-network
+
+  # ----------------------------------------------------
+  # Celery 5 Workers & Beat Schedulers (Redis 7 Queues)
+  # ----------------------------------------------------
+  product-worker:
+    build:
+      context: ../..
+      dockerfile: backend/services/product-service/Dockerfile
+    restart: unless-stopped
+    command: celery -A config worker -Q inventory -l info --concurrency=2
+    environment:
+      - DJANGO_ENV=${DJANGO_ENV:-development}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - DJANGO_SECRET_KEY=${PRODUCT_SERVICE_SECRET_KEY:-change-me-local-product-django-secret}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,gateway,product-service}
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_NAME=product_db
+      - DB_USER=product_user
+      - DB_PASSWORD=${PRODUCT_DB_PASSWORD:-change-me-local-product-db-pw}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-change-me-local-internal-hmac-secret-key}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-local-shared-jwt-secret-key-at-least-32-chars}
+    depends_on:
+      product-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *celery-worker-healthcheck
+    networks:
+      - ecommerce-network
+
+  product-beat:
+    build:
+      context: ../..
+      dockerfile: backend/services/product-service/Dockerfile
+    restart: unless-stopped
+    command: celery -A config beat -l info --pidfile=/tmp/celerybeat.pid --schedule=/tmp/celerybeat-schedule
+    environment:
+      - DJANGO_ENV=${DJANGO_ENV:-development}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - DJANGO_SECRET_KEY=${PRODUCT_SERVICE_SECRET_KEY:-change-me-local-product-django-secret}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,gateway,product-service}
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_NAME=product_db
+      - DB_USER=product_user
+      - DB_PASSWORD=${PRODUCT_DB_PASSWORD:-change-me-local-product-db-pw}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-change-me-local-internal-hmac-secret-key}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-local-shared-jwt-secret-key-at-least-32-chars}
+    depends_on:
+      product-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *celery-beat-healthcheck
+    networks:
+      - ecommerce-network
+
+  order-worker:
+    build:
+      context: ../..
+      dockerfile: backend/services/order-service/Dockerfile
+    restart: unless-stopped
+    command: celery -A config worker -Q orders -l info --concurrency=2
+    environment:
+      - DJANGO_ENV=${DJANGO_ENV:-development}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - DJANGO_SECRET_KEY=${ORDER_SERVICE_SECRET_KEY:-change-me-local-order-django-secret}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,gateway,order-service}
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_NAME=order_db
+      - DB_USER=order_user
+      - DB_PASSWORD=${ORDER_DB_PASSWORD:-change-me-local-order-db-pw}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      - PRODUCT_SERVICE_URL=http://product-service:8000
+      - PAYMENT_SERVICE_URL=http://payment-service:8000
+      - NOTIFICATION_SERVICE_URL=http://notification-service:8000
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-local-shared-jwt-secret-key-at-least-32-chars}
+      - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-change-me-local-internal-hmac-secret-key}
+    depends_on:
+      order-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *celery-worker-healthcheck
+    networks:
+      - ecommerce-network
+
+  order-beat:
+    build:
+      context: ../..
+      dockerfile: backend/services/order-service/Dockerfile
+    restart: unless-stopped
+    command: celery -A config beat -l info --pidfile=/tmp/celerybeat.pid --schedule=/tmp/celerybeat-schedule
+    environment:
+      - DJANGO_ENV=${DJANGO_ENV:-development}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - DJANGO_SECRET_KEY=${ORDER_SERVICE_SECRET_KEY:-change-me-local-order-django-secret}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,gateway,order-service}
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_NAME=order_db
+      - DB_USER=order_user
+      - DB_PASSWORD=${ORDER_DB_PASSWORD:-change-me-local-order-db-pw}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      - PRODUCT_SERVICE_URL=http://product-service:8000
+      - PAYMENT_SERVICE_URL=http://payment-service:8000
+      - NOTIFICATION_SERVICE_URL=http://notification-service:8000
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-local-shared-jwt-secret-key-at-least-32-chars}
+      - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-change-me-local-internal-hmac-secret-key}
+    depends_on:
+      order-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *celery-beat-healthcheck
+    networks:
+      - ecommerce-network
+
+  payment-worker:
+    build:
+      context: ../..
+      dockerfile: backend/services/payment-service/Dockerfile
+    restart: unless-stopped
+    command: celery -A config worker -Q payments -l info --concurrency=2
+    environment:
+      - DJANGO_ENV=${DJANGO_ENV:-development}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - DJANGO_SECRET_KEY=${PAYMENT_SERVICE_SECRET_KEY:-change-me-local-payment-django-secret}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,gateway,payment-service}
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_NAME=payment_db
+      - DB_USER=payment_user
+      - DB_PASSWORD=${PAYMENT_DB_PASSWORD:-change-me-local-payment-db-pw}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      - ORDER_SERVICE_URL=http://order-service:8000
+      - PAYMENT_SANDBOX_ENABLED=${PAYMENT_SANDBOX_ENABLED:-False}
+      - BAKONG_API_URL=${BAKONG_API_URL:-https://api-bakong.nbc.gov.kh/v1/}
+      - BAKONG_API_TOKEN=${BAKONG_API_TOKEN:-}
+      - BAKONG_WEBHOOK_SECRET=${BAKONG_WEBHOOK_SECRET:-change-me-local-bakong-webhook-secret}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-local-shared-jwt-secret-key-at-least-32-chars}
+      - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-change-me-local-internal-hmac-secret-key}
+    depends_on:
+      payment-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *celery-worker-healthcheck
+    networks:
+      - ecommerce-network
+
+  payment-beat:
+    build:
+      context: ../..
+      dockerfile: backend/services/payment-service/Dockerfile
+    restart: unless-stopped
+    command: celery -A config beat -l info --pidfile=/tmp/celerybeat.pid --schedule=/tmp/celerybeat-schedule
+    environment:
+      - DJANGO_ENV=${DJANGO_ENV:-development}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - DJANGO_SECRET_KEY=${PAYMENT_SERVICE_SECRET_KEY:-change-me-local-payment-django-secret}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,gateway,payment-service}
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_NAME=payment_db
+      - DB_USER=payment_user
+      - DB_PASSWORD=${PAYMENT_DB_PASSWORD:-change-me-local-payment-db-pw}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      - ORDER_SERVICE_URL=http://order-service:8000
+      - PAYMENT_SANDBOX_ENABLED=${PAYMENT_SANDBOX_ENABLED:-False}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-local-shared-jwt-secret-key-at-least-32-chars}
+      - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-change-me-local-internal-hmac-secret-key}
+    depends_on:
+      payment-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *celery-beat-healthcheck
+    networks:
+      - ecommerce-network
+
+  notification-worker:
+    build:
+      context: ../..
+      dockerfile: backend/services/notification-service/Dockerfile
+    restart: unless-stopped
+    command: celery -A config worker -Q notifications -l info --concurrency=2
+    environment:
+      - DJANGO_ENV=${DJANGO_ENV:-development}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - DJANGO_SECRET_KEY=${NOTIFICATION_SERVICE_SECRET_KEY:-change-me-local-notification-django-secret}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,gateway,notification-service}
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_NAME=notification_db
+      - DB_USER=notification_user
+      - DB_PASSWORD=${NOTIFICATION_DB_PASSWORD:-change-me-local-notification-db-pw}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://redis:6379/1}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - SMTP_HOST=${SMTP_HOST:-mailpit}
+      - SMTP_PORT=${SMTP_PORT:-1025}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-local-shared-jwt-secret-key-at-least-32-chars}
+      - INTERNAL_SERVICE_KEY=${INTERNAL_SERVICE_KEY:-change-me-local-internal-hmac-secret-key}
+    depends_on:
+      notification-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *celery-worker-healthcheck
     networks:
       - ecommerce-network
 

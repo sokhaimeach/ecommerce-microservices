@@ -128,3 +128,19 @@ NOTIFICATION_SERVICE_URL = os.environ.get("NOTIFICATION_SERVICE_URL", "http://no
 JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "").strip()
 INTERNAL_SERVICE_KEY = os.environ.get("INTERNAL_SERVICE_KEY", "").strip()
 REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+
+# Celery 5 & Beat Configuration (queue: orders)
+from py_common.celery import build_celery_settings  # noqa: E402
+
+globals().update(
+    build_celery_settings(
+        default_queue="orders",
+        beat_schedule={
+            "relay-order-outbox-every-30s": {
+                "task": "apps.orders.tasks.relay_order_outbox_events",
+                "schedule": 30.0,
+                "options": {"queue": "orders"},
+            },
+        },
+    )
+)

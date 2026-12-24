@@ -125,3 +125,12 @@ SMTP_USER = os.environ.get("SMTP_USER", "").strip()
 SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "").strip()
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+
+# Celery 5 Configuration (queue: notifications)
+from py_common.celery import build_celery_settings  # noqa: E402
+
+globals().update(
+    build_celery_settings(
+        default_queue="notifications",
+    )
+)
