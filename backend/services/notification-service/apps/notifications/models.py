@@ -1,6 +1,7 @@
 from django.db import models
 from apps.core.models import TimeStampedModel, UUIDModel
 
+
 class Notification(TimeStampedModel, UUIDModel):
     CHANNEL_CHOICES = (
         ('EMAIL', 'Email'),
@@ -15,6 +16,7 @@ class Notification(TimeStampedModel, UUIDModel):
 
     user_id = models.IntegerField(null=True, blank=True, db_index=True)
     order_id = models.UUIDField(null=True, blank=True, db_index=True)
+    idempotency_key = models.CharField(max_length=180, unique=True, null=True, blank=True)
     channel = models.CharField(max_length=20, choices=CHANNEL_CHOICES, default='TELEGRAM')
     recipient = models.CharField(max_length=255)
     subject = models.CharField(max_length=255, blank=True)
