@@ -137,3 +137,19 @@ else:
             "TIMEOUT": CATALOG_CACHE_TTL_SECONDS,
         }
     }
+
+# Celery 5 & Beat Configuration (queue: inventory)
+from py_common.celery import build_celery_settings  # noqa: E402
+
+globals().update(
+    build_celery_settings(
+        default_queue="inventory",
+        beat_schedule={
+            "expire-stale-reservations-every-60s": {
+                "task": "apps.inventory.tasks.expire_stale_reservations",
+                "schedule": 60.0,
+                "options": {"queue": "inventory"},
+            },
+        },
+    )
+)

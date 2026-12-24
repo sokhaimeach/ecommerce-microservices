@@ -29,6 +29,43 @@ services:
       - DJANGO_ENV=production
       - DJANGO_DEBUG=False
 
+  product-worker:
+    environment:
+      - DJANGO_ENV=production
+      - DJANGO_DEBUG=False
+
+  product-beat:
+    environment:
+      - DJANGO_ENV=production
+      - DJANGO_DEBUG=False
+
+  order-worker:
+    environment:
+      - DJANGO_ENV=production
+      - DJANGO_DEBUG=False
+
+  order-beat:
+    environment:
+      - DJANGO_ENV=production
+      - DJANGO_DEBUG=False
+
+  payment-worker:
+    environment:
+      - DJANGO_ENV=production
+      - DJANGO_DEBUG=False
+      - PAYMENT_SANDBOX_ENABLED=False
+
+  payment-beat:
+    environment:
+      - DJANGO_ENV=production
+      - DJANGO_DEBUG=False
+      - PAYMENT_SANDBOX_ENABLED=False
+
+  notification-worker:
+    environment:
+      - DJANGO_ENV=production
+      - DJANGO_DEBUG=False
+
   web:
     build:
       context: ../..

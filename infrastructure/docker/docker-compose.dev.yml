@@ -100,3 +100,73 @@ services:
     depends_on:
       mailpit:
         condition: service_healthy
+
+  product-worker:
+    environment:
+      - DJANGO_ENV=development
+      - DJANGO_DEBUG=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/product-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+
+  product-beat:
+    environment:
+      - DJANGO_ENV=development
+      - DJANGO_DEBUG=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/product-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+
+  order-worker:
+    environment:
+      - DJANGO_ENV=development
+      - DJANGO_DEBUG=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/order-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+
+  order-beat:
+    environment:
+      - DJANGO_ENV=development
+      - DJANGO_DEBUG=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/order-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+
+  payment-worker:
+    environment:
+      - DJANGO_ENV=development
+      - DJANGO_DEBUG=True
+      - PAYMENT_SANDBOX_ENABLED=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/payment-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+
+  payment-beat:
+    environment:
+      - DJANGO_ENV=development
+      - DJANGO_DEBUG=True
+      - PAYMENT_SANDBOX_ENABLED=True
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/payment-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+
+  notification-worker:
+    environment:
+      - DJANGO_ENV=development
+      - DJANGO_DEBUG=True
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - PYTHONPATH=/packages/py-common
+    volumes:
+      - ../../backend/services/notification-service:/app
+      - ../../packages/py-common:/packages/py-common:ro
+    depends_on:
+      mailpit:
+        condition: service_healthy
