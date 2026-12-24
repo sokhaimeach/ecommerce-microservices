@@ -255,3 +255,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Added 7 Celery worker & Beat containers (`product-worker`, `product-beat`, `order-worker`, `order-beat`, `payment-worker`, `payment-beat`, `notification-worker`) with worker `inspect ping` and beat `/tmp/celerybeat.pid` healthchecks across `docker-compose.yml`, `docker-compose.dev.yml`, and `docker-compose.prod.yml`.
   - Verified `docker compose config` (`dev` & `prod` overlays exit `0`), `manage.py check` & clean `makemigrations --check` across all 4 worker services, and `104` passing pytest tests (`py-common` `21/21`, `product-service` `26 passed / 4 Postgres-only skipped`, `order-service` `27/27`, `payment-service` `27/27`, `notification-service` `3/3`).
 - **Next Scheduled Task:** `TASK-020` — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays.
+
+---
+
+## `2026-12-24` — `TASK-020`: 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays
+
+- **Phase / Milestone:** `Phase E` / `Milestone M5` (`TASK-020` -> `COMPLETED`; `M5` `2/3`)
+- **Task Branch:** `feat/TASK-020-reservation-sweeper-outbox-relays` (commit `3dd17a2`, merged into `development` via `fca0fcd`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Implemented `backend/services/product-service/apps/inventory/tasks.py` (`expire_stale_reservations` 60s Beat sweeper + `release_cancelled_order_stock`), extending `expire_stale_reservations()` (`SELECT ... FOR UPDATE SKIP LOCKED`) to return expired reservation/order IDs and notify `order-service` via `POST /internal/orders/expire-unpaid/`.
+  - Implemented `backend/services/payment-service/apps/payments/tasks.py` (`dispatch_payment_outbox_event`, `process_payment_outbox_batch`, `relay_payment_outbox_events`) and updated `complete_payment()` / `refund_payment()` to atomically persist `PAYMENT_COMPLETED` / `PAYMENT_REFUNDED` `OutboxEvent` rows inside the payment DB transaction, with exponential backoff retries and `DEAD_LETTER` exhaustion (`MAX_OUTBOX_RETRIES = 10`).
+  - Implemented `backend/services/order-service/apps/orders/tasks.py` (`dispatch_order_outbox_event`, `process_order_outbox_batch`, `relay_order_outbox_events`, `confirm_or_release_stock_async`), updated `transition_order_status()` to atomically persist `ORDER_PAID` / `ORDER_CANCELLED` `OutboxEvent` rows, and added `POST /internal/orders/expire-unpaid/` (`InternalExpireUnpaidOrdersView`, `IsInternalService`) to cancel unpaid `PENDING` orders whose reservations expired.
+  - Verified `manage.py check`, clean `makemigrations --check --dry-run`, and `88` passing pytest tests (`product-service` `28 passed / 4 Postgres-only skipped`, `order-service` `30/30`, `payment-service` `30/30`).
+- **Next Scheduled Task:** `TASK-021` — `notification-service` Real SMTP Email & Telegram Bot Celery Workers (`Milestone M5` final task `3/3`).

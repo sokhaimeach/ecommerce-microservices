@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`19 COMPLETED`, `23 NOT_STARTED`)  
+**Total Tasks:** 42 (`20 COMPLETED`, `22 NOT_STARTED`)  
 **Last Updated:** 2026-12-24
 
 ---
@@ -203,12 +203,13 @@
 - **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-019-celery-redis-beat-infrastructure` (commit `6db9592`) merged into `development` (`ed9f682`, explicit `--no-ff` merge); verified `docker compose config` (`dev` & `prod` overlays exit `0`), `manage.py check` & clean `makemigrations --check` across all 4 worker services, and `104` passing pytest tests (`py-common` `21/21`, `product-service` `26 passed / 4 Postgres-only skipped`, `order-service` `27/27`, `payment-service` `27/27`, `notification-service` `3/3`). *(Note: live Docker daemon was stopped on host during session; container boot/ping verification will also run in `TASK-038` E2E stack checks.)*
 
 #### `TASK-020` — 60-Second Stock Reservation Expiry Sweeper & Outbox Event Relays
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-015`, `TASK-018`, `TASK-019`
 - **Description:** Implement 60s Beat task `expire_stale_reservations` (`SELECT ... FOR UPDATE SKIP LOCKED` releasing stock past 15-min `expires_at` and expiring unpaid `PENDING` orders) and `OutboxEvent` relays in `payment-service` and `order-service` guaranteeing `PAYMENT_COMPLETED -> Order PAID -> Stock CONFIRMED / Shipment PACKED` and `ORDER_CANCELLED -> Stock RELEASED` converge across downstream restarts.
 - **Acceptance Criteria:** Abandoned reservations release stock within 60 seconds; transient downstream failures recover automatically via Outbox retries without losing paid state.
 - **Testing Requirements:** Pytest tests for reservation expiry sweeping, `SKIP LOCKED` concurrency, and outbox retry/dead-letter handling.
+- **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-020-reservation-sweeper-outbox-relays` (commit `3dd17a2`) merged into `development` (`fca0fcd`, explicit `--no-ff` merge); verified `manage.py check`, clean `makemigrations --check --dry-run`, and `88` passing pytest tests (`product-service` `28 passed / 4 Postgres-only skipped`, `order-service` `30/30`, `payment-service` `30/30`).
 
 #### `TASK-021` — `notification-service` Real SMTP Email & Telegram Bot Celery Workers
 - **Status:** `NOT_STARTED`
