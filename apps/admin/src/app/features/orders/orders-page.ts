@@ -177,7 +177,7 @@ import { OrderDrawerComponent } from './order-drawer';
               } @else {
                 @for (o of orders(); track getOrderNum(o)) {
                   @let orderNum = getOrderNum(o);
-                  @let pay = (o.payment_status || o.paymentStatus || 'PENDING').toUpperCase();
+                  @let pay = (o.paymentStatus || 'PENDING').toUpperCase();
                   @let st = (o.status || 'PENDING').toUpperCase();
                   <tr
                     (click)="selectedOrderNumber.set(orderNum)"
@@ -193,18 +193,18 @@ import { OrderDrawerComponent } from './order-drawer';
                     </td>
                     <td class="px-4 py-3.5 max-w-[160px]">
                       <div class="font-semibold text-neutral-900 truncate">
-                        {{ o.customer_name || o.customerName || 'Customer' }}
+                        {{ o.customerName || 'Customer' }}
                       </div>
                       <div class="text-[11px] text-neutral-400 truncate">
-                        {{ o.customer_phone || o.customerPhone || '-' }}
+                        {{ o.customerPhone || '-' }}
                       </div>
                     </td>
                     <td class="px-4 py-3.5 text-neutral-600 max-w-[140px] truncate">
-                      {{ o.city_province || o.cityProvince || 'Phnom Penh' }}
+                      {{ o.cityProvince || 'Phnom Penh' }}
                     </td>
                     <td class="px-4 py-3.5 text-center text-neutral-700 font-medium whitespace-nowrap">
                       <span class="inline-block px-2 py-0.5 bg-neutral-100 rounded-md font-mono text-[11px]">
-                        {{ o.items_count || o.itemsCount || 1 }}
+                        {{ o.itemsCount || 1 }}
                       </span>
                     </td>
                     <td class="px-4 py-3.5 font-bold font-mono text-neutral-900 tabular-nums">
@@ -384,16 +384,16 @@ export class OrdersPageComponent implements OnInit, OnDestroy {
   }
 
   protected getOrderNum(o: AdminOrderSummary): string {
-    return o.order_number || o.orderNumber || o.id;
+    return o.orderNumber || o.id;
   }
 
   protected formatOrderDate(o: AdminOrderSummary): string {
-    const val = o.created_at || o.createdAt;
+    const val = o.createdAt;
     return val ? new Date(val).toLocaleDateString() : '-';
   }
 
   protected getTotal(o: AdminOrderSummary): number {
-    return o.total_usd ?? o.totalUsd ?? 0;
+    return o.totalUsd ?? 0;
   }
 
   protected getStatusPillClass(status: string): string {

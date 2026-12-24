@@ -141,16 +141,16 @@ import { AdminApiService } from '../../core/services/admin-api.service';
                 </tr>
               } @else {
                 @for (m of movements(); track m.id) {
-                  @let qty = m.quantity_change ?? m.quantityChange ?? 0;
-                  @let balance = m.balance_after ?? m.balanceAfter ?? 0;
-                  @let mType = (m.movement_type ?? m.movementType ?? '').toUpperCase();
+                  @let qty = m.quantityChange;
+                  @let balance = m.balanceAfter;
+                  @let mType = m.movementType.toUpperCase();
                   <tr class="hover:bg-slate-50/75 transition-colors">
                     <td class="px-6 py-3.5 text-slate-500 whitespace-nowrap">
                       {{ formatTimestamp(m) }}
                     </td>
                     <td class="px-4 py-3.5 font-mono font-bold text-slate-900">{{ m.sku }}</td>
                     <td class="px-4 py-3.5 font-medium text-slate-800 max-w-xs truncate">
-                      {{ m.product_title || m.productTitle || '-' }}
+                      {{ m.productTitle || '-' }}
                     </td>
                     <td class="px-4 py-3.5">
                       <span
@@ -194,7 +194,7 @@ import { AdminApiService } from '../../core/services/admin-api.service';
                       {{ balance }} units
                     </td>
                     <td class="px-6 py-3.5 text-slate-600 max-w-xs truncate">
-                      {{ m.notes || m.reference_id || m.referenceId || 'Standard adjustment' }}
+                      {{ m.notes || m.referenceId || 'Standard adjustment' }}
                     </td>
                   </tr>
                 }
@@ -295,7 +295,7 @@ export class MovementsPageComponent implements OnInit {
   }
 
   protected formatTimestamp(m: StockMovement): string {
-    const val = m.created_at || m.createdAt;
+    const val = m.createdAt;
     return val ? new Date(val).toLocaleString() : '-';
   }
 

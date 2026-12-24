@@ -203,19 +203,19 @@ interface CriticalStockGroup {
                         </a>
                       </td>
                       <td class="px-4 py-3.5 text-neutral-700 font-medium">
-                        {{ order.customer_name || order.customerName || 'Customer' }}
+                        {{ order.customerName || 'Customer' }}
                       </td>
                       <td class="px-4 py-3.5 text-neutral-500 whitespace-nowrap">
                         {{ formatOrderDate(order) }}
                       </td>
                       <td class="px-4 py-3.5 text-neutral-600 font-mono">
-                        {{ order.items_count || order.itemsCount || 1 }}
+                        {{ order.itemsCount || 1 }}
                       </td>
                       <td class="px-4 py-3.5 font-semibold text-neutral-900 font-mono tabular-nums">
                         {{ getOrderTotal(order) | currency: 'USD' : 'symbol' : '1.2-2' }}
                       </td>
                       <td class="px-4 py-3.5">
-                        @let pay = (order.payment_status || order.paymentStatus || 'PENDING').toUpperCase();
+                        @let pay = (order.paymentStatus || 'PENDING').toUpperCase();
                         <span
                           [class]="
                             'inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold ring-1 ' +
@@ -389,7 +389,7 @@ interface CriticalStockGroup {
                         </div>
                         <div class="divide-y divide-neutral-200/60 rounded-lg border border-neutral-200/70 bg-white overflow-hidden">
                           @for (v of group.variants; track v.id) {
-                            @let colorHex = v.color_hex || v.colorHex;
+                            @let colorHex = v.colorHex;
                             <div class="flex items-center justify-between px-3 py-2 text-xs">
                               <div class="flex items-center gap-2 min-w-0 pr-2">
                                 <span class="inline-flex items-center rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-800 border border-neutral-200">
@@ -464,7 +464,7 @@ export class DashboardPageComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly revenue = computed(
-    () => this.stats()?.total_revenue ?? this.stats()?.totalRevenue ?? 0,
+    () => this.stats()?.totalRevenue ?? 0,
   );
   protected readonly formattedRevenue = computed(() =>
     new Intl.NumberFormat('en-US', {
@@ -474,24 +474,23 @@ export class DashboardPageComponent implements OnInit {
     }).format(this.revenue()),
   );
   protected readonly totalOrders = computed(
-    () => this.stats()?.total_orders ?? this.stats()?.totalOrders ?? 0,
+    () => this.stats()?.totalOrders ?? 0,
   );
   protected readonly pendingFulfillment = computed(
-    () =>
-      this.stats()?.pending_fulfillment_count ?? this.stats()?.pendingFulfillmentCount ?? 0,
+    () => this.stats()?.pendingFulfillmentCount ?? 0,
   );
   protected readonly dispatchedCount = computed(
-    () => this.stats()?.dispatched_count ?? this.stats()?.dispatchedCount ?? 0,
+    () => this.stats()?.dispatchedCount ?? 0,
   );
   protected readonly recentOrders = computed<AdminOrderSummary[]>(
-    () => this.stats()?.recent_orders || this.stats()?.recentOrders || [],
+    () => this.stats()?.recentOrders || [],
   );
 
   protected readonly groupedCriticalStock = computed<CriticalStockGroup[]>(() => {
     const map = new Map<string, CriticalStockGroup>();
     for (const item of this.lowStockItems()) {
-      const title = item.product_title || item.productTitle || 'Product';
-      const key = String(item.product_id || title);
+      const title = item.productTitle || 'Product';
+      const key = String(item.productId || title);
       const existing = map.get(key);
       if (existing) {
         existing.variants.push(item);
@@ -501,7 +500,7 @@ export class DashboardPageComponent implements OnInit {
         map.set(key, {
           key,
           productTitle: title,
-          categoryName: item.category_name || item.categoryName,
+          categoryName: item.categoryName,
           thumbnail: undefined,
           variants: [item],
           totalStock: item.stock,
@@ -560,16 +559,16 @@ export class DashboardPageComponent implements OnInit {
   }
 
   protected getOrderNum(order: AdminOrderSummary): string {
-    return order.order_number || order.orderNumber || order.id;
+    return order.orderNumber || order.id;
   }
 
   protected formatOrderDate(order: AdminOrderSummary): string {
-    const val = order.created_at || order.createdAt;
+    const val = order.createdAt;
     return val ? new Date(val).toLocaleDateString() : '-';
   }
 
   protected getOrderTotal(order: AdminOrderSummary): number {
-    return order.total_usd ?? order.totalUsd ?? 0;
+    return order.totalUsd ?? 0;
   }
 
   protected getStatusPillClass(status: string): string {

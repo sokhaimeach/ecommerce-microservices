@@ -55,11 +55,12 @@ export class AdminAuthService {
       );
 
       const accessToken = data.tokens?.access || data.access || '';
+      const refreshToken = data.tokens?.refresh || null;
       if (!data.user?.is_staff) {
         return { success: false, error: 'Account lacks administrator staff privileges.' };
       }
 
-      this.session.setSession(data.user, accessToken);
+      this.session.setSession(data.user, accessToken, refreshToken);
       return { success: true };
     } catch (err) {
       return {
@@ -89,6 +90,20 @@ export class AdminAuthService {
   }
 
   async logout(): Promise<void> {
+    const refresh = this.session.refreshToken();
+    const access = this.session.token();
+    if (access || refresh) {
+      await firstValueFrom(
+        this.http.post(
+          `${environment.apiUrl}/auth/logout/`,
+          { refresh: refresh || '' },
+          {
+            context: new HttpContext().set(SKIP_ADMIN_AUTH, true),
+            headers: access ? { Authorization: `Bearer ${access}` } : undefined,
+          },
+        ),
+      ).catch(() => undefined);
+    }
     this.session.clearSession();
     await this.router.navigate(['/login']);
   }

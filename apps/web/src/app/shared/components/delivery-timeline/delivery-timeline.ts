@@ -39,7 +39,7 @@ import { DeliveryTimelineEvent } from '@ec/types';
                   {{ ev.title }}
                 </h4>
                 <span class="text-[10px] text-ink-soft tabular-nums shrink-0">
-                  {{ formatDate(ev.occurred_at) }}
+                  {{ formatDate(ev.occurredAt) }}
                 </span>
               </div>
 
