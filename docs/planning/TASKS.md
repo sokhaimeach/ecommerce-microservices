@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`32 COMPLETED`, `10 NOT_STARTED`)  
+**Total Tasks:** 42 (`33 COMPLETED`, `9 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -340,12 +340,13 @@
 - **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-032-admin-shell-command-search-login` (commit `21fec39`) merged into `development` (`c7ad097`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `19/19` Vitest tests pass across 8 test files including `admin-auth.guard.spec.ts`, `admin-login-page.spec.ts`, `admin-sidebar.spec.ts`, and `admin-command-dialog.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-033` — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-017`, `TASK-018`, `TASK-032`
 - **Description:** Redesign `/` Executive Dashboard consuming real database stats (`orders/admin/stats/`, `payments/admin/stats/`, `orders/admin/analytics/trajectory/?range=7d|30d|90d`, `inventory/admin/?low_stock=true`): 4 deep-linked KPI cards, interactive accessible SVG Revenue/Order trajectory chart (deleting hardcoded `DATA_BY_RANGE` and fake growth percentages), actionable fulfillment queue table with slide-over order inspector, and 1-click low-stock restock triggers.
 - **Acceptance Criteria:** Zero hardcoded chart arrays or fabricated percentage deltas exist; empty database renders honest zero-state chart; loading/error/retry states work on every panel.
 - **Testing Requirements:** Vitest tests for trajectory chart data binding, zero-baseline delta formatting, and dashboard error-retry recovery.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-033-admin-dashboard-real-trajectory` (commit `390bb11`) merged into `development` (`2c0850f`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `23/23` Vitest tests pass across 10 files including `sales-trajectory-chart.spec.ts` and `dashboard-page.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-034` — Admin Product Management, Category CRUD & Inventory Ledger Redesign
 - **Status:** `NOT_STARTED`

@@ -442,3 +442,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Registered all 12 admin module routes in `app.routes.ts` (with honest `AdminModulePlaceholderPageComponent` views for Milestone M10 routes `/payments`, `/reports`, `/settings`, `/users`) and deleted dead `admin-bottom-nav.ts`.
 - **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` exit `0`), `corepack pnpm --filter admin test` (`8/8` files, `19/19` Vitest tests passed), and `corepack pnpm --filter admin build` (zero-warning prod build).
 - **Next Scheduled Task:** `TASK-033` — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign (`feat/TASK-033-admin-dashboard-real-trajectory`).
+
+---
+
+## `2026-12-25` — `TASK-033`: Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign
+
+- **Phase / Milestone:** `Phase H` / `Milestone M9` (`TASK-033` -> `COMPLETED`, `2/3`)
+- **Branch:** `feat/TASK-033-admin-dashboard-real-trajectory` (commit `390bb11`, merged into `development` via `2c0850f` explicit `--no-ff` merge)
+- **Summary of Engineering Work:**
+  - Added typed `fetchSalesTrajectory(range)` (`GET /api/v1/orders/admin/analytics/trajectory/?range=7d|30d|90d`) and `fetchAdminPaymentStats()` (`GET /api/v1/payments/admin/stats/`) plus `lowStock` filter support to `AdminApiService`.
+  - Replaced hardcoded `DATA_BY_RANGE` and fake `+14.2% Growth` in `SalesTrajectoryChartComponent` with real daily time-series binding, Revenue (USD) / Orders metric toggle, `7D | 30D | 90D` range selector, keyboard-navigable SVG points, honest zero-state baseline, and period-over-period delta calculation (`--` when prior baseline is zero).
+  - Redesigned `StatCardComponent` and `DashboardPageComponent` in Light/Dark `@ec/ui` tokens with 4 deep-linked KPI cards (Gross Settled Revenue with KHR subtext, Orders Awaiting Fulfillment, KHQR Settled / COD Pending, Low-Stock Variants), slide-over `<app-order-drawer>` inspection, 1-click `<app-restock-modal>` triggers, and independent loading/error/retry/empty states per panel.
+- **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` exit `0`), `corepack pnpm --filter admin test` (`10/10` files, `23/23` Vitest tests passed), and `corepack pnpm --filter admin build` (zero-warning prod build).
+- **Next Scheduled Task:** `TASK-034` — Admin Product Management, Category CRUD & Inventory Ledger Redesign (`feat/TASK-034-admin-products-categories-inventory`).

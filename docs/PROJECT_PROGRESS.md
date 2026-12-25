@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase H (`Milestone M9` — `IN_PROGRESS` `1/3`; `Milestone M8` **COMPLETED** `3/3`)  
-**Current Milestone:** `M9` — Admin Workspace Shell (Light/Dark), Overview & Merchandising (`TASK-033` Ready)  
-**Overall Progress:** `32 / 42 Tasks Completed (76.2%)` · `8 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase H (`Milestone M9` — `IN_PROGRESS` `2/3`; `Milestone M8` **COMPLETED** `3/3`)  
+**Current Milestone:** `M9` — Admin Workspace Shell (Light/Dark), Overview & Merchandising (`TASK-034` Ready)  
+**Overall Progress:** `33 / 42 Tasks Completed (78.6%)` · `8 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-25`
 
 ---
 
-## 1. Completed Tasks (`32 / 42`)
+## 1. Completed Tasks (`33 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -42,15 +42,16 @@
 - [x] **`TASK-030`** — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign (Branch `feat/TASK-030-storefront-auth-profile-addresses-orders`, commit `0447dfc`, merged into `development` `ad5628f`; `apps/web` `40/40` tests + zero-warning build pass)
 - [x] **`TASK-031`** — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign (Branch `feat/TASK-031-storefront-invoice-tracking-rider`, commit `9876acb`, merged into `development` `a1402d3`; `apps/web` `44/44` tests + zero-warning build pass)
 - [x] **`TASK-032`** — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign (Branch `feat/TASK-032-admin-shell-command-search-login`, commit `21fec39`, merged into `development` `c7ad097`; `apps/admin` `19/19` tests + zero-warning build pass)
+- [x] **`TASK-033`** — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign (Branch `feat/TASK-033-admin-dashboard-real-trajectory`, commit `390bb11`, merged into `development` `2c0850f`; `apps/admin` `23/23` tests + zero-warning build pass)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-033` — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-033-admin-dashboard-real-trajectory` from `development`).
-- **Next Task:** **`TASK-034` — Admin Product Management, Category CRUD & Inventory Ledger Redesign** (`Milestone M9`).
+- **Current Task:** **`TASK-034` — Admin Product Management, Category CRUD & Inventory Ledger Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-034-admin-products-categories-inventory` from `development`).
+- **Next Task:** **`TASK-035` — Admin Order Management & New Payment Management Module (`/payments`)** (`Milestone M10`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-032` (`Milestone M9` `1/3`): removed hardcoded admin credentials from `AdminLoginPageComponent`, hardened `adminGuard` & `AdminAuthService.verifyCurrentSession()` to fail-closed against `GET /api/v1/users/me/`, redesigned `<app-admin-shell>` with Light/Dark `@ec/ui` tokens, 4-group 12-module collapsible sidebar + mobile `<ec-drawer>` + live pending order badge, sticky topbar with `Ctrl+K` `<app-admin-command-dialog>`, gateway readiness badge, `<ec-theme-toggle>`, `<ec-breadcrumbs>`, amber offline-fixture warning banner, and deleted dead `admin-bottom-nav.ts`; merged into `development` (`c7ad097`).
+- **Last Completed Work:** Completed `TASK-033` (`Milestone M9` `2/3`): wired `AdminApiService` to `orders/admin/analytics/trajectory/` and `payments/admin/stats/`; deleted hardcoded `DATA_BY_RANGE` and fabricated growth percentages (`5.8%`, `92.4%`, `+14.2%`); redesigned `/` Executive Dashboard with 4 deep-linked Light/Dark KPI cards, accessible keyboard-navigable SVG Revenue/Order trajectory chart with honest zero-baseline delta (`--`), slide-over `<app-order-drawer>` inspector, 1-click `<app-restock-modal>` triggers, and per-panel loading/error/retry/empty states; merged into `development` (`2c0850f`).
 
 ---
 
@@ -66,7 +67,7 @@
 | **`M6`** | **Approved Brand SVG Assets & `@ec/ui` Design System** | `TASK-022` – `TASK-025` | **COMPLETED (`4/4`)** |
 | **`M7`** | **Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP** | `TASK-026` – `TASK-028` | **COMPLETED (`3/3`)** |
 | **`M8`** | **Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking** | `TASK-029` – `TASK-031` | **COMPLETED (`3/3`)** |
-| `M9` | Admin Workspace Shell (Light/Dark), Overview & Merchandising | `TASK-032` – `TASK-034` | `IN_PROGRESS (1/3)` |
+| `M9` | Admin Workspace Shell (Light/Dark), Overview & Merchandising | `TASK-032` – `TASK-034` | `IN_PROGRESS (2/3)` |
 | `M10` | Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC | `TASK-035` – `TASK-037` | `NOT_STARTED` |
 | `M11` | Backend Security, API & 50-Worker Concurrency QA | `TASK-038` | `NOT_STARTED` |
 | `M12` | Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA | `TASK-039` | `NOT_STARTED` |
