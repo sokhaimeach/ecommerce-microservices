@@ -1,6 +1,6 @@
 import {
+  ChangeDetectionStrategy,
   Component,
-  ElementRef,
   HostListener,
   OnDestroy,
   OnInit,
@@ -9,10 +9,9 @@ import {
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { EcThemeToggleComponent } from '@ec/ui';
 import { LucideExternalLink, LucideLogOut, LucidePlus, LucideSearch } from '@lucide/angular';
 import { environment } from '../../../../environments/environment';
 import { AdminApiService } from '../../../core/services/admin-api.service';
@@ -21,16 +20,24 @@ import { AdminAuthService } from '../../../core/services/admin-auth.service';
 @Component({
   selector: 'app-admin-header',
   standalone: true,
-  imports: [RouterLink, FormsModule, LucideSearch, LucidePlus, LucideExternalLink, LucideLogOut],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    EcThemeToggleComponent,
+    LucideSearch,
+    LucidePlus,
+    LucideExternalLink,
+    LucideLogOut,
+  ],
   template: `
     <header
-      class="admin-topbar sticky top-0 z-30 flex h-16 items-center border-b border-[var(--admin-border)] bg-white/95 px-4 backdrop-blur-md sm:px-6"
+      class="admin-topbar sticky top-0 z-30 flex h-14 items-center border-b border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] px-4 sm:px-6"
     >
-      <div class="flex w-full items-center gap-3">
+      <div class="flex w-full items-center gap-2.5 sm:gap-3">
         <button
           type="button"
           (click)="navigationToggle.emit()"
-          class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
+          class="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--ec-radius-sm)] text-[var(--ec-text-secondary)] transition hover:bg-[var(--ec-bg-subtle)] hover:text-[var(--ec-text-primary)]"
           [attr.aria-label]="
             sidebarCollapsed() ? 'Expand admin navigation' : 'Toggle admin navigation'
           "
@@ -49,19 +56,44 @@ import { AdminAuthService } from '../../../core/services/admin-auth.service';
           </svg>
         </button>
 
+        <button
+          type="button"
+          (click)="commandSearchOpen.emit()"
+          aria-label="Open command search (Ctrl+K)"
+          class="flex h-9 min-w-0 flex-1 max-w-md items-center justify-between gap-2 rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-canvas)] px-3 text-left text-xs text-[var(--ec-text-secondary)] transition hover:border-[var(--ec-border-strong)] hover:text-[var(--ec-text-primary)]"
+        >
+          <span class="flex min-w-0 items-center gap-2">
+            <svg lucideSearch class="size-3.5 shrink-0 text-[var(--ec-text-muted)]" aria-hidden="true"></svg>
+            <span class="truncate">Search orders, SKUs, customers, or modules...</span>
+          </span>
+          <kbd
+            class="hidden shrink-0 rounded border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ec-text-muted)] sm:inline"
+          >
+            Ctrl K
+          </kbd>
+        </button>
+
         <div
-          class="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 sm:inline-flex"
-          [title]="gatewayOnline() ? 'API Gateway connected' : 'API Gateway unreachable'"
+          class="hidden items-center gap-2 rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ec-text-secondary)] md:inline-flex"
+          [title]="
+            gatewayOnline() === null
+              ? 'Checking API Gateway readiness'
+              : gatewayOnline()
+                ? 'API Gateway reachable'
+                : 'API Gateway unreachable'
+          "
+          role="status"
         >
           <span
             [class]="
               'size-2 rounded-full ' +
               (gatewayOnline() === null
-                ? 'bg-slate-300'
+                ? 'bg-[var(--ec-text-muted)]'
                 : gatewayOnline()
                   ? 'bg-emerald-500'
                   : 'bg-rose-500')
             "
+            aria-hidden="true"
           ></span>
           <span>
             {{
@@ -69,61 +101,40 @@ import { AdminAuthService } from '../../../core/services/admin-auth.service';
                 ? 'Checking gateway'
                 : gatewayOnline()
                   ? 'Gateway live'
-                  : 'Offline mode'
+                  : 'Gateway offline'
             }}
           </span>
         </div>
 
-        <form (ngSubmit)="onSearch()" class="relative hidden min-w-0 max-w-xl flex-1 md:flex">
-          <label for="admin-global-search" class="visually-hidden">
-            Search orders or products
-          </label>
-          <svg
-            lucideSearch
-            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
-          ></svg>
-          <input
-            #searchInput
-            id="admin-global-search"
-            name="searchQuery"
-            type="search"
-            spellcheck="false"
-            [(ngModel)]="searchQuery"
-            placeholder="Search order number, SKU, or product"
-            class="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-16 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--admin-primary)] focus:bg-white focus:outline-hidden"
-          />
-          <kbd
-            class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400"
-          >
-            Ctrl K
-          </kbd>
-        </form>
-
         <div class="ml-auto flex shrink-0 items-center gap-2">
+          <ec-theme-toggle mode="icon" size="sm" ariaLabel="Toggle light or dark workspace" />
+
           <a
             [href]="storeUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="hidden h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 xl:inline-flex"
+            class="hidden h-9 items-center gap-1.5 rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] px-3 text-xs font-semibold text-[var(--ec-text-primary)] transition hover:bg-[var(--ec-bg-subtle)] xl:inline-flex"
           >
-            <span>View store</span>
-            <svg lucideExternalLink class="size-3.5 text-slate-400" aria-hidden="true"></svg>
+            <span>Open storefront</span>
+            <svg lucideExternalLink class="size-3.5 text-[var(--ec-text-muted)]" aria-hidden="true"></svg>
           </a>
 
           <a
             routerLink="/products/new"
-            class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--admin-primary)] px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-[var(--admin-primary-strong)]"
+            class="inline-flex h-9 items-center gap-1.5 rounded-[var(--ec-radius-sm)] bg-[var(--ec-accent-primary)] px-3 text-xs font-semibold text-[var(--ec-accent-ink)] transition hover:bg-[var(--ec-accent-hover)]"
           >
             <svg lucidePlus class="size-3.5" aria-hidden="true"></svg>
-            <span class="hidden sm:inline">Add product</span>
+            <span class="hidden sm:inline">New product</span>
             <span class="sm:hidden">New</span>
           </a>
 
-          <div class="flex items-center gap-2 border-l border-slate-200 pl-2 sm:pl-3">
+          <div
+            class="flex items-center gap-2 border-l border-[var(--ec-border-subtle)] pl-2 sm:pl-3"
+          >
             <div
-              class="flex size-9 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white"
-              [title]="auth.user()?.email || 'Administrator'"
+              class="flex size-8 items-center justify-center rounded-full bg-[var(--ec-secondary-bg)] text-[11px] font-bold text-[var(--ec-secondary-ink)]"
+              [title]="staffLabel()"
+              [attr.aria-label]="staffLabel()"
             >
               {{ initials() }}
             </div>
@@ -131,7 +142,7 @@ import { AdminAuthService } from '../../../core/services/admin-auth.service';
             <button
               type="button"
               (click)="auth.logout()"
-              class="inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+              class="inline-flex size-9 items-center justify-center rounded-[var(--ec-radius-sm)] text-[var(--ec-text-secondary)] transition hover:bg-[var(--ec-status-danger-bg)] hover:text-[var(--ec-status-danger-text)]"
               aria-label="Sign out of the admin console"
               title="Sign out"
             >
@@ -146,22 +157,27 @@ import { AdminAuthService } from '../../../core/services/admin-auth.service';
 export class AdminHeaderComponent implements OnInit, OnDestroy {
   readonly sidebarCollapsed = input(false);
   readonly navigationToggle = output<void>();
+  readonly commandSearchOpen = output<void>();
 
   protected readonly auth = inject(AdminAuthService);
   private readonly api = inject(AdminApiService);
-  private readonly router = inject(Router);
-  private readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   protected readonly storeUrl = environment.storeUrl;
   protected readonly gatewayOnline = signal<boolean | null>(null);
-  protected searchQuery = '';
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly initials = computed(() => {
     const user = this.auth.user();
-    const label = user?.first_name || user?.username || user?.email || 'A';
+    const label = user?.first_name || user?.username || user?.email || 'AD';
     return label.slice(0, 2).toUpperCase();
+  });
+
+  protected readonly staffLabel = computed(() => {
+    const user = this.auth.user();
+    if (!user) return 'Staff administrator';
+    const role = user.is_superuser ? 'Superuser' : 'Staff';
+    return `${user.email} (${role})`;
   });
 
   ngOnInit(): void {
@@ -173,19 +189,8 @@ export class AdminHeaderComponent implements OnInit, OnDestroy {
   protected onKeydown(event: KeyboardEvent): void {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      this.searchInputRef()?.nativeElement.focus();
+      this.commandSearchOpen.emit();
     }
-  }
-
-  protected onSearch(): void {
-    const query = this.searchQuery.trim();
-    if (!query) return;
-
-    const route =
-      /^(?:ORD-|CEC-\d{4,})/i.test(query) || /^\d{6,}/.test(query) ? '/orders' : '/products';
-
-    void this.router.navigate([route], { queryParams: { search: query } });
-    this.searchQuery = '';
   }
 
   private async checkHealth(): Promise<void> {

@@ -10,24 +10,39 @@ describe('AdminSidebarComponent', () => {
     }).compileComponents();
   });
 
-  it('renders the existing admin destinations', () => {
+  it('renders all 12 admin module destinations across 4 operational groups', () => {
     const fixture = TestBed.createComponent(AdminSidebarComponent);
     fixture.detectChanges();
 
+    const host = fixture.nativeElement as HTMLElement;
     const links = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('nav a'),
-    ).map((link) => link.textContent?.replace('↕', '').trim());
+      host.querySelectorAll<HTMLAnchorElement>('aside nav a'),
+    ).map((link) => link.textContent?.trim());
 
     expect(links).toEqual([
       'Dashboard',
+      'Reports & Analytics',
       'Orders',
-      'Dispatch',
-      'Customers',
+      'Payments',
+      'Courier Dispatch',
       'Products',
-      'Inventory',
       'Categories',
-      'Stock movements',
+      'Inventory',
+      'Stock Movements',
+      'Customers',
+      'Users & Roles',
+      'Settings',
     ]);
+  });
+
+  it('renders the live pending order queue badge on Orders when count > 0', () => {
+    const fixture = TestBed.createComponent(AdminSidebarComponent);
+    fixture.componentRef.setInput('pendingOrderCount', 7);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const badge = host.querySelector('[aria-label="7 orders awaiting fulfillment"]');
+    expect(badge?.textContent?.trim()).toBe('7');
   });
 
   it('emits the desktop collapse action', () => {
@@ -42,5 +57,19 @@ describe('AdminSidebarComponent', () => {
     button?.click();
 
     expect(emitted).toBe(true);
+  });
+
+  it('renders mobile navigation drawer and closes on Escape', () => {
+    const fixture = TestBed.createComponent(AdminSidebarComponent);
+    let closed = false;
+    fixture.componentInstance.closeMobile.subscribe(() => (closed = true));
+    fixture.componentRef.setInput('mobileOpen', true);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('nav[aria-label="Mobile admin navigation"]')).toBeTruthy();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(closed).toBe(true);
   });
 });

@@ -1,17 +1,22 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 @Component({
   selector: 'app-admin-footer',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer
-      class="border-t border-[var(--admin-border)] bg-white px-4 py-4 text-xs text-slate-500 sm:px-6"
+      class="border-t border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] px-4 py-3.5 text-xs text-[var(--ec-text-secondary)] sm:px-6"
     >
       <div
-        class="mx-auto flex w-full max-w-[1600px] flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
+        class="mx-auto flex w-full max-w-[1680px] flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
       >
-        <p><span class="font-semibold text-slate-700">Clothes EC</span> operations console</p>
-        <p>Angular admin workspace · API gateway connected by environment</p>
+        <p>
+          <span class="font-semibold text-[var(--ec-text-primary)]">CLOTHES</span> Operations Console
+        </p>
+        <p class="text-[var(--ec-text-muted)]">
+          Verified staff workspace · Live microservices API gateway
+        </p>
       </div>
     </footer>
   `,
