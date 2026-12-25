@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase H (`Milestone M10` — `NOT_STARTED` `0/3`; `Milestone M9` **COMPLETED** `3/3`)  
-**Current Milestone:** `M10` — Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC (`TASK-035` Ready)  
-**Overall Progress:** `34 / 42 Tasks Completed (81.0%)` · `9 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase H (`Milestone M10` — `IN_PROGRESS` `1/3`; `Milestone M9` **COMPLETED** `3/3`)  
+**Current Milestone:** `M10` — Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC (`TASK-036` Ready)  
+**Overall Progress:** `35 / 42 Tasks Completed (83.3%)` · `9 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-25`
 
 ---
 
-## 1. Completed Tasks (`34 / 42`)
+## 1. Completed Tasks (`35 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -44,15 +44,16 @@
 - [x] **`TASK-032`** — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign (Branch `feat/TASK-032-admin-shell-command-search-login`, commit `21fec39`, merged into `development` `c7ad097`; `apps/admin` `19/19` tests + zero-warning build pass)
 - [x] **`TASK-033`** — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign (Branch `feat/TASK-033-admin-dashboard-real-trajectory`, commit `390bb11`, merged into `development` `2c0850f`; `apps/admin` `23/23` tests + zero-warning build pass)
 - [x] **`TASK-034`** — Admin Product Management, Category CRUD & Inventory Ledger Redesign (Branch `feat/TASK-034-admin-products-categories-inventory`, commit `b1534c6`, merged into `development` `63d9061`; `apps/admin` `27/27` tests + zero-warning build pass)
+- [x] **`TASK-035`** — Admin Order Management, Packing Slips & Payment Management Module (Branch `feat/TASK-035-admin-orders-payments-module`, commit `7492978`, merged into `development` `a6a3de4`; `apps/admin` `30/30` tests + zero-warning build pass)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-035` — Admin Order Management, Packing Slips & Payment Management Module (`/payments`)** (`NOT_STARTED` — Ready to branch `feat/TASK-035-admin-orders-payments-module` from `development`).
-- **Next Task:** **`TASK-036` — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`)** (`Milestone M10`).
+- **Current Task:** **`TASK-036` — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`)** (`NOT_STARTED` — Ready to branch `feat/TASK-036-admin-dispatch-customers` from `development`).
+- **Next Task:** **`TASK-037` — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`)** (`Milestone M10`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-034` & **`Milestone M9` (`3/3`)**: added full Admin Category CRUD API methods & `<ec-dialog>` Create/Edit/Reorder/Toggle/Safe-Delete UI on `/categories`; decomposed 532-line Product/Variant editor into Reactive Forms cards + `sku-matrix.util.ts` Size x Color generator + `ProductImageManagerComponent`; redesigned `/products`, `/inventory`, audited `<app-restock-modal>` with live balance preview, and order-linked `/inventory/movements` ledger in Light/Dark `@ec/ui` tokens; merged into `development` (`63d9061`).
+- **Last Completed Work:** Completed `TASK-035` (`Milestone M10` `1/3`): decomposed `/orders`, `<app-order-drawer>`, and `/orders/:orderNumber` with strict `getLegalOrderTransitions()` state-machine controls, cancellation stock-release confirmation `<ec-dialog>`, and printable branded Packing Slip; built the new **Payment Management (`/payments`)** module wired to `/api/v1/payments/admin/*` with KHQR/COD KPI cards, filterable ledger, `<app-payment-audit-drawer>` immutable transaction timeline, live Bakong MD5 re-verification, and COD cash-collection/refund reconciliation dialogs; merged into `development` (`a6a3de4`).
 
 ---
 
@@ -69,7 +70,7 @@
 | **`M7`** | **Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP** | `TASK-026` – `TASK-028` | **COMPLETED (`3/3`)** |
 | **`M8`** | **Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking** | `TASK-029` – `TASK-031` | **COMPLETED (`3/3`)** |
 | **`M9`** | **Admin Workspace Shell (Light/Dark), Overview & Merchandising** | `TASK-032` – `TASK-034` | **COMPLETED (`3/3`)** |
-| `M10` | Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC | `TASK-035` – `TASK-037` | `NOT_STARTED` |
+| `M10` | Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC | `TASK-035` – `TASK-037` | `IN_PROGRESS (1/3)` |
 | `M11` | Backend Security, API & 50-Worker Concurrency QA | `TASK-038` | `NOT_STARTED` |
 | `M12` | Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA | `TASK-039` | `NOT_STARTED` |
 | `M13` | Kubernetes Kustomize Base & Multi-Environment Overlays | `TASK-040` | `NOT_STARTED` |

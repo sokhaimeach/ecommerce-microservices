@@ -469,3 +469,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Redesigned `/inventory`, audited `<app-restock-modal>` (`<ec-dialog>` with live resulting balance preview and mandatory audit note), and `/inventory/movements` with clickable order reference links (`/orders/:orderNumber`).
 - **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` exit `0`), `corepack pnpm --filter admin test` (`13/13` files, `27/27` Vitest tests passed), and `corepack pnpm --filter admin build` (zero-warning prod build).
 - **Next Scheduled Task:** `TASK-035` — Admin Order Management, Packing Slips & Payment Management Module (`/payments`) (`Milestone M10` `1/3`, branch `feat/TASK-035-admin-orders-payments-module`).
+
+---
+
+## `2026-12-25` — `TASK-035`: Admin Order Management, Packing Slips & Payment Management Module (`/payments`)
+
+- **Phase / Milestone:** `Phase H` / `Milestone M10` (`TASK-035` -> `COMPLETED`, `1/3`)
+- **Branch:** `feat/TASK-035-admin-orders-payments-module` (commit `7492978`, merged into `development` via `a6a3de4` explicit `--no-ff` merge)
+- **Summary of Engineering Work:**
+  - Added `order-state-machine.util.ts` enforcing legal `order-service` state transitions (`PENDING`, `CONFIRMED`, `PROCESSING`, `SHIPPED`, `DELIVERED`, `CANCELLED`).
+  - Decomposed and redesigned `/orders`, `<app-order-drawer>` (`<ec-drawer>`), and `/orders/:orderNumber` in Light/Dark `@ec/ui` tokens with legal-only status transition buttons, cancellation stock-release confirmation `<ec-dialog>`, status audit history, and printable branded Packing Slip.
+  - Added `fetchAdminPayments`, `fetchAdminPaymentDetail`, and `reconcileAdminPayment` to `AdminApiService` and built the new **Payment Management (`/payments`)** module (`PaymentsPageComponent` + `PaymentAuditDrawerComponent`) with KHQR/COD KPI cards, filterable payment ledger, copyable references, immutable `PaymentTransaction` audit timeline, live Bakong MD5 re-verify (`REVERIFY_KHQR`), and COD cash-collection/refund reconciliation dialogs (`MARK_COD_COLLECTED`, `MARK_REFUNDED`).
+- **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` exit `0`), `corepack pnpm --filter admin test` (`15/15` files, `30/30` Vitest tests passed), and `corepack pnpm --filter admin build` (zero-warning prod build).
+- **Next Scheduled Task:** `TASK-036` — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`) (`feat/TASK-036-admin-dispatch-customers`).

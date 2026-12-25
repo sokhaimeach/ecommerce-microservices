@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`34 COMPLETED`, `8 NOT_STARTED`)  
+**Total Tasks:** 42 (`35 COMPLETED`, `7 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -360,12 +360,13 @@
 ### Module: Admin Fulfillment, Payments, Dispatch, Reports, Settings & RBAC (`Milestone M10`)
 
 #### `TASK-035` — Admin Order Management, Packing Slips & Payment Management Module
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-017`, `TASK-018`, `TASK-033`
 - **Description:** Redesign `/orders`, quick-inspect `<ec-drawer>`, and `/orders/:orderNumber` (decomposing 600+ line components) with state-machine-filtered legal status transition controls, cancellation stock-release confirmation dialog, and printable Packing Slip; build the new **Payment Management (`/payments`)** module wired to `/api/v1/payments/admin/*` featuring KHQR vs COD KPI cards, filterable payment ledger, immutable `PaymentTransaction` audit drawer, live Bakong MD5 re-verify trigger, and COD cash-collection/refund reconciliation dialog.
 - **Acceptance Criteria:** Only legal next order statuses are selectable; staff can inspect full Bakong KHQR/COD transaction logs and reconcile COD payments end-to-end against `payment-service`.
 - **Testing Requirements:** Vitest tests for legal state-transition button rendering, payment ledger filtering, and COD reconciliation workflow.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-035-admin-orders-payments-module` (commit `7492978`) merged into `development` (`a6a3de4`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `30/30` Vitest tests pass across 15 files including `order-state-machine.spec.ts` and `payments-page.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-036` — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`)
 - **Status:** `NOT_STARTED`
