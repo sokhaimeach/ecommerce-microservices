@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`31 COMPLETED`, `11 NOT_STARTED`)  
+**Total Tasks:** 42 (`32 COMPLETED`, `10 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -331,12 +331,13 @@
 ### Module: Admin Workspace, Overview & Merchandising (`Milestone M9`)
 
 #### `TASK-032` — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-025`
 - **Description:** Redesign `AdminLoginPageComponent` (removing hardcoded `admin@clothes.ec` / `AdminPassword123!` credentials) with server-verified `adminGuard` (`GET /users/me/` fail-closed); redesign `<app-admin-shell>` with approved SVG brand lockup, 4-group collapsible sidebar covering all 12 modules + live actionable queue badge, sticky topbar with `Ctrl+K` command search `<ec-dialog>`, gateway readiness badge, `<ec-theme-toggle>` (Light/Dark), `<ec-breadcrumbs>`, explicit amber offline-fixture warning banner, and deletion of dead `admin-bottom-nav.ts`.
 - **Acceptance Criteria:** Admin login form starts empty; tampered client `localStorage` without staff JWT is rejected by `adminGuard`; all 12 module navigation routes and Light/Dark workspace modes function cleanly across desktop and mobile off-canvas viewports.
 - **Testing Requirements:** Vitest tests for `adminGuard` fail-closed check, sidebar collapse/drawer keyboard navigation, and `Ctrl+K` command dialog.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-032-admin-shell-command-search-login` (commit `21fec39`) merged into `development` (`c7ad097`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `19/19` Vitest tests pass across 8 test files including `admin-auth.guard.spec.ts`, `admin-login-page.spec.ts`, `admin-sidebar.spec.ts`, and `admin-command-dialog.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-033` — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign
 - **Status:** `NOT_STARTED`

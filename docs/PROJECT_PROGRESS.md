@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase H (`Milestone M9` — `NOT_STARTED` `0/3`; `Milestone M8` **COMPLETED** `3/3`)  
-**Current Milestone:** `M9` — Admin Workspace Shell (Light/Dark), Overview & Merchandising (`TASK-032` Ready)  
-**Overall Progress:** `31 / 42 Tasks Completed (73.8%)` · `8 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase H (`Milestone M9` — `IN_PROGRESS` `1/3`; `Milestone M8` **COMPLETED** `3/3`)  
+**Current Milestone:** `M9` — Admin Workspace Shell (Light/Dark), Overview & Merchandising (`TASK-033` Ready)  
+**Overall Progress:** `32 / 42 Tasks Completed (76.2%)` · `8 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-25`
 
 ---
 
-## 1. Completed Tasks (`31 / 42`)
+## 1. Completed Tasks (`32 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -41,15 +41,16 @@
 - [x] **`TASK-029`** — Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign (Branch `feat/TASK-029-storefront-cart-wishlist-checkout-khqr-cod`, commit `86568a2`, merged into `development` `4d832e7`; `apps/web` `37/37` tests + zero-warning build pass)
 - [x] **`TASK-030`** — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign (Branch `feat/TASK-030-storefront-auth-profile-addresses-orders`, commit `0447dfc`, merged into `development` `ad5628f`; `apps/web` `40/40` tests + zero-warning build pass)
 - [x] **`TASK-031`** — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign (Branch `feat/TASK-031-storefront-invoice-tracking-rider`, commit `9876acb`, merged into `development` `a1402d3`; `apps/web` `44/44` tests + zero-warning build pass)
+- [x] **`TASK-032`** — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign (Branch `feat/TASK-032-admin-shell-command-search-login`, commit `21fec39`, merged into `development` `c7ad097`; `apps/admin` `19/19` tests + zero-warning build pass)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-032` — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-032-admin-shell-command-search-login` from `development`).
-- **Next Task:** **`TASK-033` — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign** (`Milestone M9`).
+- **Current Task:** **`TASK-033` — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-033-admin-dashboard-real-trajectory` from `development`).
+- **Next Task:** **`TASK-034` — Admin Product Management, Category CRUD & Inventory Ledger Redesign** (`Milestone M9`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-031` & **`Milestone M8` (`3/3`)** (finishing Phase G Customer Storefront Redesign): added `riderAuthGuard` protecting `/rider/:trackingNumber`; redesigned `/invoice/:orderId` (removed `lastOrder` fallback bug, added branded monochrome SVG print header and XSS-safe `buildSafeInvoiceHtml` export); redesigned `/tracking` & `/tracking/:trackingNumber` (5-stage vertical fulfillment stepper, masked recipient privacy card, Leaflet/OSRM route map) and `/rider/:trackingNumber` courier telemetry console; merged into `development` (`a1402d3`).
+- **Last Completed Work:** Completed `TASK-032` (`Milestone M9` `1/3`): removed hardcoded admin credentials from `AdminLoginPageComponent`, hardened `adminGuard` & `AdminAuthService.verifyCurrentSession()` to fail-closed against `GET /api/v1/users/me/`, redesigned `<app-admin-shell>` with Light/Dark `@ec/ui` tokens, 4-group 12-module collapsible sidebar + mobile `<ec-drawer>` + live pending order badge, sticky topbar with `Ctrl+K` `<app-admin-command-dialog>`, gateway readiness badge, `<ec-theme-toggle>`, `<ec-breadcrumbs>`, amber offline-fixture warning banner, and deleted dead `admin-bottom-nav.ts`; merged into `development` (`c7ad097`).
 
 ---
 
@@ -65,7 +66,7 @@
 | **`M6`** | **Approved Brand SVG Assets & `@ec/ui` Design System** | `TASK-022` – `TASK-025` | **COMPLETED (`4/4`)** |
 | **`M7`** | **Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP** | `TASK-026` – `TASK-028` | **COMPLETED (`3/3`)** |
 | **`M8`** | **Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking** | `TASK-029` – `TASK-031` | **COMPLETED (`3/3`)** |
-| `M9` | Admin Workspace Shell (Light/Dark), Overview & Merchandising | `TASK-032` – `TASK-034` | `NOT_STARTED` |
+| `M9` | Admin Workspace Shell (Light/Dark), Overview & Merchandising | `TASK-032` – `TASK-034` | `IN_PROGRESS (1/3)` |
 | `M10` | Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC | `TASK-035` – `TASK-037` | `NOT_STARTED` |
 | `M11` | Backend Security, API & 50-Worker Concurrency QA | `TASK-038` | `NOT_STARTED` |
 | `M12` | Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA | `TASK-039` | `NOT_STARTED` |
@@ -79,7 +80,7 @@
 
 1. **[RESOLVED - SEC]** `user-service` raw-email Google OAuth takeover, writable `is_staff`/`is_active` on `/users/me/`, IDOR on `/users/<id>/`, missing logout/refresh rotation, and missing OAuth CSRF `state` validation -> Remediated & regression-tested in `TASK-012` (`2554eb1`).
 2. **[CRITICAL - SEC]** Client-supplied `unit_price` trusted at checkout, `X-Skip-Stock-Reservation` bypass, unauthenticated `/payments/<id>/verify/`, and unconditional `"Simulate Bakong Pay"` UI button -> Scheduled in `TASK-011`, `TASK-016`, `TASK-018`, `TASK-029`.
-3. **[CRITICAL - SEC]** Hardcoded `admin@clothes.ec` login credentials in `admin-login-page.ts` -> Scheduled in `TASK-032` *(plaintext K8s `services-secrets.yaml` and Grafana `"admin123"` remediated in `TASK-006`)*.
+3. **[RESOLVED - SEC]** Hardcoded `admin@clothes.ec` / `AdminPassword123!` login credentials in `admin-login-page.ts` and fail-open `adminGuard` -> Remediated & regression-tested in `TASK-032` (`c7ad097`) *(plaintext K8s `services-secrets.yaml` and Grafana `"admin123"` remediated in `TASK-006`)*.
 4. **[HIGH - DATA]** Abandoned 15-minute `StockReservation` locks never expire & concurrent `/release/` lacks row lock -> Scheduled in `TASK-015`, `TASK-020`.
 5. **[HIGH - UI/BRAND]** Generic `"C"` box placeholder logo, inconsistent typography, missing Dark Mode, 1,252-line monolithic components, `localStorage`-only `/profile` & Cart, hardcoded fake Admin Sales Trajectory chart & Fleet Dispatch couriers, and missing Admin `Payments`, `Reports`, `Settings`, and `Users/Roles` modules -> Scheduled in `TASK-013`–`TASK-018` and `TASK-022`–`TASK-037`.
 6. **[HIGH - K8S]** Stateless K8s `postgres` without PVC/init script, `gateway` missing `nginx.conf`, `Ingress` `rewrite-target: /` bug, and missing `/metrics` endpoints -> Scheduled in `TASK-011`, `TASK-040`, `TASK-041`.

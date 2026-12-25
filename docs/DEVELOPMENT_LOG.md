@@ -428,3 +428,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Redesigned `/rider/:trackingNumber` courier GPS broadcast console with `<ec-card>`, `<ec-badge>`, `<ec-button>`, and `<ec-alert>`.
   - Verified `apps/web` (`lint` pass, `44/44` Vitest tests pass including 4 new tests in `invoice-tracking-rider.spec.ts`, zero-warning prod `build` pass).
 - **Next Scheduled Task:** `TASK-032` — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign (`Phase H` / `Milestone M9` `1/3`).
+
+---
+
+## `2026-12-25` — `TASK-032`: Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign
+
+- **Phase / Milestone:** `Phase H` / `Milestone M9` (`TASK-032` -> `COMPLETED`, `1/3`)
+- **Branch:** `feat/TASK-032-admin-shell-command-search-login` (commit `21fec39`, merged into `development` via `c7ad097` explicit `--no-ff` merge)
+- **Summary of Engineering Work:**
+  - Hardened `AdminAuthService.verifyCurrentSession()` to fail-closed against `GET /api/v1/users/me/` (clearing tampered or non-staff `localStorage` sessions) and wired `adminGuard` + `guestAdminGuard` to enforce server verification.
+  - Redesigned `AdminLoginPageComponent` using Reactive Forms and `@ec/ui` primitives (`<ec-card>`, `<ec-form-field>`, `<ec-input>`, `<ec-button>`, `<ec-alert>`, `<ec-theme-toggle>`), removing hardcoded `admin@clothes.ec` / `AdminPassword123!` credentials and adding accessible password visibility toggle.
+  - Redesigned `<app-admin-shell>`, `<app-admin-sidebar>`, `<app-admin-header>`, `<app-admin-page-header>`, and `<app-admin-footer>` using semantic `@ec/ui` Light/Dark tokens (`--ec-bg-canvas`, `--ec-bg-surface`, `--ec-border-subtle`, `--ec-accent-primary`), 4-group 12-module collapsible rail + mobile `<ec-drawer>` + live pending order queue badge, sticky topbar with `Ctrl+K` `<app-admin-command-dialog>` (`<ec-dialog>`), gateway readiness badge, `<ec-theme-toggle>`, `<ec-breadcrumbs>`, `<ec-toast-region>`, and amber `<ec-alert tone="warning">` offline-fixture warning banner.
+  - Registered all 12 admin module routes in `app.routes.ts` (with honest `AdminModulePlaceholderPageComponent` views for Milestone M10 routes `/payments`, `/reports`, `/settings`, `/users`) and deleted dead `admin-bottom-nav.ts`.
+- **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` exit `0`), `corepack pnpm --filter admin test` (`8/8` files, `19/19` Vitest tests passed), and `corepack pnpm --filter admin build` (zero-warning prod build).
+- **Next Scheduled Task:** `TASK-033` — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign (`feat/TASK-033-admin-dashboard-real-trajectory`).
