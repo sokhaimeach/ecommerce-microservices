@@ -336,7 +336,7 @@ export class PredictiveSearchDrawerComponent {
 
   protected navigateToCategory(slug: string): void {
     this.closeDrawer();
-    void this.router.navigate(['/catalog'], { queryParams: { category: slug } });
+    void this.router.navigate(['/categories', slug]);
   }
 
   protected navigateToQueryResults(): void {
@@ -346,7 +346,7 @@ export class PredictiveSearchDrawerComponent {
     }
     this.saveRecentSearch(trimmed);
     this.closeDrawer();
-    void this.router.navigate(['/catalog'], { queryParams: { search: trimmed } });
+    void this.router.navigate(['/search'], { queryParams: { q: trimmed } });
   }
 
   protected navigateToFullCatalog(): void {

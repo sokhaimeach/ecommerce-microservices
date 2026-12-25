@@ -9,9 +9,21 @@ export const routes: Routes = [
   },
   {
     path: 'catalog',
-    title: 'Store Catalog | Clothes™',
+    title: 'Store Catalog | CLOTHES',
     loadComponent: () =>
       import('./features/catalog/catalog-page').then((m) => m.CatalogPageComponent),
+  },
+  {
+    path: 'categories/:slug',
+    title: 'Category Collection | CLOTHES',
+    loadComponent: () =>
+      import('./features/category/category-page').then((m) => m.CategoryPageComponent),
+  },
+  {
+    path: 'search',
+    title: 'Search Catalog | CLOTHES',
+    loadComponent: () =>
+      import('./features/search/search-page').then((m) => m.SearchPageComponent),
   },
   {
     path: 'products/:id',

@@ -196,11 +196,103 @@ export function transformDjangoProduct(item: DjangoProductResponse): Product {
   };
 }
 
+export interface CatalogQueryParams {
+  department?: string;
+  audience?: string;
+  category?: string;
+  subcategory?: string;
+  search?: string;
+  sort?: string;
+  size?: string;
+  in_stock?: string | boolean;
+  page?: number;
+  page_size?: number;
+}
+
+export interface CatalogPageResult {
+  readonly items: readonly Product[];
+  readonly total: number;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
   readonly catalogSource = signal<'api' | 'fixtures'>('api');
+
+  async fetchCatalogPage(params?: CatalogQueryParams): Promise<CatalogPageResult> {
+    const page = params?.page && params.page > 0 ? params.page : 1;
+    const pageSize = params?.page_size && params.page_size > 0 ? params.page_size : 12;
+
+    try {
+      let httpParams = new HttpParams()
+        .set('page', String(page))
+        .set('page_size', String(pageSize));
+      if (params) {
+        Object.entries(params).forEach(([key, val]) => {
+          if (
+            key !== 'page' &&
+            key !== 'page_size' &&
+            val !== undefined &&
+            val !== null &&
+            val !== '' &&
+            val !== 'all'
+          ) {
+            httpParams = httpParams.set(key, String(val));
+          }
+        });
+      }
+
+      const data = await firstValueFrom(
+        this.http.get<
+          | { count?: number; results?: DjangoProductResponse[] }
+          | DjangoProductResponse[]
+        >(`${this.base}/catalog/products/`, { params: httpParams }),
+      );
+
+      this.catalogSource.set('api');
+      if (Array.isArray(data)) {
+        const mapped = data.map(transformDjangoProduct);
+        return {
+          items: mapped,
+          total: mapped.length,
+          page,
+          pageSize,
+        };
+      }
+
+      const results = (data.results || []).map(transformDjangoProduct);
+      const total = typeof data.count === 'number' ? data.count : results.length;
+      return {
+        items: results,
+        total,
+        page,
+        pageSize,
+      };
+    } catch (error) {
+      if (!environment.production && environment.enableOfflineFixtures) {
+        this.catalogSource.set('fixtures');
+        const all = getCatalogFixtures({
+          department: params?.department,
+          audience: params?.audience,
+          category: params?.category,
+          subcategory: params?.subcategory,
+          search: params?.search,
+          sort: params?.sort,
+        });
+        const start = (page - 1) * pageSize;
+        return {
+          items: all.slice(start, start + pageSize),
+          total: all.length,
+          page,
+          pageSize,
+        };
+      }
+      throw error;
+    }
+  }
 
   async fetchCatalogProducts(params?: {
     department?: string;

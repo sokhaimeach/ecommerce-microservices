@@ -32,9 +32,9 @@ const MEGA_MENU_GROUPS: Readonly<Record<Exclude<MegaMenuKey, null>, {
     description: 'Breathable linen shirting, heavyweight organic cotton tees, and tailored trousers.',
     links: [
       { label: 'All Men', queryParams: { audience: 'men' } },
-      { label: 'Tops & Shirts', queryParams: { audience: 'men', dept: 'clothing', subcategory: 'tops' } },
-      { label: 'Trousers & Bottoms', queryParams: { audience: 'men', dept: 'clothing', subcategory: 'bottoms' } },
-      { label: 'Outerwear', queryParams: { audience: 'men', dept: 'clothing', subcategory: 'outerwear' } },
+      { label: 'Tops & Shirts', queryParams: { audience: 'men', dept: 'clothes', subcategory: 'tops' } },
+      { label: 'Trousers & Bottoms', queryParams: { audience: 'men', dept: 'clothes', subcategory: 'bottoms' } },
+      { label: 'Outerwear', queryParams: { audience: 'men', dept: 'clothes', subcategory: 'outerwear' } },
       { label: "Men's Footwear", queryParams: { audience: 'men', dept: 'shoes' } },
     ],
   },
@@ -43,9 +43,9 @@ const MEGA_MENU_GROUPS: Readonly<Record<Exclude<MegaMenuKey, null>, {
     description: 'Fluid natural flax silhouettes and structured everyday essentials for Phnom Penh.',
     links: [
       { label: 'All Women', queryParams: { audience: 'women' } },
-      { label: 'Tops & Blouses', queryParams: { audience: 'women', dept: 'clothing', subcategory: 'tops' } },
-      { label: 'Dresses & Sets', queryParams: { audience: 'women', dept: 'clothing', subcategory: 'dresses' } },
-      { label: 'Trousers & Skirts', queryParams: { audience: 'women', dept: 'clothing', subcategory: 'bottoms' } },
+      { label: 'Tops & Blouses', queryParams: { audience: 'women', dept: 'clothes', subcategory: 'tops' } },
+      { label: 'Dresses & Sets', queryParams: { audience: 'women', dept: 'clothes', subcategory: 'dresses' } },
+      { label: 'Trousers & Skirts', queryParams: { audience: 'women', dept: 'clothes', subcategory: 'bottoms' } },
       { label: "Women's Footwear", queryParams: { audience: 'women', dept: 'shoes' } },
     ],
   },
@@ -281,7 +281,7 @@ const MEGA_MENU_GROUPS: Readonly<Record<Exclude<MegaMenuKey, null>, {
                       <button
                         type="button"
                         class="w-full truncate rounded-[6px] px-2.5 py-1.5 text-left text-sm text-ec-ink-secondary transition-colors hover:bg-ec-subtle hover:text-ec-ink"
-                        (click)="navigateWithQuery({ category: cat.slug })"
+                        (click)="navigateToCategory(cat.slug)"
                       >
                         {{ cat.name }}
                       </button>
@@ -426,5 +426,10 @@ export class HeaderComponent {
   protected navigateWithQuery(queryParams: Readonly<Record<string, string>>): void {
     this.closeMegaMenu();
     void this.router.navigate(['/catalog'], { queryParams });
+  }
+
+  protected navigateToCategory(slug: string): void {
+    this.closeMegaMenu();
+    void this.router.navigate(['/categories', slug]);
   }
 }
