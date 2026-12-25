@@ -10,6 +10,7 @@
     "module": "preserve",
     "paths": {
       "@ec/types": ["../../packages/types/src/index.ts"],
+      "@ec/ui": ["../../packages/ui/src/index.ts"],
       "@/*": ["./src/*"]
     }
   },

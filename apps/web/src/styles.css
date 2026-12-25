@@ -1,39 +1,40 @@
 @import 'tailwindcss';
+@import '../../../packages/ui/styles/theme-storefront.css';
 
 :root {
-  --canvas: #fafaf8;
-  --charcoal: #1a1a1a;
-  --surface: #f4f4f0;
-  --border: #ececec;
-  --border-strong: #d9d9d9;
-  --placeholder: #6b7280;
+  --canvas: var(--ec-bg-canvas);
+  --charcoal: var(--ec-text-primary);
+  --surface: var(--ec-bg-subtle);
+  --border: var(--ec-border-subtle);
+  --border-strong: var(--ec-border-strong);
+  --placeholder: var(--ec-text-muted);
 
-  --accent-terracotta: #a35c49;
-  --accent-terracotta-dark: #8c4e3e;
-  --sage-forest: #2b5b3c;
-  --rose-tint: #f9b8b8;
-  --status-error: #e74c3c;
-  --status-sale: #dc2626;
+  --accent-terracotta: var(--ec-accent-primary);
+  --accent-terracotta-dark: var(--ec-accent-hover);
+  --sage-forest: var(--ec-status-success-text);
+  --rose-tint: var(--ec-status-danger-border);
+  --status-error: var(--ec-status-danger-text);
+  --status-sale: var(--ec-status-danger-solid);
 
-  --ink: var(--charcoal);
-  --ink-soft: #525866;
-  --paper: #ffffff;
-  --backdrop: var(--canvas);
-  --backdrop-hi: #ffffff;
-  --backdrop-lo: var(--surface);
+  --ink: var(--ec-text-primary);
+  --ink-soft: var(--ec-text-secondary);
+  --paper: var(--ec-bg-surface);
+  --backdrop: var(--ec-bg-canvas);
+  --backdrop-hi: var(--ec-bg-surface);
+  --backdrop-lo: var(--ec-bg-subtle);
 
-  --ctrl-red: var(--accent-terracotta);
+  --ctrl-red: var(--ec-accent-primary);
 
   --chrome-hi: #ffffff;
   --chrome-mid: #d4d4d8;
   --chrome-lo: #71717a;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-expo: var(--ec-ease-out);
 
   --background: var(--backdrop);
   --foreground: var(--ink);
-  --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: var(--ec-font-sans);
+  --font-sans: var(--ec-font-sans);
 }
 
 @theme inline {

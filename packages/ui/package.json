@@ -1,0 +1,22 @@
+{
+  "name": "@ec/ui",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/tokens.css": "./styles/tokens.css",
+    "./styles/theme-storefront.css": "./styles/theme-storefront.css",
+    "./styles/theme-admin.css": "./styles/theme-admin.css"
+  },
+  "peerDependencies": {
+    "@angular/common": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/forms": "^21.2.0"
+  },
+  "devDependencies": {
+    "@ec/typescript-config": "workspace:*",
+    "typescript": "^5"
+  }
+}
