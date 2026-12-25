@@ -1,6 +1,8 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { CartItem } from '@ec/types';
 import { getStorageItem, setStorageItem } from '../utils/storage';
+import { computeFreeShippingProgress } from '../validators/cambodia.validators';
+import { ApiService } from './api.service';
 import { ToastService } from './toast.service';
 
 const CART_STORAGE_KEY = 'cart';
@@ -32,6 +34,7 @@ function matchesItem(item: CartItem, idOrProductId: string | number): boolean {
 @Injectable({ providedIn: 'root' })
 export class CartService {
   private readonly toast = inject(ToastService);
+  private readonly api = inject(ApiService);
 
   private readonly initialItems = getStorageItem<CartItem[]>(CART_STORAGE_KEY, []).map((item) => ({
     ...item,
@@ -71,6 +74,9 @@ export class CartService {
   );
   readonly selectedTax = computed(() => 0);
   readonly selectedTotal = computed(() => this.selectedSubtotal());
+  readonly freeShippingProgress = computed(() =>
+    computeFreeShippingProgress(this.selectedSubtotal()),
+  );
   readonly isAllSelected = computed(
     () => this.items().length > 0 && this.items().every((item) => item.selected !== false),
   );
@@ -84,6 +90,11 @@ export class CartService {
 
   openDrawer(): void {
     this.isDrawerOpen.set(true);
+  }
+
+  async mergeGuestCartOnLogin(): Promise<boolean> {
+    const merged = await this.api.mergeServerCart();
+    return merged !== null;
   }
 
   closeDrawer(): void {

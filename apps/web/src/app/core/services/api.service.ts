@@ -465,12 +465,83 @@ export class ApiService {
     );
   }
 
-  async verifyPayment(paymentId: string): Promise<Record<string, unknown>> {
+  async verifyPayment(paymentId: string): Promise<{
+    payment_id?: string;
+    status?: 'PENDING' | 'COMPLETED' | 'FAILED';
+    order_number?: string;
+    detail?: string;
+  }> {
     return firstValueFrom(
-      this.http.post<Record<string, unknown>>(`${this.base}/payments/${paymentId}/verify/`, {
-        status: 'PAID',
-      }),
+      this.http.post<{
+        payment_id?: string;
+        status?: 'PENDING' | 'COMPLETED' | 'FAILED';
+        order_number?: string;
+        detail?: string;
+      }>(`${this.base}/payments/${paymentId}/verify/`, {}),
     );
+  }
+
+  async sandboxConfirmPayment(paymentId: string): Promise<{
+    payment_id?: string;
+    status?: 'PENDING' | 'COMPLETED' | 'FAILED';
+    order_number?: string;
+  }> {
+    return firstValueFrom(
+      this.http.post<{
+        payment_id?: string;
+        status?: 'PENDING' | 'COMPLETED' | 'FAILED';
+        order_number?: string;
+      }>(`${this.base}/payments/${paymentId}/sandbox-confirm/`, {}),
+    );
+  }
+
+  async mergeServerCart(): Promise<Record<string, unknown> | null> {
+    try {
+      return await firstValueFrom(
+        this.http.post<Record<string, unknown>>(`${this.base}/cart/merge/`, {}),
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  async fetchSavedAddresses(): Promise<
+    Array<{
+      id: number;
+      label?: string;
+      recipient_name: string;
+      phone: string;
+      city_province: string;
+      khan_district?: string;
+      sangkat_commune?: string;
+      street_address: string;
+      landmark?: string;
+      is_default?: boolean;
+    }>
+  > {
+    try {
+      const res = await firstValueFrom(
+        this.http.get<
+          | { results?: Array<Record<string, unknown>> }
+          | Array<Record<string, unknown>>
+        >(`${this.base}/addresses/`),
+      );
+      const list = Array.isArray(res) ? res : res.results || [];
+      return list as Array<{
+        id: number;
+        label?: string;
+        recipient_name: string;
+        phone: string;
+        city_province: string;
+        khan_district?: string;
+        sangkat_commune?: string;
+        street_address: string;
+        landmark?: string;
+        is_default?: boolean;
+      }>;
+    } catch {
+      return [];
+    }
   }
 
   async fetchOrderDetail(orderNumber: string, token?: string): Promise<Order | null> {

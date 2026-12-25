@@ -1,208 +1,201 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Audience, WishlistItem } from '@ec/types';
+import {
+  EcButtonComponent,
+  EcButtonLinkDirective,
+  EcDialogComponent,
+  EcEmptyStateComponent,
+  EcMoneyComponent,
+} from '@ec/ui';
 import { CartService } from '../../core/services/cart.service';
 import { WishlistService } from '../../core/services/wishlist.service';
 
 @Component({
   selector: 'app-wishlist-page',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe],
+  imports: [
+    RouterLink,
+    EcMoneyComponent,
+    EcButtonComponent,
+    EcButtonLinkDirective,
+    EcEmptyStateComponent,
+    EcDialogComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen bg-backdrop py-10 sm:py-14">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
-          <div>
-            <span class="type-label text-[11px] uppercase tracking-widest text-ctrl-red font-semibold">
-              Saved Archive
-            </span>
-            <h1 class="type-display mt-1 text-3xl sm:text-4xl font-bold text-ink">
-              Curated Wishlist ({{ wishlist.itemCount() }})
-            </h1>
-          </div>
-
-          @if (wishlist.items().length > 0) {
-            <div class="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                (click)="moveAllToBag()"
-                class="type-label bg-ink px-5 py-2.5 text-xs uppercase tracking-wider text-paper hover:bg-ink-soft cursor-pointer"
-              >
-                Move All to Bag
-              </button>
-              <button
-                type="button"
-                (click)="isClearModalOpen.set(true)"
-                class="type-label border border-border bg-paper px-4 py-2.5 text-xs uppercase tracking-wider text-ink-soft hover:text-ctrl-red hover:border-ctrl-red cursor-pointer"
-              >
-                Clear All
-              </button>
-            </div>
-          }
+    <div class="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+      <header
+        class="flex flex-col justify-between gap-4 border-b border-ec-border pb-6 sm:flex-row sm:items-end"
+      >
+        <div>
+          <h1
+            class="text-ec-ink"
+            style="font-family: var(--ec-font-display); font-size: var(--ec-text-display-lg); line-height: 1.12;"
+          >
+            Saved Wishlist ({{ wishlist.itemCount() }})
+          </h1>
+          <p class="mt-1 text-sm text-ec-ink-secondary">
+            Move pieces directly to your bag with your selected size and SKU preserved.
+          </p>
         </div>
 
         @if (wishlist.items().length > 0) {
-          <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter wishlist by audience">
-            @for (tab of audienceTabs; track tab.key) {
-              <button
-                type="button"
-                (click)="activeAudience.set(tab.key)"
-                [attr.aria-pressed]="activeAudience() === tab.key"
-                [class]="
-                  'px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ' +
-                  (activeAudience() === tab.key
-                    ? 'border-ink bg-ink text-paper'
-                    : 'border-border bg-paper text-ink-soft hover:text-ink')
-                "
-              >
-                {{ tab.label }}
-              </button>
-            }
+          <div class="flex flex-wrap items-center gap-2.5">
+            <ec-button variant="primary" size="md" (pressed)="moveAllToBag()">
+              Move All to Bag
+            </ec-button>
+            <ec-button variant="outline" size="md" (pressed)="clearDialogOpen.set(true)">
+              Clear All
+            </ec-button>
           </div>
         }
+      </header>
 
-        @if (filteredItems().length === 0) {
-          <div class="mt-12 border border-border bg-paper p-12 text-center space-y-5 shadow-xs">
-            <h2 class="type-display text-2xl font-bold text-ink">
-              {{ wishlist.items().length === 0 ? 'No saved pieces yet.' : 'No pieces in this filter.' }}
-            </h2>
-            <p class="mx-auto max-w-md text-sm text-ink-soft">
-              Bookmark your favourite garments from the catalog to build your wardrobe rotation and
-              move them directly to your bag when ready.
-            </p>
-            <div class="pt-2">
-              <a
-                routerLink="/catalog"
-                class="type-label inline-flex items-center justify-center bg-ink px-8 py-3.5 text-xs uppercase tracking-widest text-paper hover:bg-ink-soft"
-              >
+      @if (wishlist.items().length > 0) {
+        <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter wishlist by audience">
+          @for (tab of audienceTabs; track tab.key) {
+            <button
+              type="button"
+              class="rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition-colors"
+              [class.border-ec-accent]="activeAudience() === tab.key"
+              [class.bg-ec-accent]="activeAudience() === tab.key"
+              [class.text-ec-accent-ink]="activeAudience() === tab.key"
+              [class.border-ec-border]="activeAudience() !== tab.key"
+              [class.bg-ec-surface]="activeAudience() !== tab.key"
+              [class.text-ec-ink-secondary]="activeAudience() !== tab.key"
+              [attr.aria-pressed]="activeAudience() === tab.key"
+              (click)="activeAudience.set(tab.key)"
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (filteredItems().length === 0) {
+        <div class="mt-10">
+          <ec-empty-state
+            [title]="wishlist.items().length === 0 ? 'No saved pieces yet' : 'No saved pieces in this filter'"
+            description="Bookmark garments from the catalog or product page to compare silhouettes and move them to your bag."
+          >
+            <div ecEmptyAction>
+              <a ecButton ecButtonVariant="primary" ecButtonSize="lg" routerLink="/catalog">
                 Browse Catalog
               </a>
             </div>
-          </div>
-        } @else {
-          <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            @for (item of filteredItems(); track item.productId) {
-              <article class="flex flex-col justify-between border border-border bg-paper shadow-xs">
-                <div class="relative aspect-[4/5] w-full overflow-hidden border-b border-border bg-canvas">
-                  <a [routerLink]="['/products', item.productId]" class="block h-full w-full">
-                    <img
-                      [src]="item.thumbnail"
-                      [alt]="item.title"
-                      class="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-105"
-                    />
-                  </a>
-                  <button
-                    type="button"
-                    (click)="wishlist.removeItem(item.productId)"
-                    [attr.aria-label]="'Remove ' + item.title + ' from wishlist'"
-                    class="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-paper/95 text-ink-soft hover:text-ctrl-red cursor-pointer"
+          </ec-empty-state>
+        </div>
+      } @else {
+        <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          @for (item of filteredItems(); track item.productId) {
+            <article
+              class="flex flex-col justify-between overflow-hidden rounded-[10px] border border-ec-border bg-ec-surface"
+            >
+              <a
+                [routerLink]="['/products', item.productId]"
+                class="block aspect-[4/5] w-full overflow-hidden bg-ec-subtle"
+              >
+                <img
+                  [src]="item.thumbnail || '/brand/logo-mark.svg'"
+                  [alt]="item.title"
+                  width="400"
+                  height="500"
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                />
+              </a>
+
+              <div class="flex flex-1 flex-col justify-between gap-3 p-4">
+                <div>
+                  <a
+                    [routerLink]="['/products', item.productId]"
+                    class="line-clamp-2 text-sm font-semibold text-ec-ink hover:text-ec-accent"
                   >
-                    ✕
-                  </button>
-                </div>
-
-                <div class="flex flex-1 flex-col justify-between p-4 space-y-4">
-                  <div>
-                    <span class="text-[10px] font-semibold uppercase tracking-widest text-ink-soft">
-                      {{ item.category }}
-                    </span>
-                    <a
-                      [routerLink]="['/products', item.productId]"
-                      class="mt-1 block text-sm font-semibold text-ink hover:text-ctrl-red line-clamp-2"
-                    >
-                      {{ item.title }}
-                    </a>
-                    <p class="mt-1.5 text-sm font-bold text-ink tabular-nums">
-                      {{ item.price | currency: 'USD' : 'symbol' : '1.2-2' }}
+                    {{ item.title }}
+                  </a>
+                  @if (item.sku) {
+                    <p class="mt-0.5 ec-tabular-nums text-[11px] text-ec-ink-secondary">
+                      SKU: {{ item.sku }}
                     </p>
-                  </div>
-
-                  <div class="space-y-2.5">
-                    <div>
-                      <label
-                        [for]="'wl-size-' + item.productId"
-                        class="block text-[10px] font-semibold uppercase tracking-wider text-ink-soft mb-1"
-                      >
-                        Size
-                      </label>
-                      <select
-                        [id]="'wl-size-' + item.productId"
-                        [value]="getSelectedSize(item)"
-                        (change)="setSelectedSize(item.productId, $any($event.target).value)"
-                        class="w-full border border-border bg-paper px-3 py-2 text-xs text-ink"
-                      >
-                        @for (s of item.sizes || ['S', 'M', 'L', 'XL']; track s) {
-                          <option [value]="s">{{ s }}</option>
-                        }
-                      </select>
-                    </div>
-
-                    <button
-                      type="button"
-                      (click)="moveToBag(item)"
-                      class="type-label w-full bg-ink py-2.5 text-xs uppercase tracking-wider text-paper hover:bg-ink-soft cursor-pointer"
-                    >
-                      Move to Bag
-                    </button>
+                  }
+                  <div class="mt-2">
+                    <ec-money [amountUsd]="item.price" size="sm" />
                   </div>
                 </div>
-              </article>
-            }
-          </div>
-        }
-      </div>
-    </div>
 
-    <dialog
-      #clearDialog
-      aria-labelledby="clear-wishlist-title"
-      closedby="any"
-      (close)="onNativeClose()"
-      (pointerdown)="onDialogPointerDown($event)"
-      (pointerup)="onDialogPointerUp($event)"
-      class="m-auto w-full max-w-sm border border-border bg-paper p-6 shadow-2xl"
-    >
-      <h2 id="clear-wishlist-title" class="type-display text-lg font-bold text-ink">
-        Clear Saved Wishlist?
-      </h2>
-      <p class="mt-2 text-xs leading-relaxed text-ink-soft">
-        This removes all {{ wishlist.itemCount() }} saved pieces from your wishlist archive. This
-        action cannot be undone.
-      </p>
-      <div class="mt-6 flex items-center justify-end gap-3">
-        <button
-          type="button"
-          autofocus
-          (click)="closeClearModal()"
-          class="type-label border border-border px-4 py-2 text-xs uppercase tracking-wider text-ink hover:bg-canvas cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          (click)="confirmClearWishlist()"
-          class="type-label bg-ctrl-red px-4 py-2 text-xs uppercase tracking-wider text-paper hover:opacity-90 cursor-pointer"
-        >
-          Clear All
-        </button>
-      </div>
-    </dialog>
+                @if (item.sizes && item.sizes.length > 0) {
+                  <div class="flex flex-wrap gap-1.5" aria-label="Select size">
+                    @for (sz of item.sizes; track sz) {
+                      <button
+                        type="button"
+                        class="min-w-8 rounded-[4px] border px-2 py-1 text-[11px] font-semibold"
+                        [class.border-ec-accent]="getSelectedSize(item) === sz"
+                        [class.bg-ec-subtle]="getSelectedSize(item) === sz"
+                        [class.border-ec-border]="getSelectedSize(item) !== sz"
+                        (click)="setItemSize(item.productId, sz)"
+                      >
+                        {{ sz }}
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="flex flex-col gap-2 pt-1">
+                  <ec-button
+                    variant="primary"
+                    size="sm"
+                    [fullWidth]="true"
+                    (pressed)="moveToBag(item)"
+                  >
+                    Move to Bag
+                  </ec-button>
+                  <ec-button
+                    variant="ghost"
+                    size="sm"
+                    [fullWidth]="true"
+                    (pressed)="wishlist.removeItem(item.productId)"
+                  >
+                    Remove
+                  </ec-button>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      <ec-dialog
+        [open]="clearDialogOpen()"
+        title="Clear Wishlist?"
+        size="sm"
+        (closed)="clearDialogOpen.set(false)"
+      >
+        <p class="text-sm text-ec-ink-secondary">
+          Remove all {{ wishlist.itemCount() }} saved pieces from your wishlist?
+        </p>
+        <div ecDialogFooter>
+          <ec-button variant="outline" size="sm" (pressed)="clearDialogOpen.set(false)">
+            Cancel
+          </ec-button>
+          <ec-button variant="danger" size="sm" (pressed)="confirmClearAll()">
+            Clear Wishlist
+          </ec-button>
+        </div>
+      </ec-dialog>
+    </div>
   `,
 })
 export class WishlistPageComponent {
   protected readonly wishlist = inject(WishlistService);
   private readonly cart = inject(CartService);
 
-  private readonly clearDialogRef = viewChild<ElementRef<HTMLDialogElement>>('clearDialog');
-
   protected readonly activeAudience = signal<'all' | Audience>('all');
-  protected readonly isClearModalOpen = signal(false);
-  private readonly selectedSizes = signal<Record<number, string>>({});
-  private pressedOutside = false;
+  protected readonly clearDialogOpen = signal<boolean>(false);
+  private readonly sizeOverrides = signal<Readonly<Record<number, string>>>({});
 
-  protected readonly audienceTabs: ReadonlyArray<{ key: 'all' | Audience; label: string }> = [
-    { key: 'all', label: 'All Saved' },
+  protected readonly audienceTabs: readonly { key: 'all' | Audience; label: string }[] = [
+    { key: 'all', label: 'All' },
     { key: 'men', label: 'Men' },
     { key: 'women', label: 'Women' },
     { key: 'unisex', label: 'Unisex' },
@@ -210,41 +203,32 @@ export class WishlistPageComponent {
 
   protected readonly filteredItems = computed(() => {
     const filter = this.activeAudience();
-    const list = this.wishlist.items();
-    if (filter === 'all') return list;
-    return list.filter((i) => i.audience === filter);
+    if (filter === 'all') {
+      return this.wishlist.items();
+    }
+    return this.wishlist.items().filter((item) => item.audience === filter);
   });
 
-  constructor() {
-    effect(() => {
-      const dialog = this.clearDialogRef()?.nativeElement;
-      if (!dialog) return;
-      if (this.isClearModalOpen() && !dialog.open) {
-        dialog.showModal();
-      } else if (!this.isClearModalOpen() && dialog.open) {
-        dialog.close();
-      }
-    });
+  protected getSelectedSize(item: WishlistItem): string | undefined {
+    return this.sizeOverrides()[item.productId] ?? item.selectedSize ?? item.sizes?.[0];
   }
 
-  protected getSelectedSize(item: WishlistItem): string {
-    return this.selectedSizes()[item.productId] || item.sizes?.[0] || 'M';
-  }
-
-  protected setSelectedSize(productId: number, size: string): void {
-    this.selectedSizes.update((prev) => ({ ...prev, [productId]: size }));
+  protected setItemSize(productId: number, size: string): void {
+    this.sizeOverrides.update((prev) => ({ ...prev, [productId]: size }));
   }
 
   protected moveToBag(item: WishlistItem): void {
-    const size = this.getSelectedSize(item);
     this.cart.addItem(
       {
         productId: item.productId,
-        selectedSize: size,
+        variantId: item.variantId,
+        sku: item.sku,
+        selectedSize: this.getSelectedSize(item),
+        selectedColor: item.selectedColor,
         title: item.title,
         price: item.price,
         thumbnail: item.thumbnail,
-        selected: true,
+        maxStock: item.stock,
       },
       1,
       item.stock,
@@ -255,51 +239,12 @@ export class WishlistPageComponent {
 
   protected moveAllToBag(): void {
     for (const item of [...this.filteredItems()]) {
-      this.cart.addItem(
-        {
-          productId: item.productId,
-          selectedSize: this.getSelectedSize(item),
-          title: item.title,
-          price: item.price,
-          thumbnail: item.thumbnail,
-          selected: true,
-        },
-        1,
-        item.stock,
-        false,
-      );
-      this.wishlist.removeItem(item.productId);
+      this.moveToBag(item);
     }
-    this.cart.openDrawer();
   }
 
-  protected closeClearModal(): void {
-    this.clearDialogRef()?.nativeElement.close();
-  }
-
-  protected confirmClearWishlist(): void {
+  protected confirmClearAll(): void {
     this.wishlist.clearWishlist();
-    this.closeClearModal();
-  }
-
-  protected onNativeClose(): void {
-    const dialog = this.clearDialogRef()?.nativeElement;
-    if (dialog) dialog.returnValue = '';
-    this.isClearModalOpen.set(false);
-  }
-
-  protected onDialogPointerDown(event: PointerEvent): void {
-    const dialog = this.clearDialogRef()?.nativeElement;
-    this.pressedOutside = Boolean(dialog && event.target === dialog);
-  }
-
-  protected onDialogPointerUp(event: PointerEvent): void {
-    const dialog = this.clearDialogRef()?.nativeElement;
-    if (this.pressedOutside && dialog && event.target === dialog) {
-      this.pressedOutside = false;
-      this.closeClearModal();
-      return;
-    }
-    this.pressedOutside = false;
+    this.clearDialogOpen.set(false);
   }
 }

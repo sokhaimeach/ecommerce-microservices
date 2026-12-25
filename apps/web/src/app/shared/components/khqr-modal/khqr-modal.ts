@@ -1,67 +1,75 @@
 import {
+  ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  OnDestroy,
+  DestroyRef,
   computed,
   effect,
   inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
+import * as QRCode from 'qrcode';
+import {
+  EcAlertComponent,
+  EcBadgeComponent,
+  EcButtonComponent,
+  EcDialogComponent,
+  EcMoneyComponent,
+} from '@ec/ui';
 import { environment } from '../../../../environments/environment';
 import { ApiService } from '../../../core/services/api.service';
 import { buildBakongKhqr } from '../../../core/utils/khqr';
 import { BakongKhqrCardComponent } from '../bakong-khqr-card/bakong-khqr-card';
 
+const RESERVATION_TTL_SECONDS = 15 * 60;
+const POLL_INTERVAL_MS = 3000;
+
 @Component({
   selector: 'app-khqr-modal',
   standalone: true,
-  imports: [BakongKhqrCardComponent],
+  imports: [
+    BakongKhqrCardComponent,
+    EcDialogComponent,
+    EcMoneyComponent,
+    EcBadgeComponent,
+    EcButtonComponent,
+    EcAlertComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog
-      #dialogEl
-      aria-labelledby="khqr-modal-title"
-      closedby="any"
-      (close)="onNativeClose()"
-      (pointerdown)="onDialogPointerDown($event)"
-      (pointerup)="onDialogPointerUp($event)"
-      class="m-auto w-full max-w-sm overflow-hidden border border-border bg-paper p-6 shadow-2xl text-center max-h-[92vh] overflow-y-auto"
+    <ec-dialog
+      [open]="open()"
+      title="NBC Bakong KHQR Payment"
+      size="md"
+      [preventClose]="isVerifying()"
+      (closed)="handleClose()"
     >
-      <div class="flex items-center justify-between border-b border-border pb-3">
-        <div class="flex items-center gap-2">
-          <span class="bg-ctrl-red text-paper font-bold text-[10px] px-2 py-0.5 tracking-wider uppercase">
-            KHQR
-          </span>
-          <h1 id="khqr-modal-title" class="type-label text-xs uppercase tracking-widest text-ink font-semibold">
-            Bakong Dynamic QR
-          </h1>
-        </div>
-        <button
-          type="button"
-          autofocus
-          (click)="requestClose()"
-          class="min-h-[44px] min-w-[44px] flex items-center justify-center text-ink-soft hover:text-ink text-sm cursor-pointer p-1"
-          aria-label="Close modal"
-        >
-          ✕
-        </button>
-      </div>
-
-      @if (isPaid()) {
-        <div class="py-12 space-y-4">
-          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-forest text-paper text-2xl font-bold animate-bounce">
-            ✓
-          </div>
-          <h2 class="type-display text-xl font-bold text-ink">Payment Confirmed!</h2>
-          <p class="text-xs text-ink-soft">
-            Settled via NBC Bakong Network. Generating official receipt...
+      @if (status() === 'paid') {
+        <div class="flex flex-col items-center gap-4 py-8 text-center">
+          <ec-badge status="PAID" [dot]="true" />
+          <h3 class="text-xl font-semibold text-ec-ink">Payment Confirmed</h3>
+          <p class="max-w-sm text-sm text-ec-ink-secondary">
+            Settled via NBC Bakong Network for order
+            <strong class="ec-tabular-nums text-ec-ink">{{ orderNumber() }}</strong>.
+            Opening your tax invoice...
           </p>
         </div>
       } @else {
-        <div class="mt-4 space-y-4">
-          <div class="py-1">
+        <div class="flex flex-col items-center gap-4">
+          <div class="flex w-full items-center justify-between gap-3 rounded-[6px] border border-ec-border bg-ec-subtle px-3.5 py-2.5 text-xs">
+            <div>
+              <span class="text-ec-ink-secondary">Order Ref: </span>
+              <strong class="ec-tabular-nums text-ec-ink">{{ orderNumber() }}</strong>
+            </div>
+            <ec-money
+              [amountUsd]="amountUsd()"
+              [amountKhr]="amountKhr()"
+              size="sm"
+            />
+          </div>
+
+          <div class="w-full max-w-xs">
             <app-bakong-khqr-card
               [payload]="activePayload()"
               [merchantName]="merchantName"
@@ -69,146 +77,265 @@ import { BakongKhqrCardComponent } from '../bakong-khqr-card/bakong-khqr-card';
               [amountKhr]="amountKhr()"
               currency="USD"
               [size]="210"
-              extraClass="shadow-md"
             />
           </div>
 
-          <div class="text-[11px] text-ink-soft">
-            Order Ref: <span class="font-bold text-ink tabular-nums">{{ orderNumber() }}</span>
-          </div>
-
-          <div class="space-y-1 text-xs">
-            @if (secondsRemaining() > 0) {
-              <div class="flex items-center justify-center gap-2 text-ink">
-                <span class="h-2 w-2 rounded-full bg-ctrl-red animate-ping" aria-hidden="true"></span>
-                <span class="font-bold tabular-nums">Awaiting Scan: {{ timeFormatted() }}</span>
+          <!-- Countdown & Live Polling Status -->
+          @if (status() === 'expired') {
+            <ec-alert tone="warning" title="Reservation expired" class="w-full">
+              The 15-minute stock reservation window has elapsed. Please return to checkout to
+              generate a fresh KHQR code.
+            </ec-alert>
+          } @else {
+            <div class="flex flex-col items-center gap-1 text-center">
+              <div class="flex items-center gap-2 text-xs font-semibold text-ec-ink">
+                <ec-badge status="PENDING" [dot]="true" />
+                <span class="ec-tabular-nums">Expires in {{ timeFormatted() }}</span>
               </div>
-              <p class="text-[11px] text-ink-soft leading-tight">
-                Scan with <strong>ABA Mobile</strong>, <strong>Wing</strong>,
-                <strong>ACLEDA</strong>, or any Bakong app.
+              <p class="text-xs text-ec-ink-secondary">
+                {{ statusMessage() }}
               </p>
+            </div>
+          }
 
-              <div class="pt-2">
-                <button
-                  type="button"
-                  [disabled]="isSimulating()"
-                  (click)="handleSimulatePayment()"
-                  class="w-full py-2.5 px-3 bg-forest hover:bg-forest/90 disabled:opacity-50 text-paper font-semibold text-xs uppercase tracking-wider rounded transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+          @if (errorMessage()) {
+            <ec-alert tone="danger" title="Verification error" class="w-full">
+              {{ errorMessage() }}
+            </ec-alert>
+          }
+
+          <!-- Action Controls -->
+          <div class="flex w-full flex-col gap-2 pt-1">
+            @if (status() !== 'expired') {
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <ec-button
+                  variant="primary"
+                  size="md"
+                  [fullWidth]="true"
+                  [loading]="isVerifying()"
+                  (pressed)="verifyNow()"
                 >
-                  @if (isSimulating()) {
-                    <span>Simulating NBC Clearing...</span>
-                  } @else {
-                    <span aria-hidden="true">✓</span>
-                    <span>Simulate Bakong Pay (Test Mode)</span>
-                  }
-                </button>
+                  Check Payment Status
+                </ec-button>
+                <ec-button
+                  variant="outline"
+                  size="md"
+                  [fullWidth]="true"
+                  (pressed)="downloadQrPng()"
+                >
+                  Download QR PNG
+                </ec-button>
               </div>
-            } @else {
-              <div class="rounded border border-amber-300 bg-amber-50 p-2.5 text-amber-900">
-                <p class="font-bold">QR Code Expired</p>
-                <p class="text-[11px] mt-0.5">The 5-minute payment session has timed out.</p>
-                <button
-                  type="button"
-                  (click)="secondsRemaining.set(300)"
-                  class="mt-2 px-3 py-1 bg-ink text-paper text-xs font-medium uppercase tracking-wider cursor-pointer hover:bg-ink-soft transition-colors"
+            }
+
+            @if (showSandboxButton()) {
+              <div class="mt-2 rounded-[6px] border border-ec-warning-border bg-ec-warning-bg p-3 text-center">
+                <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ec-warning-text">
+                  DEV SANDBOX · Non-Production Only
+                </p>
+                <ec-button
+                  variant="secondary"
+                  size="sm"
+                  [fullWidth]="true"
+                  [loading]="isVerifying()"
+                  (pressed)="confirmSandboxPayment()"
                 >
-                  Refresh Payment QR
-                </button>
+                  Confirm Dev Sandbox Payment
+                </ec-button>
               </div>
             }
           </div>
         </div>
       }
-    </dialog>
+    </ec-dialog>
   `,
 })
-export class KhqrModalComponent implements OnDestroy {
+export class KhqrModalComponent {
   private readonly api = inject(ApiService);
-  private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogEl');
+  private readonly destroyRef = inject(DestroyRef);
 
-  readonly isOpen = input.required<boolean>();
-  readonly paymentId = input.required<string>();
-  readonly orderNumber = input.required<string>();
-  readonly khqrPayload = input.required<string>();
-  readonly amountUsd = input.required<number>();
-  readonly amountKhr = input.required<number>();
+  readonly open = input<boolean>(false);
+  readonly orderNumber = input<string>('');
+  readonly amountUsd = input<number>(0);
+  readonly amountKhr = input<number>(0);
+  readonly paymentId = input<string | null>(null);
+  readonly khqrPayload = input<string | null>(null);
+  readonly allowSandbox = input<boolean>(false);
 
+  readonly paid = output<void>();
   readonly closed = output<void>();
-  readonly succeeded = output<string>();
 
-  protected readonly merchantName = environment.bakongMerchantName || 'DevClothes';
-  protected readonly secondsRemaining = signal(300);
-  protected readonly isPaid = signal(false);
-  protected readonly isSimulating = signal(false);
+  protected readonly merchantName = environment.bakongMerchantName || 'CLOTHES ATELIER';
+  protected readonly status = signal<'awaiting' | 'verifying' | 'paid' | 'expired'>('awaiting');
+  protected readonly secondsRemaining = signal<number>(RESERVATION_TTL_SECONDS);
+  protected readonly errorMessage = signal<string | null>(null);
 
-  private countdownTimer: ReturnType<typeof setInterval> | null = null;
-  private pollTimer: ReturnType<typeof setInterval> | null = null;
-  private successTimer: ReturnType<typeof setTimeout> | null = null;
-  private pressedOutside = false;
+  protected readonly isVerifying = computed(() => this.status() === 'verifying');
+  protected readonly showSandboxButton = computed(
+    () => !environment.production && this.allowSandbox() && this.status() !== 'expired' && Boolean(this.paymentId()),
+  );
 
   protected readonly activePayload = computed(() => {
-    const raw = this.khqrPayload();
-    if (raw) return raw;
+    const provided = this.khqrPayload();
+    if (provided && provided.trim().length > 0) {
+      return provided;
+    }
     return buildBakongKhqr({
-      accountId: environment.bakongAccountId || 'clothes@abaa',
+      accountId: environment.bakongAccountId || 'clothes_atelier@aclb',
       merchantName: this.merchantName,
       merchantCity: 'Phnom Penh',
       amount: this.amountUsd(),
       currency: 'USD',
-      billNumber: this.orderNumber(),
+      billNumber: this.orderNumber() || 'ORDER',
     }).qr;
   });
 
   protected readonly timeFormatted = computed(() => {
-    const total = this.secondsRemaining();
-    const m = Math.floor(total / 60)
-      .toString()
-      .padStart(2, '0');
-    const s = (total % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
+    const total = Math.max(0, this.secondsRemaining());
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   });
+
+  protected readonly statusMessage = computed(() => {
+    switch (this.status()) {
+      case 'verifying':
+        return 'Verifying transaction with Bakong...';
+      default:
+        return 'Scan with ABA Mobile, ACLEDA, Wing, or any Bakong app.';
+    }
+  });
+
+  private countdownTimer: ReturnType<typeof setInterval> | null = null;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     effect(() => {
-      const dialog = this.dialogRef()?.nativeElement;
-      const open = this.isOpen();
-      if (!dialog) return;
-
-      if (open && !dialog.open) {
-        this.isPaid.set(false);
-        this.secondsRemaining.set(300);
-        dialog.showModal();
-        this.startTimers();
-      } else if (!open && dialog.open) {
+      if (this.open()) {
+        this.startSession();
+      } else {
         this.stopTimers();
-        dialog.close();
       }
     });
+
+    this.destroyRef.onDestroy(() => this.stopTimers());
   }
 
-  private startTimers(): void {
+  protected async verifyNow(): Promise<void> {
+    const id = this.paymentId();
+    if (!id || this.status() === 'paid' || this.status() === 'expired') {
+      return;
+    }
+    this.status.set('verifying');
+    this.errorMessage.set(null);
+
+    try {
+      const res = await this.api.verifyPayment(id);
+      if (res.status === 'COMPLETED') {
+        this.handlePaid();
+      } else {
+        this.status.set('awaiting');
+        this.errorMessage.set('Payment not settled yet. Complete the transfer in your bank app and check again.');
+      }
+    } catch {
+      // Never auto-confirm payment on error!
+      this.status.set('awaiting');
+      this.errorMessage.set('Could not reach Bakong verification service. Please retry in a few seconds.');
+    }
+  }
+
+  protected async confirmSandboxPayment(): Promise<void> {
+    if (environment.production || !this.allowSandbox()) {
+      return;
+    }
+    const id = this.paymentId();
+    if (!id) {
+      return;
+    }
+    this.status.set('verifying');
+    this.errorMessage.set(null);
+
+    try {
+      const res = await this.api.sandboxConfirmPayment(id);
+      if (res.status === 'COMPLETED') {
+        this.handlePaid();
+      } else {
+        this.status.set('awaiting');
+        this.errorMessage.set('Sandbox confirmation did not settle payment.');
+      }
+    } catch {
+      this.status.set('awaiting');
+      this.errorMessage.set('Sandbox endpoint is disabled or unreachable.');
+    }
+  }
+
+  protected async downloadQrPng(): Promise<void> {
+    try {
+      const dataUrl = await QRCode.toDataURL(this.activePayload(), {
+        width: 512,
+        margin: 2,
+      });
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `khqr-${this.orderNumber() || 'payment'}.png`;
+      link.click();
+    } catch {
+      this.errorMessage.set('Unable to export QR image.');
+    }
+  }
+
+  protected handleClose(): void {
     this.stopTimers();
+    this.closed.emit();
+  }
+
+  private startSession(): void {
+    this.stopTimers();
+    this.status.set('awaiting');
+    this.secondsRemaining.set(RESERVATION_TTL_SECONDS);
+    this.errorMessage.set(null);
 
     this.countdownTimer = setInterval(() => {
-      this.secondsRemaining.update((prev) => (prev <= 1 ? 0 : prev - 1));
+      const next = this.secondsRemaining() - 1;
+      if (next <= 0) {
+        this.secondsRemaining.set(0);
+        this.status.set('expired');
+        this.stopTimers();
+      } else {
+        this.secondsRemaining.set(next);
+      }
     }, 1000);
 
-    const pid = this.paymentId();
-    if (pid) {
-      const poll = async () => {
-        if (this.isPaid()) return;
-        try {
-          const result = await this.api.checkPaymentStatus(pid);
-          if (result.status === 'COMPLETED') {
-            this.markPaid();
-          }
-        } catch {
-          // Silent failure during polling
-        }
-      };
-      void poll();
-      this.pollTimer = setInterval(() => void poll(), 3000);
+    if (this.paymentId()) {
+      this.pollTimer = setInterval(() => {
+        void this.pollStatus();
+      }, POLL_INTERVAL_MS);
     }
+  }
+
+  private async pollStatus(): Promise<void> {
+    const id = this.paymentId();
+    if (!id || this.status() === 'paid' || this.status() === 'expired') {
+      return;
+    }
+    try {
+      const res = await this.api.checkPaymentStatus(id);
+      if (res.status === 'COMPLETED') {
+        this.handlePaid();
+      } else if (res.status === 'FAILED') {
+        this.errorMessage.set('Payment failed or was cancelled. Please retry checkout.');
+        this.stopTimers();
+      }
+    } catch {
+      // Transient polling errors are tolerated until user manually checks or timer expires.
+    }
+  }
+
+  private handlePaid(): void {
+    this.stopTimers();
+    this.status.set('paid');
+    this.errorMessage.set(null);
+    this.paid.emit();
   }
 
   private stopTimers(): void {
@@ -220,80 +347,5 @@ export class KhqrModalComponent implements OnDestroy {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
     }
-    if (this.successTimer) {
-      clearTimeout(this.successTimer);
-      this.successTimer = null;
-    }
-  }
-
-  private markPaid(): void {
-    if (this.isPaid()) return;
-    this.isPaid.set(true);
-    this.stopTimers();
-    const orderNum = this.orderNumber();
-    this.successTimer = setTimeout(() => {
-      this.succeeded.emit(orderNum);
-    }, 1200);
-  }
-
-  protected async handleSimulatePayment(): Promise<void> {
-    const pid = this.paymentId();
-    if (!pid || this.isSimulating()) return;
-    this.isSimulating.set(true);
-    try {
-      await this.api.verifyPayment(pid);
-      this.markPaid();
-    } catch {
-      this.markPaid();
-    } finally {
-      this.isSimulating.set(false);
-    }
-  }
-
-  protected requestClose(): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (dialog?.open) {
-      dialog.close();
-    } else {
-      this.closed.emit();
-    }
-  }
-
-  protected onNativeClose(): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (dialog) dialog.returnValue = '';
-    this.stopTimers();
-    if (this.isOpen()) {
-      this.closed.emit();
-    }
-  }
-
-  private isOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
-    const r = dialog.getBoundingClientRect();
-    return (
-      event.clientX < r.left ||
-      event.clientX > r.right ||
-      event.clientY < r.top ||
-      event.clientY > r.bottom
-    );
-  }
-
-  protected onDialogPointerDown(event: PointerEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (!dialog) return;
-    this.pressedOutside = this.isOutsideDialog(event, dialog);
-  }
-
-  protected onDialogPointerUp(event: PointerEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (!dialog) return;
-    if (this.pressedOutside && this.isOutsideDialog(event, dialog)) {
-      this.requestClose();
-    }
-    this.pressedOutside = false;
-  }
-
-  ngOnDestroy(): void {
-    this.stopTimers();
   }
 }
