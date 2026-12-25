@@ -1,17 +1,18 @@
 @import 'tailwindcss';
+@import '../../../packages/ui/styles/theme-admin.css';
 
 :root {
-  --admin-canvas: #f4f6f9;
-  --admin-surface: #ffffff;
-  --admin-surface-subtle: #f8fafc;
-  --admin-border: #e2e8f0;
-  --admin-ink: #0f172a;
-  --admin-muted: #64748b;
-  --admin-primary: #944434;
-  --admin-primary-strong: #7e3729;
-  --admin-success: #047857;
-  --admin-warning: #b45309;
-  --admin-danger: #be123c;
+  --admin-canvas: var(--ec-bg-canvas);
+  --admin-surface: var(--ec-bg-surface);
+  --admin-surface-subtle: var(--ec-bg-subtle);
+  --admin-border: var(--ec-border-subtle);
+  --admin-ink: var(--ec-text-primary);
+  --admin-muted: var(--ec-text-secondary);
+  --admin-primary: var(--ec-accent-primary);
+  --admin-primary-strong: var(--ec-accent-hover);
+  --admin-success: var(--ec-status-success-text);
+  --admin-warning: var(--ec-status-warning-text);
+  --admin-danger: var(--ec-status-danger-text);
 }
 
 @theme inline {

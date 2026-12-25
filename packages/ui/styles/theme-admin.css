@@ -1,0 +1,42 @@
+/* ==========================================================================
+ * @ec/ui — Admin Operations Theme Binding (apps/admin)
+ * Compact operational density: 40px default controls, crisp table hierarchy.
+ * ========================================================================== */
+
+@import './tokens.css';
+
+:root,
+[data-surface='admin'] {
+  --ec-control-height-default: var(--ec-control-height-md);
+  --ec-input-font-size: var(--ec-text-body);
+  --ec-container-max: var(--ec-container-admin);
+}
+
+@theme inline {
+  --color-ec-canvas: var(--ec-bg-canvas);
+  --color-ec-surface: var(--ec-bg-surface);
+  --color-ec-subtle: var(--ec-bg-subtle);
+  --color-ec-elevated: var(--ec-bg-elevated);
+  --color-ec-ink: var(--ec-text-primary);
+  --color-ec-ink-secondary: var(--ec-text-secondary);
+  --color-ec-ink-muted: var(--ec-text-muted);
+  --color-ec-ink-inverse: var(--ec-text-inverse);
+  --color-ec-border: var(--ec-border-subtle);
+  --color-ec-border-strong: var(--ec-border-strong);
+  --color-ec-accent: var(--ec-accent-primary);
+  --color-ec-accent-hover: var(--ec-accent-hover);
+  --color-ec-accent-soft: var(--ec-accent-soft);
+  --color-ec-accent-ink: var(--ec-accent-ink);
+  --color-ec-success-text: var(--ec-status-success-text);
+  --color-ec-success-bg: var(--ec-status-success-bg);
+  --color-ec-success-border: var(--ec-status-success-border);
+  --color-ec-warning-text: var(--ec-status-warning-text);
+  --color-ec-warning-bg: var(--ec-status-warning-bg);
+  --color-ec-warning-border: var(--ec-status-warning-border);
+  --color-ec-danger-text: var(--ec-status-danger-text);
+  --color-ec-danger-bg: var(--ec-status-danger-bg);
+  --color-ec-danger-border: var(--ec-status-danger-border);
+  --color-ec-info-text: var(--ec-status-info-text);
+  --color-ec-info-bg: var(--ec-status-info-bg);
+  --color-ec-info-border: var(--ec-status-info-border);
+}
