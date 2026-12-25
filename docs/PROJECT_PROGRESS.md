@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase G (`Milestone M7` — `IN_PROGRESS` `1/3`; `Milestone M6` **COMPLETED** `4/4`)  
-**Current Milestone:** `M7` — Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP (`TASK-026` Completed; `TASK-027` Ready)  
-**Overall Progress:** `26 / 42 Tasks Completed (61.9%)` · `6 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase G (`Milestone M7` — `IN_PROGRESS` `2/3`; `Milestone M6` **COMPLETED** `4/4`)  
+**Current Milestone:** `M7` — Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP (`TASK-027` Completed; `TASK-028` Ready)  
+**Overall Progress:** `27 / 42 Tasks Completed (64.3%)` · `6 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-25`
 
 ---
 
-## 1. Completed Tasks (`26 / 42`)
+## 1. Completed Tasks (`27 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -36,15 +36,16 @@
 - [x] **`TASK-024`** — `packages/ui` (`@ec/ui`) Foundation: Light/Dark Theme Tokens, Buttons, Inputs & Forms (Branch `feat/TASK-024-ui-foundation-tokens-forms`, commit `539d349`, merged into `development` `e7ab4e8`; `apps/web` `17/17` tests + build & `apps/admin` `9/9` tests + zero-warning build pass)
 - [x] **`TASK-025`** — `packages/ui` (`@ec/ui`) Complex Primitives: Tables, Dialogs, Drawers, Cards, Feedback & Money (Branch `feat/TASK-025-ui-complex-primitives`, commit `8e60da9`, merged into `development` `acabd2d`; `apps/web` `22/22` tests + build & `apps/admin` `9/9` tests + zero-warning build pass)
 - [x] **`TASK-026`** — Storefront Global Shell, Mega-Menu, Predictive Search Drawer & Footer Redesign (Branch `feat/TASK-026-storefront-shell-header-search-footer`, commit `7051a7e`, merged into `development` `226a58e`; `apps/web` `26/26` tests + zero-warning build pass)
+- [x] **`TASK-027`** — Storefront Homepage, Product Catalog, Category Pages (`/categories/:slug`) & `/search` Redesign (Branch `feat/TASK-027-storefront-home-catalog-categories-search`, commit `0d21767`, merged into `development` `beba79a`; `apps/web` `31/31` tests + zero-warning build pass)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-027` — Storefront Homepage, Product Catalog, Category Pages (`/categories/:slug`) & `/search` Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-027-storefront-home-catalog-categories-search` from `development`).
-- **Next Task:** **`TASK-028` — Storefront Product Details Page (`/products/:slug`) Redesign** (`Milestone M7`).
+- **Current Task:** **`TASK-028` — Storefront Product Details Page (`/products/:slug`) Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-028-storefront-pdp-redesign` from `development`).
+- **Next Task:** **`TASK-029` — Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign** (`Milestone M8`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-026`: decomposed the 1,249-line `header.ts` into `<app-storefront-shell>`, `<app-top-utility-bar>`, `<app-storefront-header>` (Light/Dark SVG lockup, dynamic category mega-menu, mobile `<ec-drawer>`), `<app-predictive-search-drawer>` (`250ms` debounce, keyboard navigation, recent searches, loading/empty/error states), and redesigned `<app-storefront-footer>` (zero dead links or fake coupon codes); configured `Instrument Serif`, `Plus Jakarta Sans`, and `JetBrains Mono` webfont loading; merged into `development` (`226a58e`).
+- **Last Completed Work:** Completed `TASK-027`: added server-paginated `ApiService.fetchCatalogPage()`; redesigned `<app-product-card>` (`4:5` portrait frame, hover secondary variant image, color swatches, fabric tag, stock badge, `<ec-money>`, wishlist toggle); redesigned Homepage (`/` with live API department counts, varied `RHYTHM 3` editorial sections, 4-state UI, zero hardcoded numbers); redesigned `/catalog` with URL-synced desktop sidebar + mobile `<ec-drawer side="bottom">` filter sheet and `<ec-pagination>`; built `/categories/:slug` (`CategoryPageComponent`) and `/search` (`SearchPageComponent`) and wired header/search-drawer routes; merged into `development` (`beba79a`).
 
 ---
 
@@ -58,7 +59,7 @@
 | **`M4`** | **Core Commerce, Analytics, Shipping & Admin Payment APIs** | `TASK-014` – `TASK-018` | **COMPLETED (`5/5`)** |
 | **`M5`** | **Celery 5 + Redis 7 + Transactional Outbox Workers** | `TASK-019` – `TASK-021` | **COMPLETED (`3/3`)** |
 | **`M6`** | **Approved Brand SVG Assets & `@ec/ui` Design System** | `TASK-022` – `TASK-025` | **COMPLETED (`4/4`)** |
-| `M7` | Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP | `TASK-026` – `TASK-028` | `IN_PROGRESS` (`1/3`) |
+| `M7` | Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP | `TASK-026` – `TASK-028` | `IN_PROGRESS` (`2/3`) |
 | `M8` | Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking | `TASK-029` – `TASK-031` | `NOT_STARTED` |
 | `M9` | Admin Workspace Shell (Light/Dark), Overview & Merchandising | `TASK-032` – `TASK-034` | `NOT_STARTED` |
 | `M10` | Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC | `TASK-035` – `TASK-037` | `NOT_STARTED` |

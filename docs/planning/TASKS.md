@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`26 COMPLETED`, `16 NOT_STARTED`)  
+**Total Tasks:** 42 (`27 COMPLETED`, `15 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -278,12 +278,13 @@
 - **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-026-storefront-shell-header-search-footer` (commit `7051a7e`) merged into `development` (`226a58e`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `26/26` Vitest tests pass including 4 new tests in `storefront-shell.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-027` — Storefront Homepage, Product Catalog, Category Pages (`/categories/:slug`) & `/search` Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-026`
 - **Description:** Redesign Homepage (`/` with refined reduced-motion-aware `ClothingRackComponent`, asymmetric live-count department showcase, new arrivals rail, material provenance split, and Cambodia fulfillment trust band — zero hardcoded counts or fake reviews), redesign `/catalog` with server-side pagination & URL-synced filter sidebar/bottom-sheet, build dedicated `/categories/:slug` editorial landing pages, build `/search` results view, and build reusable `<app-product-card>` (`4:5` portrait frame, hover secondary angle, swatches, GSM tag, `<ec-money>`, skeleton & empty states).
 - **Acceptance Criteria:** Homepage and Category pages render 100% real API product counts with loading/empty/error states; `/categories/:slug`, `/catalog`, and `/search` support server pagination and shareable filter URLs without horizontal overflow at `390px`.
 - **Testing Requirements:** Vitest tests for URL query-filter sync, `/categories/:slug` route resolution, pagination, and 4-state (`loading/empty/error/loaded`) rendering.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-027-storefront-home-catalog-categories-search` (commit `0d21767`) merged into `development` (`beba79a`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `31/31` Vitest tests pass including 5 new tests in `storefront-discovery.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-028` — Storefront Product Details Page (`/products/:slug`) Redesign
 - **Status:** `NOT_STARTED`

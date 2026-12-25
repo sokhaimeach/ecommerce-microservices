@@ -353,3 +353,19 @@ This document maintains an append-only chronological engineering ledger of major
   - Configured deterministic webfont loading (`Instrument Serif`, `Plus Jakarta Sans`, `JetBrains Mono`) in `apps/web/src/index.html` and added global `/` & `Ctrl+K` search shortcuts in `<app-storefront-shell>`.
   - Verified `apps/web` (`lint` pass, `26/26` Vitest tests pass including 4 new tests in `storefront-shell.spec.ts`, zero-warning prod `build` pass).
 - **Next Scheduled Task:** `TASK-027` — Storefront Homepage, Product Catalog, Category Pages (`/categories/:slug`) & `/search` Redesign (`Milestone M7` `2/3`).
+
+
+---
+
+## `2026-12-25` — `TASK-027`: Storefront Homepage, Product Catalog, Category Pages (`/categories/:slug`) & `/search` Redesign
+
+- **Phase / Milestone:** `Phase G` / `Milestone M7` (`TASK-027` -> `COMPLETED`; `M7` `2/3`)
+- **Task Branch:** `feat/TASK-027-storefront-home-catalog-categories-search` (commit `0d21767`, merged into `development` via `beba79a`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added server-paginated `ApiService.fetchCatalogPage()` (`page`, `page_size`, `audience`, `department`, `category`, `subcategory`, `size`, `in_stock`, `sort`, `search`) surfacing real errors for UI retry states.
+  - Redesigned `<app-product-card>` (`4:5` portrait frame, subtle hover secondary variant image, color swatch dots, fabric/GSM caption, stock `<ec-badge>`, dual USD/KHR `<ec-money>`, accessible wishlist toggle).
+  - Redesigned Homepage (`/`) with varied editorial rhythm: refined hero + `ClothingRackComponent`, asymmetric Department Showcase showing **100% live API counts**, New Arrivals rail with `<ec-skeleton>` / `<ec-alert>` / `<ec-empty-state>`, Material Provenance editorial split, and Phnom Penh fulfillment & Bakong KHQR trust band.
+  - Redesigned `/catalog` with URL-synced desktop filter sidebar, mobile `<ec-drawer side="bottom">` filter sheet, active filter chips, and `<ec-pagination>`.
+  - Built dedicated `/categories/:slug` (`CategoryPageComponent`) and `/search` (`SearchPageComponent`) routes and wired mega-menu and predictive search drawer links to them.
+  - Verified `apps/web` (`lint` pass, `31/31` Vitest tests pass including 5 new tests in `storefront-discovery.spec.ts`, zero-warning prod `build` pass).
+- **Next Scheduled Task:** `TASK-028` — Storefront Product Details Page (`/products/:slug`) Redesign (`Milestone M7` `3/3`).
