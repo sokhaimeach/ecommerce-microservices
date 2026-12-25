@@ -1,16 +1,17 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
-  LucideCircleCheck,
-  LucideCircleX,
-  LucideEdit,
-  LucidePlus,
-  LucideRefreshCw,
-  LucideSearch,
-  LucideShirt,
-} from '@lucide/angular';
+  EcAlertComponent,
+  EcBadgeComponent,
+  EcButtonComponent,
+  EcEmptyStateComponent,
+  EcMoneyComponent,
+  EcPaginationComponent,
+  EcSkeletonComponent,
+  ToastService,
+} from '@ec/ui';
+import { LucideEdit, LucidePlus, LucideRefreshCw, LucideSearch } from '@lucide/angular';
 import { Subscription } from 'rxjs';
 import { AdminApiService, AdminProduct } from '../../core/services/admin-api.service';
 import { ProductThumbnailComponent } from '../../shared/components/product-thumbnail/product-thumbnail';
@@ -18,61 +19,59 @@ import { ProductThumbnailComponent } from '../../shared/components/product-thumb
 @Component({
   selector: 'app-products-page',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     FormsModule,
-    CurrencyPipe,
     ProductThumbnailComponent,
-    LucideShirt,
+    EcAlertComponent,
+    EcBadgeComponent,
+    EcButtonComponent,
+    EcEmptyStateComponent,
+    EcMoneyComponent,
+    EcPaginationComponent,
+    EcSkeletonComponent,
     LucideSearch,
     LucidePlus,
     LucideRefreshCw,
     LucideEdit,
-    LucideCircleCheck,
-    LucideCircleX,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="space-y-6 pb-8">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 id="products-table-heading" class="text-2xl font-bold tracking-tight text-neutral-900">
+          <h1 id="products-table-heading" class="text-xl font-bold tracking-tight text-[var(--ec-text-primary)] sm:text-2xl">
             Product Catalog
           </h1>
-          <p class="mt-1 text-xs text-neutral-500">
-            Publish products, manage sizing variants, configure pricing and control visibility.
+          <p class="mt-1 text-xs text-[var(--ec-text-secondary)]">
+            Publish garments, manage variant matrices, configure pricing, and control visibility.
           </p>
         </div>
 
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            (click)="loadProducts()"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-700 shadow-xs hover:bg-neutral-50 transition cursor-pointer"
-          >
-            <svg
-              lucideRefreshCw
-              [class]="'h-3.5 w-3.5 ' + (isLoading() ? 'animate-spin' : '')"
-              aria-hidden="true"
-            ></svg>
+          <ec-button variant="outline" size="sm" [loading]="isLoading()" (pressed)="loadProducts()">
+            <svg lucideRefreshCw class="size-3.5" aria-hidden="true"></svg>
             <span>Sync</span>
-          </button>
+          </ec-button>
           <a
             routerLink="/products/new"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 hover:bg-[#944434] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors"
+            class="inline-flex h-8 items-center gap-1.5 rounded-[var(--ec-radius-sm)] bg-[var(--ec-accent-primary)] px-3 text-xs font-semibold text-[var(--ec-accent-ink)] transition hover:bg-[var(--ec-accent-hover)]"
           >
-            <svg lucidePlus class="h-3.5 w-3.5" aria-hidden="true"></svg>
-            <span>Add New Product</span>
+            <svg lucidePlus class="size-3.5" aria-hidden="true"></svg>
+            <span>New product</span>
           </a>
         </div>
       </div>
 
-      <div class="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+      <div
+        class="space-y-4 rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-4"
+      >
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div class="relative flex-1 min-w-0 max-w-md">
-            <label for="products-search-input" class="visually-hidden">Search products</label>
+          <div class="relative min-w-0 max-w-md flex-1">
+            <label for="products-search-input" class="ec-sr-only">Search products</label>
             <svg
               lucideSearch
-              class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-neutral-400"
+              class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ec-text-muted)]"
               aria-hidden="true"
             ></svg>
             <input
@@ -80,233 +79,214 @@ import { ProductThumbnailComponent } from '../../shared/components/product-thumb
               name="productsSearch"
               type="search"
               spellcheck="false"
-              placeholder="Search by title, category, or slug..."
+              placeholder="Search by title, SKU, category, or slug..."
               [ngModel]="search()"
               (ngModelChange)="onSearchChange($event)"
-              class="w-full rounded-lg border border-neutral-200 bg-neutral-50/50 pl-9 pr-4 py-2 text-xs text-neutral-800 placeholder-neutral-400 focus:border-neutral-900 focus:bg-white focus:outline-hidden"
+              class="h-9 w-full rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-canvas)] pl-9 pr-4 text-xs text-[var(--ec-text-primary)] placeholder:text-[var(--ec-text-muted)] focus:border-[var(--ec-accent-primary)] focus:outline-none"
             />
           </div>
 
-          <div class="text-xs text-neutral-500 font-medium">
-            Catalog Items: <strong class="text-neutral-900 font-mono">{{ totalCount() }}</strong>
-          </div>
+          <span class="ec-tabular-nums text-xs text-[var(--ec-text-secondary)]">
+            Catalog items: <strong class="text-[var(--ec-text-primary)]">{{ totalCount() }}</strong>
+          </span>
         </div>
 
-        <div class="border-b border-neutral-200 -mb-1 pt-1">
-          <nav class="flex space-x-2 overflow-x-auto pb-px" aria-label="Department Tabs">
-            @for (tab of departmentTabs; track tab.id) {
-              <button
-                type="button"
-                (click)="onDeptTab(tab.id)"
-                [class]="
-                  'whitespace-nowrap px-4 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ' +
-                  (deptFilter() === tab.id
-                    ? 'border-neutral-900 text-neutral-900'
-                    : 'border-transparent text-neutral-500 hover:text-neutral-700 hover:border-neutral-300')
-                "
-              >
-                {{ tab.label }}
-              </button>
-            }
-          </nav>
-        </div>
+        <nav
+          class="flex gap-1 overflow-x-auto border-t border-[var(--ec-border-subtle)] pt-3"
+          aria-label="Department filters"
+        >
+          @for (tab of departmentTabs; track tab.id) {
+            <button
+              type="button"
+              (click)="onDeptTab(tab.id)"
+              [attr.aria-pressed]="deptFilter() === tab.id"
+              [class]="
+                'whitespace-nowrap rounded-[var(--ec-radius-sm)] px-3 py-1.5 text-xs font-semibold transition ' +
+                (deptFilter() === tab.id
+                  ? 'bg-[var(--ec-accent-primary)] text-[var(--ec-accent-ink)]'
+                  : 'text-[var(--ec-text-secondary)] hover:bg-[var(--ec-bg-subtle)] hover:text-[var(--ec-text-primary)]')
+              "
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </nav>
       </div>
 
-      <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
-        <div
-          tabindex="0"
-          role="region"
-          aria-labelledby="products-table-heading"
-          class="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#944434]"
-        >
-          <table class="w-full text-left text-xs min-w-[760px]">
-            <caption class="visually-hidden">Published catalog products</caption>
-            <thead class="border-b border-neutral-200 bg-neutral-50/80 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-              <tr>
-                <th scope="col" class="px-6 py-3.5">Product</th>
-                <th scope="col" class="px-4 py-3.5">Category</th>
-                <th scope="col" class="px-4 py-3.5">Department</th>
-                <th scope="col" class="px-4 py-3.5">Base Price</th>
-                <th scope="col" class="px-4 py-3.5">Variants / Total Units</th>
-                <th scope="col" class="px-4 py-3.5 text-center">Status</th>
-                <th scope="col" class="px-6 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-neutral-100">
-              @if (isLoading()) {
+      <section
+        class="overflow-hidden rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)]"
+      >
+        @if (error(); as err) {
+          <div class="p-4">
+            <ec-alert tone="danger" title="Could not load catalog">
+              <p>{{ err }}</p>
+              <ec-button ecAlertAction variant="outline" size="sm" (pressed)="loadProducts()">
+                Retry
+              </ec-button>
+            </ec-alert>
+          </div>
+        } @else if (isLoading()) {
+          <div class="space-y-3 p-5" aria-busy="true">
+            <ec-skeleton variant="text" width="100%" height="2.5rem" />
+            <ec-skeleton variant="text" width="100%" height="2.5rem" />
+            <ec-skeleton variant="text" width="100%" height="2.5rem" />
+          </div>
+        } @else if (products().length === 0) {
+          <div class="p-8">
+            <ec-empty-state
+              title="No products found"
+              description="Try a different search filter or publish a new product."
+            />
+          </div>
+        } @else {
+          <div
+            tabindex="0"
+            role="region"
+            aria-labelledby="products-table-heading"
+            class="overflow-x-auto"
+          >
+            <table class="min-w-[780px] w-full text-left text-xs">
+              <caption class="ec-sr-only">Published catalog products</caption>
+              <thead
+                class="border-b border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--ec-text-muted)]"
+              >
                 <tr>
-                  <td colspan="7" class="px-6 py-12 text-center text-neutral-400">
-                    <div class="flex items-center justify-center gap-2">
-                      <div class="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-800"></div>
-                      <span>Loading products...</span>
-                    </div>
-                  </td>
+                  <th scope="col" class="px-5 py-3">Product</th>
+                  <th scope="col" class="px-4 py-3">Category</th>
+                  <th scope="col" class="px-4 py-3">Department</th>
+                  <th scope="col" class="px-4 py-3">Base Price</th>
+                  <th scope="col" class="px-4 py-3">Variants / Stock</th>
+                  <th scope="col" class="px-4 py-3">Status</th>
+                  <th scope="col" class="px-5 py-3 text-right">Actions</th>
                 </tr>
-              } @else if (products().length === 0) {
-                <tr>
-                  <td colspan="7" class="px-6 py-12 text-center text-neutral-400">
-                    <svg lucideShirt class="mx-auto h-8 w-8 text-neutral-300 mb-2" aria-hidden="true"></svg>
-                    <p class="font-semibold text-neutral-700">No products found</p>
-                    <p class="text-[11px] mt-0.5 text-neutral-400">
-                      Try searching a different keyword or create one.
-                    </p>
-                  </td>
-                </tr>
-              } @else {
+              </thead>
+              <tbody class="divide-y divide-[var(--ec-border-subtle)]">
                 @for (p of products(); track p.id) {
-                  <tr class="hover:bg-neutral-50/80 transition-colors">
-                    <td class="px-6 py-3.5">
+                  <tr class="transition-colors hover:bg-[var(--ec-bg-subtle)]">
+                    <td class="px-5 py-3">
                       <div class="flex items-center gap-3">
                         <app-product-thumbnail
-                          [src]="p.thumbnail"
+                          [src]="p.thumbnail || p.images?.[0]?.image_url || ''"
                           [alt]="p.title"
-                          className="h-10 w-10 rounded-lg object-cover bg-neutral-100 border border-neutral-200 shrink-0"
-                          fallbackClassName="flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 text-neutral-400 border border-neutral-200 shrink-0"
+                          className="h-11 w-9 shrink-0 rounded border border-[var(--ec-border-subtle)] object-cover bg-[var(--ec-bg-subtle)]"
                         />
-                        <div class="min-w-0 max-w-xs">
+                        <div class="min-w-0">
                           <a
                             [routerLink]="['/products', p.id, 'edit']"
-                            class="font-bold text-neutral-900 hover:text-[#944434] transition-colors block truncate"
+                            class="block truncate font-semibold text-[var(--ec-text-primary)] hover:underline"
                           >
                             {{ p.title }}
                           </a>
-                          <span class="font-mono text-[11px] text-neutral-400 block truncate">
+                          <span class="ec-tabular-nums text-[11px] text-[var(--ec-text-muted)]">
                             /{{ p.slug }}
                           </span>
                         </div>
                       </div>
                     </td>
-                    <td class="px-4 py-3.5 text-neutral-700 font-medium">
-                      {{ p.category?.name || 'General' }}
+                    <td class="px-4 py-3 text-[var(--ec-text-secondary)]">
+                      {{ p.category?.name || 'Uncategorized' }}
                     </td>
-                    <td class="px-4 py-3.5">
-                      <span class="inline-block rounded-md bg-neutral-100 px-2 py-0.5 font-semibold text-[11px] capitalize text-neutral-700 border border-neutral-200">
-                        {{ p.department }}
-                      </span>
+                    <td class="px-4 py-3 capitalize text-[var(--ec-text-secondary)]">
+                      {{ p.department }}
                     </td>
-                    <td class="px-4 py-3.5 font-bold font-mono text-neutral-900 tabular-nums">
-                      {{ Number(p.base_price) | currency: 'USD' : 'symbol' : '1.2-2' }}
+                    <td class="px-4 py-3">
+                      <ec-money [amountUsd]="toNumber(p.base_price)" size="sm" />
                     </td>
-                    <td class="px-4 py-3.5">
-                      <div class="flex items-center gap-1.5 text-neutral-700">
-                        <span class="font-semibold">{{ p.variants?.length || 0 }} variants</span>
-                        <span class="text-neutral-300">•</span>
-                        <span class="font-mono text-neutral-600">
-                          {{ p.total_stock ?? 0 }} in stock
-                        </span>
-                      </div>
+                    <td class="ec-tabular-nums px-4 py-3 text-[var(--ec-text-primary)]">
+                      {{ p.variants?.length ?? 0 }} SKUs · {{ p.total_stock ?? 0 }} units
                     </td>
-                    <td class="px-4 py-3.5 text-center">
+                    <td class="px-4 py-3">
                       <button
                         type="button"
-                        (click)="handleToggleActive(p.id, p.is_active)"
-                        [class]="
-                          'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold transition cursor-pointer ' +
-                          (p.is_active
-                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-                            : 'bg-neutral-100 text-neutral-500')
-                        "
+                        (click)="toggleActive(p)"
+                        [disabled]="togglingId() === p.id"
+                        [attr.aria-label]="(p.is_active ? 'Hide ' : 'Publish ') + p.title"
                       >
-                        @if (p.is_active) {
-                          <svg lucideCircleCheck class="h-3 w-3" aria-hidden="true"></svg>
-                          <span>Active</span>
-                        } @else {
-                          <svg lucideCircleX class="h-3 w-3" aria-hidden="true"></svg>
-                          <span>Inactive</span>
-                        }
+                        <ec-badge [tone]="p.is_active ? 'success' : 'neutral'" size="sm">
+                          {{ p.is_active ? 'Active' : 'Draft' }}
+                        </ec-badge>
                       </button>
                     </td>
-                    <td class="px-6 py-3.5 text-right">
+                    <td class="px-5 py-3 text-right">
                       <a
                         [routerLink]="['/products', p.id, 'edit']"
-                        class="inline-flex items-center gap-1 font-semibold text-neutral-900 hover:text-[#944434] underline text-xs transition-colors"
+                        class="inline-flex items-center gap-1 rounded border border-[var(--ec-border-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--ec-text-primary)] transition hover:bg-[var(--ec-bg-subtle)]"
                       >
-                        <svg lucideEdit class="h-3.5 w-3.5" aria-hidden="true"></svg>
+                        <svg lucideEdit class="size-3.5" aria-hidden="true"></svg>
                         <span>Edit</span>
                       </a>
                     </td>
                   </tr>
                 }
-              }
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
 
-        <div class="flex items-center justify-between border-t border-neutral-200 bg-neutral-50/50 px-6 py-3.5 text-xs text-neutral-500">
-          <div>
-            Showing <strong class="text-neutral-800">{{ products().length }}</strong> of
-            <strong class="text-neutral-800">{{ totalCount() }}</strong> products
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="prevPage()"
-              [disabled]="offset() === 0 || isLoading()"
-              class="rounded-lg border border-neutral-200 bg-white px-3 py-1 font-semibold text-neutral-700 disabled:opacity-40 hover:bg-neutral-50 cursor-pointer"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              (click)="nextPage()"
-              [disabled]="offset() + pageSize >= totalCount() || isLoading()"
-              class="rounded-lg border border-neutral-200 bg-white px-3 py-1 font-semibold text-neutral-700 disabled:opacity-40 hover:bg-neutral-50 cursor-pointer"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      </div>
+      @if (totalCount() > pageSize) {
+        <ec-pagination
+          [page]="currentPage()"
+          [pageSize]="pageSize"
+          [totalItems]="totalCount()"
+          (pageChange)="onPageChange($event)"
+        />
+      }
     </div>
   `,
 })
 export class ProductsPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(AdminApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly toast = inject(ToastService);
 
-  protected readonly Number = Number;
   protected readonly products = signal<AdminProduct[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly isLoading = signal(true);
+  protected readonly error = signal<string | null>(null);
   protected readonly search = signal('');
   protected readonly deptFilter = signal('ALL');
-  protected readonly offset = signal(0);
-  protected readonly pageSize = 25;
+  protected readonly currentPage = signal(1);
+  protected readonly togglingId = signal<number | null>(null);
+  protected readonly pageSize = 20;
 
   protected readonly departmentTabs = [
     { id: 'ALL', label: 'All Departments' },
-    { id: 'men', label: 'Men' },
-    { id: 'women', label: 'Women' },
-    { id: 'kids', label: 'Kids' },
-    { id: 'unisex', label: 'Unisex' },
+    { id: 'clothes', label: 'Clothes' },
+    { id: 'shoes', label: 'Shoes' },
+    { id: 'accessories', label: 'Accessories' },
   ];
 
-  private querySub?: Subscription;
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private querySub: Subscription | null = null;
 
   ngOnInit(): void {
-    this.querySub = this.route.queryParamMap.subscribe((qp) => {
-      const qSearch = qp.get('search');
-      if (qSearch !== null && qSearch !== this.search()) {
-        this.search.set(qSearch);
-        this.offset.set(0);
-      }
+    this.querySub = this.route.queryParamMap.subscribe((params) => {
+      const q = params.get('search') || params.get('category') || '';
+      if (q) this.search.set(q);
       void this.loadProducts();
     });
   }
 
+  protected toNumber(val: number | string): number {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : 0;
+  }
+
   protected async loadProducts(): Promise<void> {
     this.isLoading.set(true);
+    this.error.set(null);
     try {
       const res = await this.api.fetchAdminProducts({
         search: this.search().trim() || undefined,
         department: this.deptFilter(),
         limit: this.pageSize,
-        offset: this.offset(),
+        offset: (this.currentPage() - 1) * this.pageSize,
       });
-      this.products.set(res.results || []);
-      this.totalCount.set(res.count || 0);
+      this.products.set(res.results);
+      this.totalCount.set(res.count);
     } catch (err) {
-      console.error('Failed to load products:', err);
+      this.error.set(err instanceof Error ? err.message : 'Failed to load products.');
     } finally {
       this.isLoading.set(false);
     }
@@ -314,38 +294,42 @@ export class ProductsPageComponent implements OnInit, OnDestroy {
 
   protected onSearchChange(val: string): void {
     this.search.set(val);
-    this.offset.set(0);
+    this.currentPage.set(1);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.loadProducts(), 250);
+  }
+
+  protected onDeptTab(id: string): void {
+    this.deptFilter.set(id);
+    this.currentPage.set(1);
     void this.loadProducts();
   }
 
-  protected onDeptTab(tabId: string): void {
-    this.deptFilter.set(tabId);
-    this.offset.set(0);
+  protected onPageChange(page: number): void {
+    this.currentPage.set(page);
     void this.loadProducts();
   }
 
-  protected prevPage(): void {
-    this.offset.update((o) => Math.max(0, o - this.pageSize));
-    void this.loadProducts();
-  }
-
-  protected nextPage(): void {
-    this.offset.update((o) => o + this.pageSize);
-    void this.loadProducts();
-  }
-
-  protected async handleToggleActive(id: number, currentActive: boolean): Promise<void> {
+  protected async toggleActive(product: AdminProduct): Promise<void> {
+    this.togglingId.set(product.id);
     try {
-      await this.api.patchAdminProduct(id, { is_active: !currentActive });
-      this.products.update((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, is_active: !currentActive } : p)),
-      );
+      const updated = await this.api.patchAdminProduct(product.id, {
+        is_active: !product.is_active,
+      });
+      this.products.update((list) => list.map((item) => (item.id === product.id ? updated : item)));
     } catch (err) {
-      console.error('Failed to toggle product status:', err);
+      this.toast.show({
+        tone: 'danger',
+        title: 'Status update failed',
+        description: err instanceof Error ? err.message : 'Unable to update product visibility.',
+      });
+    } finally {
+      this.togglingId.set(null);
     }
   }
 
   ngOnDestroy(): void {
     this.querySub?.unsubscribe();
+    if (this.searchTimer) clearTimeout(this.searchTimer);
   }
 }

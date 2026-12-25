@@ -1,86 +1,65 @@
-import { Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminInventoryItem } from '@ec/types';
-import { LucideAlertCircle, LucideArrowRight, LucideBoxes, LucideX } from '@lucide/angular';
+import { EcAlertComponent, EcButtonComponent, EcDialogComponent } from '@ec/ui';
 import { AdminApiService, StockAdjustmentPayload } from '../../core/services/admin-api.service';
 
 @Component({
   selector: 'app-restock-modal',
   standalone: true,
-  imports: [FormsModule, LucideX, LucideBoxes, LucideAlertCircle, LucideArrowRight],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, EcAlertComponent, EcButtonComponent, EcDialogComponent],
   template: `
-    <dialog
-      #dialogEl
-      aria-labelledby="restock-modal-title"
-      closedby="any"
-      (close)="onNativeClose()"
-      (pointerdown)="onPointerDown($event)"
-      (pointerup)="onPointerUp($event)"
-      class="m-auto w-full max-w-[calc(100vw-2rem)] sm:max-w-lg rounded-2xl bg-white p-5 sm:p-6 shadow-xl ring-1 ring-neutral-900/10"
+    <ec-dialog
+      [open]="isOpen()"
+      title="Adjust inventory stock"
+      size="md"
+      (closed)="closed.emit()"
     >
       @if (item(); as currentItem) {
-        <div class="flex items-start justify-between border-b border-slate-100 pb-4">
-          <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
-              <svg lucideBoxes class="h-5 w-5" aria-hidden="true"></svg>
-            </div>
-            <div>
-              <h2 id="restock-modal-title" class="text-base font-bold text-slate-900">
-                Adjust Inventory Stock
-              </h2>
-              <p class="text-xs text-slate-500">
-                SKU: <span class="font-mono font-semibold text-slate-700">{{ currentItem.sku }}</span>
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            autofocus
-            (click)="close()"
-            aria-label="Close modal"
-            class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+        <form (ngSubmit)="handleSubmit(currentItem)" novalidate class="space-y-4 text-xs">
+          <div
+            class="rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] p-3.5"
           >
-            <svg lucideX class="h-5 w-5" aria-hidden="true"></svg>
-          </button>
-        </div>
-
-        <form (ngSubmit)="handleSubmit(currentItem)" novalidate class="mt-5 space-y-4 text-xs">
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-            <div class="font-bold text-slate-800 text-sm">
+            <p class="text-sm font-bold text-[var(--ec-text-primary)]">
               {{ currentItem.productTitle }}
-            </div>
-            <div class="mt-1 flex flex-wrap items-center gap-2 text-slate-500">
+            </p>
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-[var(--ec-text-secondary)]">
+              <span class="ec-tabular-nums font-semibold text-[var(--ec-text-primary)]">
+                {{ currentItem.sku }}
+              </span>
               @if (currentItem.size) {
-                <span>Size: <strong>{{ currentItem.size }}</strong></span>
+                <span>Size: {{ currentItem.size }}</span>
               }
               @if (currentItem.color) {
-                <span class="flex items-center gap-1">
-                  Color: <strong>{{ currentItem.color }}</strong>
-                  @if (currentItem.colorHex) {
-                    <span
-                      class="inline-block h-2.5 w-2.5 rounded-full border border-slate-300"
-                      [style.backgroundColor]="currentItem.colorHex"
-                    ></span>
-                  }
-                </span>
+                <span>Color: {{ currentItem.color }}</span>
               }
-              <span>• Current Units: <strong class="text-slate-900">{{ currentItem.stock }}</strong></span>
+              <span>
+                Current stock:
+                <strong class="ec-tabular-nums text-[var(--ec-text-primary)]">
+                  {{ currentItem.stock }}
+                </strong>
+              </span>
             </div>
           </div>
 
           @if (errorMessage(); as err) {
-            <div
-              role="alert"
-              class="flex items-center gap-2 rounded-lg bg-rose-50 p-3 text-rose-700 border border-rose-200"
-            >
-              <svg lucideAlertCircle class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
-              <span>{{ err }}</span>
-            </div>
+            <ec-alert tone="danger">{{ err }}</ec-alert>
           }
 
           <div>
-            <span class="block font-semibold text-slate-700 mb-1.5">Movement Type</span>
+            <span class="mb-1.5 block font-semibold text-[var(--ec-text-primary)]">
+              Movement type
+            </span>
             <div class="grid grid-cols-3 gap-2">
               @for (opt of movementOptions; track opt.type) {
                 <button
@@ -88,234 +67,170 @@ import { AdminApiService, StockAdjustmentPayload } from '../../core/services/adm
                   (click)="movementType.set(opt.type)"
                   [attr.aria-pressed]="movementType() === opt.type"
                   [class]="
-                    'rounded-lg border p-2 text-left transition cursor-pointer ' +
+                    'rounded-[var(--ec-radius-sm)] border p-2.5 text-left transition ' +
                     (movementType() === opt.type
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
+                      ? 'border-[var(--ec-accent-primary)] bg-[var(--ec-accent-soft)] text-[var(--ec-text-primary)]'
+                      : 'border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] text-[var(--ec-text-secondary)] hover:bg-[var(--ec-bg-subtle)]')
                   "
                 >
-                  <div class="font-bold text-xs">{{ opt.label }}</div>
-                  <div
-                    [class]="
-                      'text-[10px] ' +
-                      (movementType() === opt.type ? 'text-slate-300' : 'text-slate-400')
-                    "
-                  >
-                    {{ opt.desc }}
-                  </div>
+                  <div class="text-xs font-bold">{{ opt.label }}</div>
+                  <div class="text-[10px] text-[var(--ec-text-muted)]">{{ opt.desc }}</div>
                 </button>
               }
             </div>
           </div>
 
           <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="restock-qty-input" class="font-semibold text-slate-700">
-                Quantity Delta
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="restock-qty-input" class="font-semibold text-[var(--ec-text-primary)]">
+                Quantity delta
               </label>
-              <div class="flex items-center gap-1 text-[11px]">
-                <span class="text-slate-400">Quick:</span>
+              <div class="flex items-center gap-1">
                 @for (amt of quickAmounts; track amt) {
                   <button
                     type="button"
-                    (click)="quantity.set(amt)"
-                    class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-200 cursor-pointer"
+                    (click)="quantityChange.set(amt)"
+                    class="ec-tabular-nums rounded border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ec-text-primary)] hover:border-[var(--ec-accent-primary)]"
                   >
                     +{{ amt }}
                   </button>
                 }
               </div>
             </div>
-
             <input
               id="restock-qty-input"
-              name="quantity"
+              name="quantityChange"
               type="number"
-              step="1"
-              [ngModel]="quantity()"
-              (ngModelChange)="quantity.set(Number($event) || 0)"
-              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-slate-800 focus:outline-hidden"
-              required
+              [value]="quantityChange()"
+              (input)="quantityChange.set(toNumber($any($event.target).value))"
+              class="ec-tabular-nums h-10 w-full rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-surface)] px-3 text-sm text-[var(--ec-text-primary)]"
             />
           </div>
 
-          <div>
-            <label for="restock-notes-input" class="block font-semibold text-slate-700 mb-1.5">
-              Audit Note / Reference (Optional)
-            </label>
-            <input
-              id="restock-notes-input"
-              name="notes"
-              type="text"
-              placeholder="e.g. Supplier invoice PO-9284 / physical recount"
-              [ngModel]="notes()"
-              (ngModelChange)="notes.set($event)"
-              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-slate-800 focus:outline-hidden"
-            />
-          </div>
-
-          @let delta = deltaAmount();
-          @let projected = currentItem.stock + delta;
-          <div class="flex items-center justify-between rounded-xl bg-slate-100/80 px-4 py-3">
-            <div class="flex items-center gap-2">
-              <span class="text-slate-500 font-medium">Current: {{ currentItem.stock }}</span>
-              <svg lucideArrowRight class="h-3.5 w-3.5 text-slate-400" aria-hidden="true"></svg>
-              <span class="font-bold text-slate-900">
-                Projected Balance: {{ projected }} units
-              </span>
-            </div>
+          <div
+            class="flex items-center justify-between rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-canvas)] px-3.5 py-2.5"
+          >
+            <span class="font-semibold text-[var(--ec-text-secondary)]">Resulting balance</span>
             <span
-              [class]="
-                'rounded px-2 py-0.5 font-bold text-[11px] ' +
-                (delta >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800')
-              "
+              class="ec-tabular-nums text-sm font-bold"
+              [class.text-[var(--ec-status-danger-text)]]="resultingBalance() < 0"
+              [class.text-[var(--ec-text-primary)]]="resultingBalance() >= 0"
             >
-              {{ delta >= 0 ? '+' + delta : delta }}
+              {{ currentItem.stock }} {{ quantityChange() >= 0 ? '+' : '' }}{{ quantityChange() }} =
+              {{ resultingBalance() }} units
             </span>
           </div>
 
-          <div class="flex items-center justify-end gap-3 pt-3">
-            <button
-              type="button"
-              (click)="close()"
-              [disabled]="isSubmitting()"
-              class="rounded-lg border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
+          <div>
+            <label for="restock-notes-input" class="mb-1.5 block font-semibold text-[var(--ec-text-primary)]">
+              Audit note <span class="text-[var(--ec-status-danger-text)]">*</span>
+            </label>
+            <textarea
+              id="restock-notes-input"
+              name="notes"
+              rows="2"
+              required
+              [value]="notes()"
+              (input)="notes.set($any($event.target).value)"
+              placeholder="e.g. Phnom Penh warehouse replenishment batch #14"
+              class="w-full rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-surface)] p-2.5 text-xs text-[var(--ec-text-primary)] placeholder:text-[var(--ec-text-muted)]"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <ec-button type="button" variant="outline" size="sm" (pressed)="closed.emit()">
               Cancel
-            </button>
-            <button
-              type="submit"
-              [disabled]="isSubmitting()"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-            >
-              @if (isSubmitting()) {
-                <div class="h-3 w-3 animate-spin rounded-full border border-white border-t-transparent"></div>
-                <span>Committing...</span>
-              } @else {
-                <span>Save Stock Movement</span>
-              }
-            </button>
+            </ec-button>
+            <ec-button type="submit" variant="primary" size="sm" [loading]="submitting()">
+              Confirm stock adjustment
+            </ec-button>
           </div>
         </form>
       }
-    </dialog>
+    </ec-dialog>
   `,
 })
 export class RestockModalComponent {
   private readonly api = inject(AdminApiService);
-  private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogEl');
 
-  readonly item = input<AdminInventoryItem | null>(null);
   readonly isOpen = input.required<boolean>();
+  readonly item = input<AdminInventoryItem | null>(null);
+
   readonly closed = output<void>();
   readonly succeeded = output<void>();
+  readonly adjusted = output<void>();
 
-  protected readonly Number = Number;
+  protected readonly movementType = signal<'RESTOCK' | 'ADJUSTMENT' | 'RETURN'>('RESTOCK');
+  protected readonly quantityChange = signal<number>(10);
+  protected readonly notes = signal<string>('');
+  protected readonly submitting = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+
+  protected readonly quickAmounts = [5, 10, 25, 50];
   protected readonly movementOptions: ReadonlyArray<{
-    type: StockAdjustmentPayload['movement_type'];
+    type: 'RESTOCK' | 'ADJUSTMENT' | 'RETURN';
     label: string;
     desc: string;
   }> = [
-    { type: 'RESTOCK', label: 'Restock (+)', desc: 'Warehouse Delivery' },
-    { type: 'ADJUSTMENT', label: 'Adjustment (±)', desc: 'Audit Recount' },
-    { type: 'RETURN', label: 'Return (+)', desc: 'Customer Return' },
+    { type: 'RESTOCK', label: 'Restock', desc: 'Inbound units' },
+    { type: 'ADJUSTMENT', label: 'Adjustment', desc: 'Audit correction' },
+    { type: 'RETURN', label: 'Return', desc: 'Customer return' },
   ];
-  protected readonly quickAmounts = [10, 25, 50, 100];
 
-  protected readonly movementType = signal<StockAdjustmentPayload['movement_type']>('RESTOCK');
-  protected readonly quantity = signal(10);
-  protected readonly notes = signal('');
-  protected readonly isSubmitting = signal(false);
-  protected readonly errorMessage = signal<string | null>(null);
-
-  private pressedOutside = false;
+  protected readonly resultingBalance = computed(() => {
+    const current = this.item()?.stock ?? 0;
+    return current + (Number(this.quantityChange()) || 0);
+  });
 
   constructor() {
     effect(() => {
-      if (this.item()) {
+      if (this.isOpen() && this.item()) {
         this.movementType.set('RESTOCK');
-        this.quantity.set(10);
+        this.quantityChange.set(10);
         this.notes.set('');
         this.errorMessage.set(null);
       }
     });
-
-    effect(() => {
-      const dialog = this.dialogRef()?.nativeElement;
-      const shouldOpen = this.isOpen() && Boolean(this.item());
-      if (!dialog) return;
-
-      if (shouldOpen && !dialog.open) {
-        dialog.showModal();
-      } else if (!shouldOpen && dialog.open) {
-        dialog.close();
-      }
-    });
   }
 
-  protected deltaAmount(): number {
-    const q = this.quantity();
-    return this.movementType() === 'RESERVATION' ? -Math.abs(q) : q;
+  protected toNumber(val: unknown): number {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : 0;
   }
 
   protected async handleSubmit(currentItem: AdminInventoryItem): Promise<void> {
-    const qty = this.quantity();
-    const delta = this.deltaAmount();
-    const projected = currentItem.stock + delta;
-
-    if (qty === 0) {
-      this.errorMessage.set('Quantity change cannot be zero.');
-      document.getElementById('restock-qty-input')?.focus();
+    const delta = Number(this.quantityChange());
+    if (!Number.isFinite(delta) || delta === 0) {
+      this.errorMessage.set('Quantity delta must be a non-zero integer.');
       return;
     }
-    if (projected < 0) {
-      this.errorMessage.set('Adjusted balance cannot be negative.');
-      document.getElementById('restock-qty-input')?.focus();
+    if (currentItem.stock + delta < 0) {
+      this.errorMessage.set('Resulting stock balance cannot be negative.');
+      return;
+    }
+    if (!this.notes().trim()) {
+      this.errorMessage.set('An audit note is required for every stock adjustment.');
       return;
     }
 
-    this.isSubmitting.set(true);
+    const payload: StockAdjustmentPayload = {
+      variant_id: currentItem.id,
+      quantity_change: delta,
+      movement_type: this.movementType(),
+      notes: this.notes().trim(),
+    };
+
+    this.submitting.set(true);
     this.errorMessage.set(null);
     try {
-      await this.api.adjustStock({
-        variant_id: currentItem.id,
-        quantity_change: delta,
-        movement_type: this.movementType(),
-        notes: this.notes().trim() || undefined,
-      });
+      await this.api.adjustStock(payload);
       this.succeeded.emit();
-      this.close();
+      this.adjusted.emit();
+      this.closed.emit();
     } catch (err) {
-      this.errorMessage.set(
-        err instanceof Error ? err.message : 'Failed to record stock movement.',
-      );
+      this.errorMessage.set(err instanceof Error ? err.message : 'Stock adjustment failed.');
     } finally {
-      this.isSubmitting.set(false);
+      this.submitting.set(false);
     }
-  }
-
-  protected close(): void {
-    this.dialogRef()?.nativeElement.close();
-  }
-
-  protected onNativeClose(): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (dialog) dialog.returnValue = '';
-    this.closed.emit();
-  }
-
-  protected onPointerDown(event: PointerEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    this.pressedOutside = Boolean(dialog && event.target === dialog);
-  }
-
-  protected onPointerUp(event: PointerEvent): void {
-    const dialog = this.dialogRef()?.nativeElement;
-    if (this.pressedOutside && dialog && event.target === dialog) {
-      this.pressedOutside = false;
-      this.close();
-      return;
-    }
-    this.pressedOutside = false;
   }
 }
