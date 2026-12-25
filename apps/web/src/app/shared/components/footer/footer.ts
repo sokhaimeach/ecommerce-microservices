@@ -1,350 +1,202 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { EcThemeToggleComponent, ThemeService } from '@ec/ui';
 
 @Component({
-  selector: 'app-footer',
+  selector: 'app-storefront-footer, app-footer',
   standalone: true,
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, EcThemeToggleComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <footer class="w-full bg-ink text-paper border-t border-paper/10" aria-label="Site Footer">
-      <div class="mx-auto max-w-7xl px-[clamp(1.25rem,4vw,3.5rem)] py-[clamp(2.5rem,5vw,4.5rem)]">
-        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
-          <div class="lg:col-span-7 flex flex-col gap-5">
-            <div class="flex items-center gap-3">
+    <footer
+      class="w-full border-t border-ec-border bg-ec-surface text-ec-ink"
+      aria-label="Site Footer"
+    >
+      <div class="mx-auto max-w-[1360px] px-4 py-12 sm:px-8 lg:px-12 lg:py-16">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+          <!-- Brand & Studio Information -->
+          <div class="flex flex-col gap-4 lg:col-span-5">
+            <a routerLink="/" class="inline-flex w-fit items-center" aria-label="CLOTHES Home">
               <img
-                src="/brand/logo-primary-dark.svg"
-                alt="CLOTHES — Refined Atelier"
-                width="180"
-                height="36"
-                class="h-9 w-auto"
+                [src]="themeService.isDark() ? '/brand/logo-primary-dark.svg' : '/brand/logo-primary-light.svg'"
+                alt="CLOTHES Refined Atelier"
+                width="160"
+                height="32"
+                class="h-8 w-auto"
               />
-            </div>
+            </a>
 
-            <h2 class="type-display text-[clamp(2.25rem,5.5vw,4.25rem)] leading-[0.94] text-paper">
-              Minimalism<br />
-              in Everyday Wear<span class="text-ctrl-red">.</span>
-            </h2>
-
-            <p class="max-w-xl text-sm leading-relaxed text-paper/70 font-sans">
-              Accessible conscious luxury crafted for contemporary everyday living. Spun from
-              breathable 280 GSM long-staple organic cotton, natural European flax linen, and
-              structured silhouettes tailored for comfort and durability in Cambodia's climate.
+            <p class="max-w-md text-sm leading-relaxed text-ec-ink-secondary">
+              Accessible conscious luxury tailored for Cambodia's tropical climate. Crafted in
+              breathable European flax linen, heavyweight organic cotton, and structured everyday
+              footwear.
             </p>
-          </div>
 
-          <div class="lg:col-span-5 flex flex-col justify-between rounded-sm border border-paper/15 bg-paper/[0.03] p-6 sm:p-7 backdrop-blur-sm">
-            <div>
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-widest text-ctrl-red">
-                  Private Client Capsule
-                </span>
-                <span class="text-[10px] font-medium text-paper/40">EST. PHNOM PENH</span>
-              </div>
-              <h3 class="mt-2 text-base font-medium text-paper">
-                Receive Early Access &amp; Editorial Drops
-              </h3>
-              <p class="mt-1.5 text-xs text-paper/60 leading-relaxed font-sans">
-                Subscribe for private capsule drop alerts, priority restocks, and local styling
-                advice. Enjoy 10% off your inaugural order.
-              </p>
-            </div>
-
-            <div class="mt-5">
-              @if (isSubscribed()) {
-                <div class="rounded border border-sage/40 bg-sage/10 p-3.5 text-xs text-paper">
-                  <div class="flex items-center gap-2 text-emerald-400">
-                    <span aria-hidden="true">✓</span>
-                    <span class="font-semibold uppercase tracking-wider">Welcome to the Capsule</span>
-                  </div>
-                  <p class="mt-1 text-[11px] text-paper/80">
-                    Use code
-                    <strong class="text-paper underline tracking-wider font-bold">WELCOME10</strong> at
-                    checkout for 10% off.
-                  </p>
-                </div>
-              } @else {
-                <form (ngSubmit)="onSubscribe()" class="flex flex-col sm:flex-row gap-2">
-                  <label for="footer-capsule-email" class="visually-hidden">
-                    Email address for private drops
-                  </label>
-                  <input
-                    id="footer-capsule-email"
-                    name="email"
-                    type="email"
-                    required
-                    autocomplete="email"
-                    spellcheck="false"
-                    [(ngModel)]="email"
-                    placeholder="Enter email for private drops..."
-                    class="flex-1 rounded-none border border-paper/20 bg-paper/5 px-3.5 py-2.5 text-xs text-paper placeholder:text-paper/40 focus:border-paper focus:bg-paper/10 focus:outline-none transition-colors"
-                  />
-                  <button
-                    type="submit"
-                    class="type-label cursor-pointer whitespace-nowrap bg-paper px-5 py-2.5 text-xs tracking-wider text-ink hover:bg-ctrl-red hover:text-paper transition-colors font-medium shrink-0"
-                  >
-                    Join Capsule
-                  </button>
-                </form>
-              }
-              <span class="mt-2.5 block text-[10px] text-paper/40">
-                No spam. Unsubscribe anytime with one tap.
-              </span>
+            <div class="flex flex-col gap-1 text-xs text-ec-ink-secondary">
+              <p class="font-semibold text-ec-ink">Phnom Penh Studio &amp; Fulfillment Hub</p>
+              <p>Toul Kork, Phnom Penh · Mon–Sat, 09:00–19:00 ICT</p>
+              <p>1–3h Phnom Penh Express · 24–48h 25-Province Delivery</p>
             </div>
           </div>
-        </div>
 
-        <div class="my-[clamp(2.5rem,4vw,3.5rem)] h-px w-full bg-paper/10"></div>
-
-        <nav
-          class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8 font-sans"
-          aria-label="Footer Navigation Directory"
-        >
-          <div class="flex flex-col gap-3.5">
-            <h4 class="text-[11px] font-semibold uppercase tracking-widest text-paper/50">
-              01 / Wardrobe Catalog
-            </h4>
-            <ul class="flex flex-col gap-2.5 text-xs">
+          <!-- Departments -->
+          <nav class="flex flex-col gap-3 lg:col-span-2" aria-label="Departments">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+              Departments
+            </h2>
+            <ul class="flex flex-col gap-2 text-sm">
               <li>
                 <a
                   routerLink="/catalog"
                   [queryParams]="{ audience: 'men' }"
-                  class="text-paper/75 hover:text-paper hover:translate-x-0.5 inline-flex transition-all"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
-                  Men's Collection
+                  Men
                 </a>
               </li>
               <li>
                 <a
                   routerLink="/catalog"
                   [queryParams]="{ audience: 'women' }"
-                  class="text-paper/75 hover:text-paper hover:translate-x-0.5 inline-flex transition-all"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
-                  Women's Collection
+                  Women
                 </a>
               </li>
               <li>
                 <a
                   routerLink="/catalog"
                   [queryParams]="{ audience: 'unisex' }"
-                  class="text-paper/75 hover:text-paper hover:translate-x-0.5 inline-flex transition-all"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
-                  Modern Unisex
+                  Unisex
                 </a>
               </li>
               <li>
                 <a
                   routerLink="/catalog"
                   [queryParams]="{ dept: 'shoes' }"
-                  class="text-paper/75 hover:text-paper hover:translate-x-0.5 inline-flex transition-all"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
-                  Curated Footwear
+                  Footwear
                 </a>
               </li>
               <li>
                 <a
                   routerLink="/catalog"
                   [queryParams]="{ dept: 'accessories' }"
-                  class="text-paper/75 hover:text-paper hover:translate-x-0.5 inline-flex transition-all"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
-                  Capsule Accessories
+                  Accessories
                 </a>
               </li>
               <li>
                 <a
-                  routerLink="/"
-                  fragment="pieces"
-                  class="text-ctrl-red font-medium hover:underline inline-flex items-center gap-1 transition-all"
+                  routerLink="/catalog"
+                  class="font-medium text-ec-ink transition-colors hover:text-ec-accent"
                 >
-                  Curated Capsule Lookbook ↑
+                  Full Archive
                 </a>
               </li>
             </ul>
-          </div>
+          </nav>
 
-          <div class="flex flex-col gap-3.5">
-            <h4 class="text-[11px] font-semibold uppercase tracking-widest text-paper/50">
-              02 / Delivery &amp; Concierge
-            </h4>
-            <ul class="flex flex-col gap-2.5 text-xs">
+          <!-- Customer Services -->
+          <nav class="flex flex-col gap-3 lg:col-span-2" aria-label="Customer Services">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+              Client Services
+            </h2>
+            <ul class="flex flex-col gap-2 text-sm">
+              <li>
+                <a
+                  routerLink="/tracking"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
+                >
+                  Track Your Order
+                </a>
+              </li>
               <li>
                 <a
                   routerLink="/cart"
-                  class="text-paper/75 hover:text-paper hover:translate-x-0.5 inline-flex transition-all"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
                   Shopping Bag
                 </a>
               </li>
               <li>
                 <a
-                  routerLink="/login"
-                  class="text-paper/75 hover:text-paper hover:translate-x-0.5 inline-flex transition-all"
+                  routerLink="/wishlist"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
-                  Customer Account &amp; Order Status
+                  Saved Wishlist
                 </a>
               </li>
               <li>
                 <a
-                  routerLink="/tracking"
-                  class="text-ctrl-red font-medium hover:text-paper hover:translate-x-0.5 inline-flex items-center gap-1.5 transition-all"
+                  routerLink="/profile"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
-                  <span>Track Your Delivery (Live GPS)</span>
-                  <span aria-hidden="true">→</span>
+                  Member Profile
                 </a>
               </li>
-              <li class="text-paper/75">
-                <span class="text-paper/90 font-medium">Phnom Penh Express Delivery</span>
-                <span class="block text-[11px] text-paper/50">Same-Day Rider &amp; Next-Day Doorstep</span>
-              </li>
-              <li class="text-paper/75">
-                <span class="text-paper/90 font-medium">24 Provincial Delivery</span>
-                <span class="block text-[11px] text-paper/50">Siem Reap, Battambang, Sihanoukville &amp; more</span>
-              </li>
-              <li class="pt-1 border-t border-paper/10 text-paper/60 text-[11px]">
-                <div class="text-paper/90 flex items-center gap-1.5">
-                  <span class="text-sky-400">●</span>
-                  <span>Telegram Concierge:</span>
-                  <a
-                    href="https://t.me/clothesconcierge"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-ctrl-red underline hover:text-paper transition-colors"
-                  >
-                    &#64;clothesconcierge
-                  </a>
-                </div>
-                <a href="tel:+85512345678" class="hover:text-ctrl-red transition-colors block mt-1 text-paper/80">
-                  Hotline: +855 (0) 12 345 678
-                </a>
+              <li>
                 <a
-                  href="mailto:concierge@clothesbrand.com"
-                  class="hover:text-ctrl-red transition-colors block mt-0.5 text-paper/60"
+                  routerLink="/login"
+                  class="text-ec-ink-secondary transition-colors hover:text-ec-ink"
                 >
-                  concierge&#64;clothesbrand.com
+                  Sign In / Register
                 </a>
               </li>
             </ul>
-          </div>
+          </nav>
 
-          <div class="flex flex-col gap-3.5">
-            <h4 class="text-[11px] font-semibold uppercase tracking-widest text-paper/50">
-              03 / Studio &amp; Showroom
-            </h4>
-            <div class="flex flex-col gap-3 text-xs text-paper/75">
-              <div>
-                <p class="font-medium text-paper">Phnom Penh Flagship Studio</p>
-                <p class="mt-0.5 text-[11px] text-paper/60 leading-relaxed">
-                  Boeng Keng Kang 1 (BKK1)<br />
-                  Phnom Penh, Kingdom of Cambodia
-                </p>
-              </div>
-              <div>
-                <p class="font-medium text-paper">Opening &amp; Fitting Hours</p>
-                <p class="mt-0.5 text-[11px] text-paper/60 leading-relaxed">
-                  Mon – Sat: 9:00 AM – 8:00 PM<br />
-                  Sunday: 10:00 AM – 6:00 PM
-                </p>
-              </div>
-              <div class="pt-1.5 border-t border-paper/10 text-[11px] text-paper/50">
-                <p class="text-ctrl-red">Direct Rider Location Pin via Telegram</p>
-                <p class="mt-0.5">30-Day Easy Size Exchanges</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-3.5">
-            <h4 class="text-[11px] font-semibold uppercase tracking-widest text-paper/50">
-              04 / Payment &amp; Standards
-            </h4>
-            <div class="flex flex-col gap-2.5 text-xs text-paper/75">
-              <div class="rounded border border-paper/10 bg-paper/[0.02] p-3 space-y-1">
-                <div class="flex items-center gap-1.5">
-                  <span class="rounded-xs bg-ctrl-red px-1.5 py-0.5 text-[9px] font-bold text-paper">
-                    KHQR
-                  </span>
-                  <p class="font-semibold text-paper text-[11px] uppercase tracking-wider">
-                    Bakong Instant Scan
-                  </p>
-                </div>
-                <p class="text-[11px] text-paper/60 leading-relaxed">
-                  ABA Mobile, Wing, ACLEDA, or any Bakong bank app. Zero processing fees.
-                </p>
-              </div>
-
-              <div class="rounded border border-paper/10 bg-paper/[0.02] p-3 space-y-1">
-                <p class="font-semibold text-paper text-[11px] uppercase tracking-wider">
-                  Cash On Delivery (COD)
-                </p>
-                <p class="text-[11px] text-paper/60 leading-relaxed">
-                  Inspect parcel at doorstep before paying delivery rider in USD or KHR.
-                </p>
+          <!-- Payments & Theme -->
+          <div class="flex flex-col gap-4 lg:col-span-3">
+            <div class="flex flex-col gap-2">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                Accepted Payments
+              </h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center gap-2 rounded-[6px] border border-ec-border bg-ec-subtle px-2.5 py-1.5 text-xs font-semibold text-ec-ink"
+                >
+                  <img
+                    src="/brand/bakong-khqr-badge.svg"
+                    alt="NBC Bakong KHQR"
+                    width="18"
+                    height="18"
+                    class="h-4.5 w-4.5"
+                  />
+                  Bakong KHQR
+                </span>
+                <span
+                  class="inline-flex items-center rounded-[6px] border border-ec-border bg-ec-subtle px-2.5 py-1.5 text-xs font-semibold text-ec-ink"
+                >
+                  Cash on Delivery (USD / KHR)
+                </span>
               </div>
             </div>
-          </div>
-        </nav>
 
-        <div class="my-[clamp(2rem,3.5vw,3rem)] h-px w-full bg-paper/10"></div>
-
-        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between text-xs text-paper/60 font-sans">
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <p class="text-paper/80 text-[11px]">
-              © {{ currentYear }} Clothes™ Cambodia. All Rights Reserved.
-            </p>
-            <span class="hidden sm:inline text-paper/30">•</span>
-            <span class="text-[11px] text-paper/50">
-              BKK1, Phnom Penh — Nationwide Cambodia Delivery
-            </span>
+            <div class="flex flex-col gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                Appearance
+              </span>
+              <ec-theme-toggle mode="segmented" size="sm" />
+            </div>
           </div>
+        </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[10px] font-semibold text-paper/40 uppercase tracking-widest mr-1">
-              Payment:
-            </span>
-            <span class="inline-flex items-center justify-center rounded border border-ctrl-red/40 bg-ctrl-red/10 px-2 py-1 text-[10px] font-semibold tracking-wider text-ctrl-red">
-              KHQR
-            </span>
-            <span class="inline-flex items-center justify-center rounded border border-paper/15 bg-paper/5 px-2 py-1 text-[10px] font-semibold tracking-wider text-paper/80">
-              ABA BANK
-            </span>
-            <span class="inline-flex items-center justify-center rounded border border-paper/15 bg-paper/5 px-2 py-1 text-[10px] font-semibold tracking-wider text-paper/80">
-              WING
-            </span>
-            <span class="inline-flex items-center justify-center rounded border border-paper/15 bg-paper/5 px-2 py-1 text-[10px] font-semibold tracking-wider text-paper/80">
-              ACLEDA
-            </span>
-            <span class="inline-flex items-center justify-center rounded border border-paper/15 bg-paper/5 px-2 py-1 text-[10px] font-semibold tracking-wider text-paper/80">
-              COD ($ / ៛)
-            </span>
-          </div>
-
-          <div class="flex items-center justify-between sm:justify-end gap-6 pt-2 lg:pt-0 border-t border-paper/10 lg:border-t-0">
-            <button
-              type="button"
-              (click)="scrollToTop()"
-              class="type-label cursor-pointer text-xs text-paper/70 hover:text-paper hover:underline underline-offset-4 flex items-center gap-1.5 transition-colors"
-              aria-label="Scroll back to top of page"
-            >
-              <span>Back to top</span>
-              <span class="text-sm" aria-hidden="true">↑</span>
-            </button>
-          </div>
+        <div
+          class="mt-10 flex flex-col items-start justify-between gap-3 border-t border-ec-border pt-6 text-xs text-ec-ink-secondary sm:flex-row sm:items-center"
+        >
+          <p>&copy; {{ currentYear }} CLOTHES Apparel Co. Phnom Penh, Cambodia.</p>
+          <p class="ec-tabular-nums">Dual Currency Checkout · USD $ &amp; KHR ៛</p>
         </div>
       </div>
     </footer>
   `,
 })
 export class FooterComponent {
-  protected email = '';
-  protected readonly isSubscribed = signal(false);
+  protected readonly themeService = inject(ThemeService);
   protected readonly currentYear = new Date().getFullYear();
-
-  protected onSubscribe(): void {
-    if (this.email.trim() && this.email.includes('@')) {
-      this.isSubscribed.set(true);
-    }
-  }
-
-  protected scrollToTop(): void {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
 }
