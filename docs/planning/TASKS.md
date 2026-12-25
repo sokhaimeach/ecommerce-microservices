@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`25 COMPLETED`, `17 NOT_STARTED`)  
+**Total Tasks:** 42 (`26 COMPLETED`, `16 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -269,12 +269,13 @@
 ### Module: Storefront Discovery (`Milestone M7`)
 
 #### `TASK-026` — Storefront Global Shell, Mega-Menu, Predictive Search Drawer & Footer Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-025`
 - **Description:** Decompose the 1,252-line `header.ts` into `<app-storefront-shell>`, `<app-top-utility-bar>` (free-shipping note, USD/KHR reference, Track Order link, `<ec-theme-toggle>`), `<app-storefront-header>` (approved SVG logo, dynamic category mega-menu, mobile `<ec-drawer>`, bag/wishlist triggers), `<app-predictive-search-drawer>` (`250ms` debounced product/category preview + keyboard navigation + recent searches), and `<app-storefront-footer>` (zero dead links). Configure deterministic self-hosted/verified webfont loading (`Instrument Serif` + `Plus Jakarta Sans` + `JetBrains Mono`).
 - **Acceptance Criteria:** Every header/footer link resolves to a real route; predictive search navigates via keyboard; Light and Dark themes render seamlessly at `390px`, `768px`, and `1440px`; no component file exceeds ~300 lines.
 - **Testing Requirements:** Vitest tests for mega-menu disclosure, predictive search debounce/results/empty state, and mobile drawer toggle.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-026-storefront-shell-header-search-footer` (commit `7051a7e`) merged into `development` (`226a58e`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `26/26` Vitest tests pass including 4 new tests in `storefront-shell.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-027` — Storefront Homepage, Product Catalog, Category Pages (`/categories/:slug`) & `/search` Redesign
 - **Status:** `NOT_STARTED`

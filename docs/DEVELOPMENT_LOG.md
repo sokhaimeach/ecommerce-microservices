@@ -340,3 +340,16 @@ This document maintains an append-only chronological engineering ledger of major
     - Data Display: `<ec-data-table>` (semantic `<table>`, `<caption class="ec-sr-only">`, `aria-sort`, selectable rows, sticky right actions column, loading skeleton rows, empty state), `<ec-table-toolbar>`, and `<ec-pagination>`.
   - Verified `apps/web` (`lint`, `22/22` Vitest tests with zero warnings including 5 new interaction tests in `ec-ui-complex.spec.ts`, zero-warning prod `build`) and `apps/admin` (`lint`, `9/9` Vitest tests, zero-warning prod `build`).
 - **Next Scheduled Task:** `TASK-026` — Storefront Global Shell, Mega-Menu, Predictive Search Drawer & Footer Redesign (`Milestone M7`).
+
+
+---
+
+## `2026-12-25` — `TASK-026`: Storefront Global Shell, Mega-Menu, Predictive Search Drawer & Footer Redesign
+
+- **Phase / Milestone:** `Phase G` / `Milestone M7` (`TASK-026` -> `COMPLETED`; `M7` `1/3`)
+- **Task Branch:** `feat/TASK-026-storefront-shell-header-search-footer` (commit `7051a7e`, merged into `development` via `226a58e`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Decomposed the 1,249-line `header.ts` into focused standalone `OnPush` components: `<app-storefront-shell>`, `<app-top-utility-bar>` (Phnom Penh `$100` free delivery note, USD/KHR reference, Track Order link, `<ec-theme-toggle>`), `<app-storefront-header>` (adaptive Light/Dark SVG lockup, dynamic desktop category mega-menu with `aria-expanded`/`Escape`, mobile `<ec-drawer>`, live bag & wishlist badges), `<app-predictive-search-drawer>` (`250ms` debounced product/category preview, `ArrowDown`/`ArrowUp`/`Enter` keyboard navigation, recent searches in `localStorage`, loading/empty/error states), and `<app-storefront-footer>` (real route links only, Bakong KHQR + COD badges, theme selector; removed fake `WELCOME10` newsletter coupon).
+  - Configured deterministic webfont loading (`Instrument Serif`, `Plus Jakarta Sans`, `JetBrains Mono`) in `apps/web/src/index.html` and added global `/` & `Ctrl+K` search shortcuts in `<app-storefront-shell>`.
+  - Verified `apps/web` (`lint` pass, `26/26` Vitest tests pass including 4 new tests in `storefront-shell.spec.ts`, zero-warning prod `build` pass).
+- **Next Scheduled Task:** `TASK-027` — Storefront Homepage, Product Catalog, Category Pages (`/categories/:slug`) & `/search` Redesign (`Milestone M7` `2/3`).
