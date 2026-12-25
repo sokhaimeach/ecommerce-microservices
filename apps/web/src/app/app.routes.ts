@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { customerAuthGuard, guestOnlyGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -59,13 +60,14 @@ export const routes: Routes = [
   },
   {
     path: 'login',
-    title: 'Member Sign In | Clothes™',
+    title: 'Member Sign In | CLOTHES',
+    canActivate: [guestOnlyGuard],
     loadComponent: () =>
       import('./features/login/login-page').then((m) => m.LoginPageComponent),
   },
   {
     path: 'auth/callback/google',
-    title: 'Google Verification | Clothes™',
+    title: 'Google Verification | CLOTHES',
     loadComponent: () =>
       import('./features/google-callback/google-callback-page').then(
         (m) => m.GoogleCallbackPageComponent,
@@ -73,7 +75,8 @@ export const routes: Routes = [
   },
   {
     path: 'profile',
-    title: 'Member Profile | Clothes™',
+    title: 'Member Profile | CLOTHES',
+    canActivate: [customerAuthGuard],
     loadComponent: () =>
       import('./features/profile/profile-page').then((m) => m.ProfilePageComponent),
   },

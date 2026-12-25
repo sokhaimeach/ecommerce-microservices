@@ -544,6 +544,144 @@ export class ApiService {
     }
   }
 
+  async fetchCurrentUserProfile(): Promise<{
+    id: number | string;
+    email: string;
+    first_name: string;
+    last_name: string;
+    phone?: string;
+    telegram?: string;
+  }> {
+    return firstValueFrom(
+      this.http.get<{
+        id: number | string;
+        email: string;
+        first_name: string;
+        last_name: string;
+        phone?: string;
+        telegram?: string;
+      }>(`${this.base}/users/me/`),
+    );
+  }
+
+  async updateCurrentUserProfile(payload: {
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    telegram?: string;
+  }): Promise<{
+    id: number | string;
+    email: string;
+    first_name: string;
+    last_name: string;
+    phone?: string;
+    telegram?: string;
+  }> {
+    return firstValueFrom(
+      this.http.patch<{
+        id: number | string;
+        email: string;
+        first_name: string;
+        last_name: string;
+        phone?: string;
+        telegram?: string;
+      }>(`${this.base}/users/me/`, payload),
+    );
+  }
+
+  async changePassword(payload: {
+    current_password: string;
+    new_password: string;
+  }): Promise<{ detail?: string; message?: string }> {
+    return firstValueFrom(
+      this.http.post<{ detail?: string; message?: string }>(
+        `${this.base}/auth/password/change/`,
+        payload,
+      ),
+    );
+  }
+
+  async createAddress(payload: {
+    label?: string;
+    recipient_name: string;
+    phone: string;
+    city_province: string;
+    khan_district?: string;
+    sangkat_commune?: string;
+    street_address: string;
+    landmark?: string;
+    is_default?: boolean;
+  }): Promise<Record<string, unknown>> {
+    return firstValueFrom(
+      this.http.post<Record<string, unknown>>(`${this.base}/addresses/`, payload),
+    );
+  }
+
+  async updateAddress(
+    id: number,
+    payload: Partial<{
+      label: string;
+      recipient_name: string;
+      phone: string;
+      city_province: string;
+      khan_district: string;
+      sangkat_commune: string;
+      street_address: string;
+      landmark: string;
+      is_default: boolean;
+    }>,
+  ): Promise<Record<string, unknown>> {
+    return firstValueFrom(
+      this.http.patch<Record<string, unknown>>(`${this.base}/addresses/${id}/`, payload),
+    );
+  }
+
+  async deleteAddress(id: number): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.base}/addresses/${id}/`));
+  }
+
+  async fetchCustomerOrders(
+    page = 1,
+    pageSize = 10,
+  ): Promise<{
+    items: Array<{
+      orderNumber: string;
+      createdAt: string;
+      status: string;
+      paymentStatus: string;
+      totalUsd: number;
+      totalKhr: number;
+      trackingNumber?: string;
+      itemCount: number;
+    }>;
+    total: number;
+  }> {
+    const params = new HttpParams()
+      .set('page', String(page))
+      .set('page_size', String(pageSize));
+    const data = await firstValueFrom(
+      this.http.get<
+        | { count?: number; results?: DjangoOrderResponse[] }
+        | DjangoOrderResponse[]
+      >(`${this.base}/orders/`, { params }),
+    );
+    const list = Array.isArray(data) ? data : data.results || [];
+    const total = Array.isArray(data) ? list.length : (data.count ?? list.length);
+    return {
+      items: list.map((o) => ({
+        orderNumber: o.order_number,
+        createdAt: o.created_at,
+        status: o.status,
+        paymentStatus: o.payment_status || 'PENDING',
+        totalUsd: Number.parseFloat(o.total_usd || '0') || 0,
+        totalKhr: o.total_khr || Math.round((Number.parseFloat(o.total_usd || '0') || 0) * 4100),
+        trackingNumber: o.tracking_number,
+        itemCount: (o.items || []).reduce((sum, item) => sum + (item.quantity || 1), 0),
+      })),
+      total,
+    };
+  }
+
   async fetchOrderDetail(orderNumber: string, token?: string): Promise<Order | null> {
     try {
       let orderToken = token;
