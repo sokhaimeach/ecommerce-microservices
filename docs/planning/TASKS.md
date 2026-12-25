@@ -2,8 +2,8 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`23 COMPLETED`, `19 NOT_STARTED`)  
-**Last Updated:** 2026-12-24
+**Total Tasks:** 42 (`24 COMPLETED`, `18 NOT_STARTED`)  
+**Last Updated:** 2026-12-25
 
 ---
 
@@ -245,12 +245,13 @@
 - **Integration Metadata (`2026-12-24`):** Branch `feat/TASK-023-types-normalization-jwt-refresh` (commit `b391ccf`) merged into `development` (`e323057`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `13/13` Vitest tests pass including 4 new `auth.interceptor.spec.ts` tests, prod `build` pass) and `apps/admin` (`lint` pass, `8/8` Vitest tests pass including `admin-auth.interceptor.spec.ts`, prod `build` pass with zero warnings).
 
 #### `TASK-024` — `packages/ui` (`@ec/ui`) Foundation: Light/Dark Theme Tokens, Buttons, Inputs & Forms
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-022`, `TASK-023`
 - **Description:** Initialize `packages/ui` (`@ec/ui`) in `pnpm-workspace.yaml` and `tsconfig` paths; author `tokens.css`, `theme-storefront.css`, and `theme-admin.css` (Tailwind v4 semantic tokens for Light & Dark modes + synchronous `<head>` no-flash theme bootstrap + `ThemeService` + `<ec-theme-toggle>`); implement accessible `<ec-button>`, `<ec-input>`, `<ec-textarea>`, `<ec-select>`, `<ec-checkbox>`, `<ec-switch>`, and `<ec-form-field>` (Reactive Forms `ControlValueAccessor` + `aria-describedby` error wiring).
 - **Acceptance Criteria:** Switching `Light / Dark / System` updates tokens instantaneously with zero FOUC and WCAG 2.2 AA (`>= 4.5:1`) contrast; all form primitives bind cleanly to Angular Reactive Forms and screen-reader labels.
 - **Testing Requirements:** Vitest unit/accessibility tests for `ThemeService` and every form/button primitive.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-024-ui-foundation-tokens-forms` (commit `539d349`) merged into `development` (`e7ab4e8`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `17/17` Vitest tests pass including `ec-ui-foundation.spec.ts`, zero-warning prod `build` pass) and `apps/admin` (`lint` pass, `9/9` Vitest tests pass including `ec-ui-theme.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-025` — `packages/ui` (`@ec/ui`) Complex Primitives: Tables, Dialogs, Drawers, Cards, Feedback & Money
 - **Status:** `NOT_STARTED`

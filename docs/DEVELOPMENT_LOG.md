@@ -310,3 +310,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Enforced explicit `enableOfflineFixtures: false` opt-in across both apps and defaulted production `apiUrl` cleanly to `/api/v1`.
   - Verified `apps/web` (`lint`, `13/13` Vitest tests including 4 new `auth.interceptor.spec.ts` tests, prod `build`) and `apps/admin` (`lint`, `8/8` Vitest tests including `admin-auth.interceptor.spec.ts`, prod `build` with zero warnings).
 - **Next Scheduled Task:** `TASK-024` — `packages/ui` (`@ec/ui`) Foundation: Light/Dark Theme Tokens, Buttons, Inputs & Forms.
+
+
+---
+
+## `2026-12-25` — `TASK-024`: `packages/ui` (`@ec/ui`) Foundation: Light/Dark Theme Tokens, Buttons, Inputs & Forms
+
+- **Phase / Milestone:** `Phase F` / `Milestone M6` (`TASK-024` -> `COMPLETED`; `M6` `3/4`)
+- **Task Branch:** `feat/TASK-024-ui-foundation-tokens-forms` (commit `539d349`, merged into `development` via `e7ab4e8`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Initialized `packages/ui` (`@ec/ui`) workspace package (`package.json`, `tsconfig.json`) and registered `@ec/ui` in `apps/web` & `apps/admin` `package.json`, `tsconfig.json`, and `pnpm-lock.yaml`.
+  - Authored `packages/ui/styles/tokens.css`, `theme-storefront.css`, and `theme-admin.css` with Light (`#FAF8F5` Raw Alabaster / `#9E4F3B` Mekong Terracotta) and Dark (`#121211` Obsidian Loom / `#C86D55` Kiln Terracotta with `#121211` ink for WCAG 2.2 AA `>= 4.5:1` contrast) semantic tokens, modular typography, control density separation, and accessible focus/pointer/reduced-motion defaults.
+  - Implemented `ThemeService` (`light | dark | system`, `localStorage` persistence, SSR-safe `matchMedia` listener cleanup), `provideEcTheme` (`'light'` default for storefront, `'system'` default for admin), `<ec-theme-toggle>` (segmented `role="radiogroup"` + compact icon mode), and synchronous no-flash `<head>` theme bootstrap scripts in `apps/web/src/index.html` and `apps/admin/src/index.html`.
+  - Built accessible standalone `OnPush` primitives: `<ec-button>` + `a[ecButton]`, `<ec-form-field>` (`EC_FORM_FIELD_CONTEXT` auto-wiring `label[for]`, `aria-describedby`, `aria-invalid`, and `role="alert"` errors), `<ec-input>` (password toggle + search clear), `<ec-textarea>` (character counter), `<ec-select>`, `<ec-checkbox>` (indeterminate support), and `<ec-switch>` (`role="switch"`), all implementing `ControlValueAccessor` for Angular Reactive Forms.
+  - Verified `apps/web` (`lint`, `17/17` Vitest tests including `ec-ui-foundation.spec.ts`, zero-warning prod `build`) and `apps/admin` (`lint`, `9/9` Vitest tests including `ec-ui-theme.spec.ts`, zero-warning prod `build`).
+- **Next Scheduled Task:** `TASK-025` — `packages/ui` (`@ec/ui`) Complex Primitives: Tables, Dialogs, Drawers, Cards, Feedback & Money.
