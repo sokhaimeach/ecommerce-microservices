@@ -136,6 +136,43 @@ export interface AdminPaymentStatsResponse {
   refundedCount: number;
 }
 
+export type AdminPaymentReconcileAction =
+  | 'REVERIFY_KHQR'
+  | 'MARK_COD_COLLECTED'
+  | 'MARK_REFUNDED'
+  | 'MARK_FAILED';
+
+export interface AdminPaymentTransaction {
+  id: number;
+  action: string;
+  rawData: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AdminPaymentRecord {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  paymentMethod: 'KHQR' | 'COD' | string;
+  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED' | string;
+  amountUsd: number;
+  amountKhr: number;
+  transactionReference: string;
+  khqrMd5: string;
+  transactionCount: number;
+  paidAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  transactions?: AdminPaymentTransaction[];
+}
+
+export interface AdminPaymentReconcileResult {
+  status: string;
+  reconciled: boolean;
+  message: string;
+  payment: AdminPaymentRecord;
+}
+
 export interface StockAdjustmentPayload {
   variant_id: number;
   quantity_change: number;
@@ -285,6 +322,100 @@ export class AdminApiService {
         refundedCount: 0,
       }),
     );
+  }
+
+  private mapAdminPaymentDto(raw: Record<string, unknown>): AdminPaymentRecord {
+    const rawTx = Array.isArray(raw['transactions']) ? raw['transactions'] : undefined;
+    return {
+      id: String(raw['id'] ?? ''),
+      orderId: String(raw['order_id'] ?? raw['orderId'] ?? ''),
+      orderNumber: String(raw['order_number'] ?? raw['orderNumber'] ?? ''),
+      paymentMethod: String(raw['payment_method'] ?? raw['paymentMethod'] ?? 'KHQR'),
+      status: String(raw['status'] ?? 'PENDING'),
+      amountUsd: Number(raw['amount_usd'] ?? raw['amountUsd'] ?? 0) || 0,
+      amountKhr: Number(raw['amount_khr'] ?? raw['amountKhr'] ?? 0) || 0,
+      transactionReference: String(raw['transaction_reference'] ?? raw['transactionReference'] ?? ''),
+      khqrMd5: String(raw['khqr_md5'] ?? raw['khqrMd5'] ?? ''),
+      transactionCount: Number(raw['transaction_count'] ?? raw['transactionCount'] ?? 0) || 0,
+      paidAt: (raw['paid_at'] ?? raw['paidAt'] ?? null) as string | null,
+      expiresAt: (raw['expires_at'] ?? raw['expiresAt'] ?? null) as string | null,
+      createdAt: String(raw['created_at'] ?? raw['createdAt'] ?? ''),
+      transactions: rawTx
+        ? rawTx.map((tx) => {
+            const r = tx as Record<string, unknown>;
+            return {
+              id: Number(r['id'] ?? 0),
+              action: String(r['action'] ?? ''),
+              rawData: (r['raw_data'] ?? r['rawData'] ?? {}) as Record<string, unknown>,
+              createdAt: String(r['created_at'] ?? r['createdAt'] ?? ''),
+            };
+          })
+        : undefined,
+    };
+  }
+
+  async fetchAdminPayments(params?: {
+    status?: string;
+    payment_method?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResponse<AdminPaymentRecord>> {
+    let httpParams = new HttpParams();
+    if (params?.status && params.status !== 'ALL') {
+      httpParams = httpParams.set('status', params.status);
+    }
+    if (params?.payment_method && params.payment_method !== 'ALL') {
+      httpParams = httpParams.set('payment_method', params.payment_method);
+    }
+    if (params?.search) {
+      httpParams = httpParams.set('search', params.search);
+    }
+    if (params?.limit !== undefined) {
+      httpParams = httpParams.set('limit', String(params.limit));
+    }
+    if (params?.offset !== undefined) {
+      httpParams = httpParams.set('offset', String(params.offset));
+    }
+
+    const raw = await firstValueFrom(
+      this.http.get<PaginatedResponse<Record<string, unknown>> | Record<string, unknown>[]>(
+        `${this.base}/payments/admin/`,
+        { params: httpParams },
+      ),
+    );
+    if (Array.isArray(raw)) {
+      return { results: raw.map((r) => this.mapAdminPaymentDto(r)), count: raw.length };
+    }
+    const results = (raw.results || []).map((r) => this.mapAdminPaymentDto(r));
+    return { results, count: raw.count ?? results.length };
+  }
+
+  async fetchAdminPaymentDetail(id: string): Promise<AdminPaymentRecord> {
+    const raw = await firstValueFrom(
+      this.http.get<Record<string, unknown>>(
+        `${this.base}/payments/admin/${encodeURIComponent(id)}/`,
+      ),
+    );
+    return this.mapAdminPaymentDto(raw);
+  }
+
+  async reconcileAdminPayment(
+    id: string,
+    payload: { action: AdminPaymentReconcileAction; notes?: string; reference?: string },
+  ): Promise<AdminPaymentReconcileResult> {
+    const raw = await firstValueFrom(
+      this.http.post<Record<string, unknown>>(
+        `${this.base}/payments/admin/${encodeURIComponent(id)}/reconcile/`,
+        payload,
+      ),
+    );
+    return {
+      status: String(raw['status'] ?? ''),
+      reconciled: Boolean(raw['reconciled']),
+      message: String(raw['message'] ?? ''),
+      payment: this.mapAdminPaymentDto((raw['payment'] ?? {}) as Record<string, unknown>),
+    };
   }
 
   async fetchAdminOrders(params?: {

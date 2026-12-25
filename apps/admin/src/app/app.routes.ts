@@ -53,17 +53,10 @@ export const routes: Routes = [
       },
       {
         path: 'payments',
-        title: 'Payments & Reconciliation | CLOTHES Operations',
-        data: {
-          breadcrumbs: ['Fulfillment', 'Payments'],
-          moduleTitle: 'Payments & Reconciliation',
-          moduleDescription:
-            'Bakong KHQR transaction ledger, verification triggers, and COD cash reconciliation are scheduled in TASK-035.',
-        },
+        title: 'Payment Management | CLOTHES Operations',
+        data: { breadcrumbs: ['Fulfillment', 'Payments'] },
         loadComponent: () =>
-          import('./shared/components/admin-module-placeholder/admin-module-placeholder').then(
-            (m) => m.AdminModulePlaceholderPageComponent,
-          ),
+          import('./features/payments/payments-page').then((m) => m.PaymentsPageComponent),
       },
       {
         path: 'dispatch',
