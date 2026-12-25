@@ -97,7 +97,7 @@ export class AuthService {
 
   async login(
     email: string,
-    password = 'Password123!',
+    password: string,
     isSignUp = false,
     name?: string,
   ): Promise<{ success: boolean; message?: string }> {
