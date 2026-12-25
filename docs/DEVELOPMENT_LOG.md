@@ -413,3 +413,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Redesigned `/profile` wiring all 4 tabs (`info`, `addresses`, `orders`, `security`) to live PostgreSQL APIs with zero `localStorage`-only stubs, including Cambodia Address Book `<ec-dialog>` CRUD, paginated Order History with invoice/tracking links, and live Password Change + Logout.
   - Verified `apps/web` (`lint` pass, `40/40` Vitest tests pass including 3 new tests in `auth-profile.spec.ts`, zero-warning prod `build` pass).
 - **Next Scheduled Task:** `TASK-031` — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign (`Milestone M8` `3/3`).
+
+
+---
+
+## `2026-12-25` — `TASK-031`: Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign (Milestone `M8` Complete)
+
+- **Phase / Milestone:** `Phase G` / `Milestone M8` (`TASK-031` -> `COMPLETED`; **`M8` COMPLETED `3/3`** — Completes Phase G Customer Storefront Redesign)
+- **Task Branch:** `feat/TASK-031-storefront-invoice-tracking-rider` (commit `9876acb`, merged into `development` via `a1402d3`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added `riderAuthGuard` (`apps/web/src/app/core/guards/auth.guard.ts`) enforcing authenticated `rider` or `staff` JWT claims on `/rider/:trackingNumber`.
+  - Redesigned `/invoice/:orderId`: removed the `lastOrder` wrong-invoice fallback bug (displaying clean 404/unauthorized `<ec-empty-state>` instead), added branded monochrome SVG print header, real item thumbnails, dual USD/KHR `<ec-money>`, and XSS-safe standalone HTML export (`apps/web/src/app/core/utils/safe-invoice-html.ts`).
+  - Redesigned `/tracking` (clean `KH-YYYYMMDD-XXXX` lookup) and `/tracking/:trackingNumber` (5-stage vertical fulfillment stepper with `mapTrackingStageIndex()`, masked recipient privacy card, and Leaflet + OSRM route map).
+  - Redesigned `/rider/:trackingNumber` courier GPS broadcast console with `<ec-card>`, `<ec-badge>`, `<ec-button>`, and `<ec-alert>`.
+  - Verified `apps/web` (`lint` pass, `44/44` Vitest tests pass including 4 new tests in `invoice-tracking-rider.spec.ts`, zero-warning prod `build` pass).
+- **Next Scheduled Task:** `TASK-032` — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign (`Phase H` / `Milestone M9` `1/3`).

@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`30 COMPLETED`, `12 NOT_STARTED`)  
+**Total Tasks:** 42 (`31 COMPLETED`, `11 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -316,12 +316,13 @@
 - **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-030-storefront-auth-profile-addresses-orders` (commit `0447dfc`) merged into `development` (`ad5628f`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `40/40` Vitest tests pass including 3 new tests in `auth-profile.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-031` — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-017`, `TASK-029`, `TASK-030`
 - **Description:** Redesign `/invoice/:orderNumber` (branded monochrome SVG print header, real item thumbnails, XSS-safe standalone HTML download, removal of the `lastOrder` wrong-invoice fallback bug), redesign `/tracking` and `/tracking/:trackingNumber` (5-stage vertical fulfillment stepper, masked recipient privacy card, Light/Dark Leaflet + OSRM route map), and redesign `/rider/:trackingNumber` protected by `riderAuthGuard` for courier GPS & status updates.
 - **Acceptance Criteria:** Non-existent `/invoice/INVALID` displays a clean 404/unauthorized `<ec-empty-state>`; print stylesheet formats A4 receipts cleanly; `/rider/:num` enforces courier/staff login.
 - **Testing Requirements:** Vitest tests for invoice 404/token handling, tracking timeline state mapping, and `riderAuthGuard`.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-031-storefront-invoice-tracking-rider` (commit `9876acb`) merged into `development` (`a1402d3`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `44/44` Vitest tests pass including 4 new tests in `invoice-tracking-rider.spec.ts`, zero-warning prod `build` pass). Completes `Milestone M8` (`3/3`) and Phase G Storefront Redesign.
 
 ---
 

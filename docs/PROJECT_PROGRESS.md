@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase G (`Milestone M8` — `IN_PROGRESS` `2/3`; `Milestone M7` **COMPLETED** `3/3`)  
-**Current Milestone:** `M8` — Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking (`TASK-030` Completed; `TASK-031` Ready)  
-**Overall Progress:** `30 / 42 Tasks Completed (71.4%)` · `7 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase H (`Milestone M9` — `NOT_STARTED` `0/3`; `Milestone M8` **COMPLETED** `3/3`)  
+**Current Milestone:** `M9` — Admin Workspace Shell (Light/Dark), Overview & Merchandising (`TASK-032` Ready)  
+**Overall Progress:** `31 / 42 Tasks Completed (73.8%)` · `8 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-25`
 
 ---
 
-## 1. Completed Tasks (`30 / 42`)
+## 1. Completed Tasks (`31 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -40,15 +40,16 @@
 - [x] **`TASK-028`** — Storefront Product Details Page (`/products/:slug`) Redesign (Branch `feat/TASK-028-storefront-pdp-redesign`, commit `e9a5239`, merged into `development` `9b0eec7`; `apps/web` `32/32` tests + zero-warning build pass)
 - [x] **`TASK-029`** — Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign (Branch `feat/TASK-029-storefront-cart-wishlist-checkout-khqr-cod`, commit `86568a2`, merged into `development` `4d832e7`; `apps/web` `37/37` tests + zero-warning build pass)
 - [x] **`TASK-030`** — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign (Branch `feat/TASK-030-storefront-auth-profile-addresses-orders`, commit `0447dfc`, merged into `development` `ad5628f`; `apps/web` `40/40` tests + zero-warning build pass)
+- [x] **`TASK-031`** — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign (Branch `feat/TASK-031-storefront-invoice-tracking-rider`, commit `9876acb`, merged into `development` `a1402d3`; `apps/web` `44/44` tests + zero-warning build pass)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-031` — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-031-storefront-invoice-tracking-rider` from `development`).
-- **Next Task:** **`TASK-032` — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign** (`Milestone M9`).
+- **Current Task:** **`TASK-032` — Admin Workspace Shell (Light/Dark), Command Search & Verified Staff Login Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-032-admin-shell-command-search-login` from `development`).
+- **Next Task:** **`TASK-033` — Admin Dashboard Overview & Real Time-Series Sales Trajectory Redesign** (`Milestone M9`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-030`: added `customerAuthGuard` & `guestOnlyGuard` (`auth.guard.ts`) wired to `/profile` and `/login`; removed default `'Password123!'` in `AuthService`; added live profile, password change, multi-address CRUD, and paginated customer order APIs in `ApiService`; redesigned `/login` (Reactive Forms `<ec-tabs>`, password toggle, CSRF-protected Google OAuth, guest cart merge) and `/profile` (4 live API tabs: Personal Info, Cambodia Address Book `<ec-dialog>` CRUD, Order History `<ec-pagination>`, Security password change + logout); merged into `development` (`ad5628f`).
+- **Last Completed Work:** Completed `TASK-031` & **`Milestone M8` (`3/3`)** (finishing Phase G Customer Storefront Redesign): added `riderAuthGuard` protecting `/rider/:trackingNumber`; redesigned `/invoice/:orderId` (removed `lastOrder` fallback bug, added branded monochrome SVG print header and XSS-safe `buildSafeInvoiceHtml` export); redesigned `/tracking` & `/tracking/:trackingNumber` (5-stage vertical fulfillment stepper, masked recipient privacy card, Leaflet/OSRM route map) and `/rider/:trackingNumber` courier telemetry console; merged into `development` (`a1402d3`).
 
 ---
 
@@ -63,7 +64,7 @@
 | **`M5`** | **Celery 5 + Redis 7 + Transactional Outbox Workers** | `TASK-019` – `TASK-021` | **COMPLETED (`3/3`)** |
 | **`M6`** | **Approved Brand SVG Assets & `@ec/ui` Design System** | `TASK-022` – `TASK-025` | **COMPLETED (`4/4`)** |
 | **`M7`** | **Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP** | `TASK-026` – `TASK-028` | **COMPLETED (`3/3`)** |
-| `M8` | Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking | `TASK-029` – `TASK-031` | `IN_PROGRESS` (`2/3`) |
+| **`M8`** | **Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking** | `TASK-029` – `TASK-031` | **COMPLETED (`3/3`)** |
 | `M9` | Admin Workspace Shell (Light/Dark), Overview & Merchandising | `TASK-032` – `TASK-034` | `NOT_STARTED` |
 | `M10` | Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC | `TASK-035` – `TASK-037` | `NOT_STARTED` |
 | `M11` | Backend Security, API & 50-Worker Concurrency QA | `TASK-038` | `NOT_STARTED` |
