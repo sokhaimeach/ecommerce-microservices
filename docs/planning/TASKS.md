@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`28 COMPLETED`, `14 NOT_STARTED`)  
+**Total Tasks:** 42 (`29 COMPLETED`, `13 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -298,12 +298,13 @@
 ### Module: Storefront Conversion, Account & Tracking (`Milestone M8`)
 
 #### `TASK-029` — Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-016`, `TASK-018`, `TASK-028`
 - **Description:** Redesign Bag drawer & `/cart` (server-synced `/api/v1/cart/`, login merge, `$100` free Phnom Penh shipping progress bar, dual USD/KHR summary), `/wishlist` (inline size switch & exact `variantId` move-to-bag), progressive 3-step `/checkout` (decomposed from 927-line file using Reactive Forms, saved Cambodia address picker, dynamic `GET /orders/shipping-methods/`, raw card PAN inputs removed), redesigned **Bakong KHQR Payment Dialog** (authentic KHQR card framing, dual currency, QR PNG download, 15-min reservation countdown, live 3s status polling, strict non-prod sandbox gate without catch-block auto-pay!), and clear **Cash on Delivery (COD)** confirmation experience.
 - **Acceptance Criteria:** Production build contains zero payment simulation bypass and zero raw card fields; KHQR polling transitions cleanly on real/verified settlement; COD and KHQR orders handle stock-out and network errors with actionable `<ec-alert>` recovery.
 - **Testing Requirements:** Vitest tests for Cart merge, `$100` free-shipping progress math, Cambodia phone/province Reactive Form validators, and KHQR polling/timeout/error states.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-029-storefront-cart-wishlist-checkout-khqr-cod` (commit `86568a2`) merged into `development` (`4d832e7`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `37/37` Vitest tests pass including 5 new tests in `checkout-cart-khqr.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-030` — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign
 - **Status:** `NOT_STARTED`

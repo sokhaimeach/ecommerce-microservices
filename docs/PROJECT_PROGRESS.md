@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase G (`Milestone M8` — `NOT_STARTED` `0/3`; `Milestone M7` **COMPLETED** `3/3`)  
-**Current Milestone:** `M8` — Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking (`TASK-029` Ready)  
-**Overall Progress:** `28 / 42 Tasks Completed (66.7%)` · `7 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase G (`Milestone M8` — `IN_PROGRESS` `1/3`; `Milestone M7` **COMPLETED** `3/3`)  
+**Current Milestone:** `M8` — Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking (`TASK-029` Completed; `TASK-030` Ready)  
+**Overall Progress:** `29 / 42 Tasks Completed (69.0%)` · `7 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-25`
 
 ---
 
-## 1. Completed Tasks (`28 / 42`)
+## 1. Completed Tasks (`29 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -38,15 +38,16 @@
 - [x] **`TASK-026`** — Storefront Global Shell, Mega-Menu, Predictive Search Drawer & Footer Redesign (Branch `feat/TASK-026-storefront-shell-header-search-footer`, commit `7051a7e`, merged into `development` `226a58e`; `apps/web` `26/26` tests + zero-warning build pass)
 - [x] **`TASK-027`** — Storefront Homepage, Product Catalog, Category Pages (`/categories/:slug`) & `/search` Redesign (Branch `feat/TASK-027-storefront-home-catalog-categories-search`, commit `0d21767`, merged into `development` `beba79a`; `apps/web` `31/31` tests + zero-warning build pass)
 - [x] **`TASK-028`** — Storefront Product Details Page (`/products/:slug`) Redesign (Branch `feat/TASK-028-storefront-pdp-redesign`, commit `e9a5239`, merged into `development` `9b0eec7`; `apps/web` `32/32` tests + zero-warning build pass)
+- [x] **`TASK-029`** — Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign (Branch `feat/TASK-029-storefront-cart-wishlist-checkout-khqr-cod`, commit `86568a2`, merged into `development` `4d832e7`; `apps/web` `37/37` tests + zero-warning build pass)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-029` — Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-029-storefront-cart-wishlist-checkout-khqr-cod` from `development`).
-- **Next Task:** **`TASK-030` — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign** (`Milestone M8`).
+- **Current Task:** **`TASK-030` — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign** (`NOT_STARTED` — Ready to branch `feat/TASK-030-storefront-auth-profile-addresses-orders` from `development`).
+- **Next Task:** **`TASK-031` — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign** (`Milestone M8`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-028` & **`Milestone M7` (`3/3`)**: upgraded `WishlistService` to persist exact `variantId`, `sku`, `selectedSize`, and `selectedColor`; redesigned `ProductDetailPageComponent` with `4:5` `fetchpriority="high"` hero stage, desktop thumbnail rail, mobile scroll-snap strip, native `<ec-dialog>` zoom lightbox, sticky buy-box with color/size variant matrix, stock-capped quantity stepper, structured `<details>` disclosures, related pieces rail, and 4-state UI; merged into `development` (`9b0eec7`).
+- **Last Completed Work:** Completed `TASK-029`: added Cambodia phone/province Reactive Form validators & `$100` free-shipping progress math (`cambodia.validators.ts`), guest cart merge (`POST /api/v1/cart/merge/`), and `sandboxConfirmPayment`/`fetchSavedAddresses` API methods; redesigned `/cart` (`$100` progress bar, dual USD/KHR summary), `/wishlist` (inline size switcher & exact `variantId`/`sku` move-to-bag), `/checkout` (3-step Reactive Forms, saved address picker, live shipping methods, KHQR & COD only with zero raw card PAN inputs), and `KhqrModalComponent` (native `<ec-dialog>`, QR PNG export, 15-min countdown, 3s polling, strict non-prod sandbox gate without catch-block auto-pay); merged into `development` (`4d832e7`).
 
 ---
 
@@ -61,7 +62,7 @@
 | **`M5`** | **Celery 5 + Redis 7 + Transactional Outbox Workers** | `TASK-019` – `TASK-021` | **COMPLETED (`3/3`)** |
 | **`M6`** | **Approved Brand SVG Assets & `@ec/ui` Design System** | `TASK-022` – `TASK-025` | **COMPLETED (`4/4`)** |
 | **`M7`** | **Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP** | `TASK-026` – `TASK-028` | **COMPLETED (`3/3`)** |
-| `M8` | Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking | `TASK-029` – `TASK-031` | `NOT_STARTED` |
+| `M8` | Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking | `TASK-029` – `TASK-031` | `IN_PROGRESS` (`1/3`) |
 | `M9` | Admin Workspace Shell (Light/Dark), Overview & Merchandising | `TASK-032` – `TASK-034` | `NOT_STARTED` |
 | `M10` | Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC | `TASK-035` – `TASK-037` | `NOT_STARTED` |
 | `M11` | Backend Security, API & 50-Worker Concurrency QA | `TASK-038` | `NOT_STARTED` |

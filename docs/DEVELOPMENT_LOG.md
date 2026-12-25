@@ -382,3 +382,19 @@ This document maintains an append-only chronological engineering ledger of major
   - Redesigned `ProductDetailPageComponent` with a 12-column desktop split (`7 cols` gallery / `5 cols` sticky buy-box): `4:5` `fetchpriority="high"` hero stage, desktop vertical thumbnail rail, mobile scroll-snap gallery strip with counter, native `<ec-dialog>` zoom lightbox, `<ec-breadcrumbs>`, dual USD/KHR `<ec-money>`, color swatch selector, accessible size availability matrix (crossing out & disabling sold-out sizes), stock-capped quantity stepper, Add-to-Bag & Save-to-Wishlist CTAs, Fabric/Fit/Cambodia Delivery `<details>` disclosures, related pieces rail, and 4-state UI.
   - Verified `apps/web` (`lint` pass, `32/32` Vitest tests pass including `product-detail-page.spec.ts`, zero-warning prod `build` pass).
 - **Next Scheduled Task:** `TASK-029` — Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign (`Milestone M8` `1/3`).
+
+
+---
+
+## `2026-12-25` — `TASK-029`: Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign
+
+- **Phase / Milestone:** `Phase G` / `Milestone M8` (`TASK-029` -> `COMPLETED`; `M8` `1/3`)
+- **Task Branch:** `feat/TASK-029-storefront-cart-wishlist-checkout-khqr-cod` (commit `86568a2`, merged into `development` via `4d832e7`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added `apps/web/src/app/core/validators/cambodia.validators.ts` (`cambodiaPhoneValidator`, `cambodiaProvinceValidator`, `FREE_PP_SHIPPING_THRESHOLD_USD`, `computeFreeShippingProgress`) and wired `mergeServerCart()`, `sandboxConfirmPayment()`, and `fetchSavedAddresses()` in `ApiService` / `CartService`.
+  - Redesigned `/cart` with `$100` Free Phnom Penh Standard delivery progress bar, dual USD/KHR `<ec-money>` summary, and `<ec-empty-state>`.
+  - Redesigned `/wishlist` with inline size switcher, `<ec-dialog>` clear confirmation, and 1-click Move-to-Bag retaining exact `variantId` and `sku`.
+  - Redesigned `/checkout` (replacing the 927-line template-driven file) with Reactive Forms, saved Cambodia address picker, live shipping methods, **NBC Bakong KHQR** and **Cash on Delivery (COD)** only (removed raw card PAN inputs and local fake order fallback), and `<ec-alert>` stock-out/network error recovery.
+  - Hardened `KhqrModalComponent` on native `<ec-dialog>` with QR PNG export, 15-minute reservation countdown, 3-second polling, zero catch-block auto-pay, and strict `!environment.production && allowSandbox()` DEV SANDBOX gate.
+  - Verified `apps/web` (`lint` pass, `37/37` Vitest tests pass including 5 new tests in `checkout-cart-khqr.spec.ts`, zero-warning prod `build` pass).
+- **Next Scheduled Task:** `TASK-030` — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign (`Milestone M8` `2/3`).
