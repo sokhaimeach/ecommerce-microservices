@@ -1,202 +1,663 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Product } from '@ec/types';
-import { Subscription } from 'rxjs';
+import { Product, ProductVariant } from '@ec/types';
+import {
+  EcAlertComponent,
+  EcBadgeComponent,
+  EcBreadcrumbItem,
+  EcBreadcrumbsComponent,
+  EcButtonComponent,
+  EcButtonLinkDirective,
+  EcDialogComponent,
+  EcEmptyStateComponent,
+  EcMoneyComponent,
+  EcSkeletonComponent,
+} from '@ec/ui';
 import { ApiService } from '../../core/services/api.service';
+import { CartService } from '../../core/services/cart.service';
+import { WishlistService } from '../../core/services/wishlist.service';
 import { ProductCardComponent } from '../../shared/components/product-card/product-card';
-import { AddToCartButtonComponent } from './add-to-cart-button';
+
+interface ColorOption {
+  readonly name: string;
+  readonly hex: string;
+}
 
 @Component({
   selector: 'app-product-detail-page',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, AddToCartButtonComponent, ProductCardComponent],
+  imports: [
+    RouterLink,
+    ProductCardComponent,
+    EcBreadcrumbsComponent,
+    EcMoneyComponent,
+    EcBadgeComponent,
+    EcButtonComponent,
+    EcButtonLinkDirective,
+    EcDialogComponent,
+    EcSkeletonComponent,
+    EcEmptyStateComponent,
+    EcAlertComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (isLoading()) {
-      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 animate-pulse">
-          <div class="lg:col-span-7 aspect-[4/5] bg-canvas border border-border"></div>
-          <div class="lg:col-span-5 space-y-6 py-4">
-            <div class="h-4 w-32 bg-canvas"></div>
-            <div class="h-10 w-3/4 bg-canvas"></div>
-            <div class="h-6 w-24 bg-canvas"></div>
-            <div class="h-24 w-full bg-canvas"></div>
-            <div class="h-12 w-full bg-canvas"></div>
+    <div class="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-8 lg:px-12 lg:py-10">
+      @if (errorMessage()) {
+        <ec-alert tone="danger" title="Could not load product">
+          {{ errorMessage() }}
+          <div ecAlertAction>
+            <ec-button variant="outline" size="sm" (pressed)="reload()">Retry</ec-button>
+          </div>
+        </ec-alert>
+      } @else if (loading()) {
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div class="lg:col-span-7">
+            <ec-skeleton variant="product-card" />
+          </div>
+          <div class="flex flex-col gap-4 lg:col-span-5">
+            <ec-skeleton variant="text" width="35%" />
+            <ec-skeleton variant="rect" height="2.25rem" width="80%" />
+            <ec-skeleton variant="text" width="45%" />
+            <ec-skeleton variant="rect" height="6rem" />
+            <ec-skeleton variant="rect" height="2.875rem" />
           </div>
         </div>
-      </div>
-    } @else if (product(); as prod) {
-      <div class="bg-paper min-h-screen border-b border-border pb-20 sm:pb-16">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-4">
-          <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-ink-soft">
-            <a routerLink="/" class="hover:text-ink transition-colors">Home</a>
-            <span aria-hidden="true">/</span>
-            <a routerLink="/catalog" class="hover:text-ink transition-colors">Catalog</a>
-            @if (prod.department) {
-              <span aria-hidden="true">/</span>
-              <a
-                routerLink="/catalog"
-                [queryParams]="{ dept: prod.department }"
-                class="capitalize hover:text-ink transition-colors"
+      } @else if (!product()) {
+        <ec-empty-state
+          title="Piece not found"
+          description="This item may have been archived or moved. Explore the full catalog to find similar pieces."
+        >
+          <div ecEmptyAction>
+            <a ecButton ecButtonVariant="primary" routerLink="/catalog">Browse Catalog</a>
+          </div>
+        </ec-empty-state>
+      } @else if (product(); as prod) {
+        <ec-breadcrumbs [items]="breadcrumbs()" />
+
+        <!-- Desktop 12-Column Split (7 Gallery / 5 Sticky Buy Box) -->
+        <div class="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
+          <!-- Gallery -->
+          <div class="flex flex-col gap-4 lg:col-span-7 lg:flex-row">
+            @if (galleryImages().length > 1) {
+              <!-- Desktop Vertical Thumbnail Rail -->
+              <div
+                class="hidden flex-col gap-2.5 lg:flex lg:w-20 lg:shrink-0"
+                aria-label="Product gallery thumbnails"
               >
-                {{ prod.department }}
-              </a>
+                @for (img of galleryImages(); track img; let idx = $index) {
+                  <button
+                    type="button"
+                    class="overflow-hidden rounded-[6px] border bg-ec-subtle transition-colors"
+                    [class.border-ec-accent]="activeImageIndex() === idx"
+                    [class.border-ec-border]="activeImageIndex() !== idx"
+                    [attr.aria-label]="'View image ' + (idx + 1)"
+                    [attr.aria-current]="activeImageIndex() === idx ? 'true' : null"
+                    (click)="activeImageIndex.set(idx)"
+                  >
+                    <img
+                      [src]="img"
+                      [alt]="prod.title + ' view ' + (idx + 1)"
+                      width="80"
+                      height="100"
+                      class="aspect-[4/5] w-full object-cover"
+                    />
+                  </button>
+                }
+              </div>
             }
-            <span aria-hidden="true">/</span>
-            <span class="text-ink font-medium truncate">{{ prod.title }}</span>
-          </nav>
-        </div>
 
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-16">
-          <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14 items-start">
-            <div class="lg:col-span-7 border border-border bg-canvas relative aspect-[4/5] overflow-hidden">
-              <img
-                [src]="prod.thumbnail"
-                [alt]="prod.title"
-                class="h-full w-full object-cover object-center"
-              />
-              @if (prod.department) {
-                <span class="absolute top-4 left-4 bg-paper/90 backdrop-blur-sm border border-border px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-ink">
-                  {{ prod.department }}
-                </span>
-              }
-            </div>
+            <!-- Primary 4:5 Hero Stage -->
+            <div class="relative flex-1">
+              <div class="relative overflow-hidden rounded-[10px] border border-ec-border bg-ec-subtle">
+                <button
+                  type="button"
+                  class="block w-full text-left"
+                  aria-label="Open full-size image lightbox"
+                  (click)="lightboxOpen.set(true)"
+                >
+                  <img
+                    [src]="activeImage()"
+                    [alt]="prod.title"
+                    width="800"
+                    height="1000"
+                    fetchpriority="high"
+                    class="aspect-[4/5] w-full object-cover"
+                  />
+                </button>
 
-            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
-              <div>
-                <div class="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-widest text-ink-soft">
-                  <span>{{ prod.category }}</span>
-                  @if (prod.audience) {
-                    <span>{{ prod.audience }} Collection</span>
+                @if (galleryImages().length > 1) {
+                  <span
+                    class="ec-tabular-nums pointer-events-none absolute right-3 bottom-3 rounded-[6px] border border-ec-border bg-ec-surface/90 px-2.5 py-1 text-xs font-semibold text-ec-ink lg:hidden"
+                  >
+                    {{ activeImageIndex() + 1 }} / {{ galleryImages().length }}
+                  </span>
+                }
+              </div>
+
+              <!-- Mobile Scroll-Snap Thumbnail Strip -->
+              @if (galleryImages().length > 1) {
+                <div class="mt-3 flex snap-x gap-2 overflow-x-auto pb-1 lg:hidden">
+                  @for (img of galleryImages(); track img; let idx = $index) {
+                    <button
+                      type="button"
+                      class="w-16 shrink-0 snap-start overflow-hidden rounded-[6px] border bg-ec-subtle"
+                      [class.border-ec-accent]="activeImageIndex() === idx"
+                      [class.border-ec-border]="activeImageIndex() !== idx"
+                      [attr.aria-label]="'Select image ' + (idx + 1)"
+                      (click)="activeImageIndex.set(idx)"
+                    >
+                      <img
+                        [src]="img"
+                        [alt]="prod.title + ' thumbnail ' + (idx + 1)"
+                        width="64"
+                        height="80"
+                        class="aspect-[4/5] w-full object-cover"
+                      />
+                    </button>
                   }
                 </div>
-                <h1 class="type-display mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-ink">
-                  {{ prod.title }}
-                </h1>
-                <p class="mt-3 text-xl font-bold text-ink tabular-nums">
-                  {{ prod.price | currency: 'USD' : 'symbol' : '1.2-2' }}
-                </p>
-              </div>
-
-              @if (prod.description) {
-                <p class="text-sm leading-relaxed text-ink-soft">
-                  {{ prod.description }}
-                </p>
               }
-
-              <app-add-to-cart-button [product]="prod" />
-
-              <div class="border-t border-border pt-6 space-y-3 text-xs text-ink-soft">
-                @if (prod.fabric) {
-                  <div class="flex justify-between">
-                    <span class="font-semibold text-ink">Fabric Composition</span>
-                    <span>{{ prod.fabric }}</span>
-                  </div>
-                }
-                <div class="flex justify-between">
-                  <span class="font-semibold text-ink">Delivery Coverage</span>
-                  <span>Same-day Phnom Penh · 25 Provinces</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="font-semibold text-ink">Payment Methods</span>
-                  <span>Bakong KHQR · Cash on Delivery</span>
-                </div>
-              </div>
             </div>
           </div>
 
-          @if (relatedProducts().length > 0) {
-            <section class="mt-20 border-t border-border pt-12" aria-labelledby="related-heading">
-              <div class="flex items-end justify-between mb-6">
-                <div>
-                  <span class="type-label text-[10px] uppercase tracking-widest text-ctrl-red font-semibold">
-                    Continue Exploring
-                  </span>
-                  <h2 id="related-heading" class="type-display text-2xl font-bold text-ink mt-1">
-                    Curated Pairings
-                  </h2>
-                </div>
-                <a
-                  routerLink="/catalog"
-                  class="type-label text-xs text-ink underline underline-offset-4 hover:text-ctrl-red"
-                >
-                  View All Pieces →
-                </a>
-              </div>
-              <div class="grid grid-cols-2 lg:grid-cols-4 border-t border-l border-border">
-                @for (item of relatedProducts(); track item.id) {
-                  <app-product-card [product]="item" />
+          <!-- Sticky Buy Box -->
+          <div class="flex flex-col gap-6 lg:sticky lg:top-24 lg:col-span-5">
+            <div class="flex flex-col gap-2">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                <span>{{ prod.category }}</span>
+                @if (prod.fabric) {
+                  <span aria-hidden="true">·</span>
+                  <span>{{ prod.fabric }}</span>
                 }
               </div>
-            </section>
-          }
+
+              <h1
+                class="text-ec-ink"
+                style="font-family: var(--ec-font-display); font-size: var(--ec-text-display-lg); line-height: 1.12;"
+              >
+                {{ prod.title }}
+              </h1>
+
+              <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
+                <ec-money [amountUsd]="activePrice()" layout="inline" size="lg" />
+                <ec-badge [status]="stockBadgeStatus()" [dot]="true" />
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 text-xs text-ec-ink-secondary">
+                @if (activeSku()) {
+                  <span class="ec-tabular-nums">SKU: {{ activeSku() }}</span>
+                }
+                @if (stockCaption()) {
+                  <span>{{ stockCaption() }}</span>
+                }
+              </div>
+            </div>
+
+            @if (prod.description) {
+              <p class="text-sm leading-relaxed text-ec-ink-secondary">
+                {{ prod.description }}
+              </p>
+            }
+
+            <!-- Color Swatch Switcher -->
+            @if (availableColors().length > 0) {
+              <div class="flex flex-col gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                  Color: <strong class="text-ec-ink">{{ selectedColor() }}</strong>
+                </span>
+                <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Select color">
+                  @for (color of availableColors(); track color.name) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="inline-flex items-center gap-2 rounded-[6px] border px-2.5 py-1.5 text-xs font-medium transition-colors"
+                      [class.border-ec-accent]="selectedColor() === color.name"
+                      [class.bg-ec-subtle]="selectedColor() === color.name"
+                      [class.border-ec-border]="selectedColor() !== color.name"
+                      [attr.aria-checked]="selectedColor() === color.name"
+                      (click)="selectColor(color.name)"
+                    >
+                      <span
+                        class="h-3.5 w-3.5 rounded-[4px] border border-ec-border-strong"
+                        [style.backgroundColor]="color.hex"
+                        aria-hidden="true"
+                      ></span>
+                      <span>{{ color.name }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Accessible Size Availability Matrix -->
+            @if (availableSizes().length > 0) {
+              <div class="flex flex-col gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                  Size: <strong class="text-ec-ink">{{ selectedSize() }}</strong>
+                </span>
+                <div class="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Select size">
+                  @for (sz of availableSizes(); track sz.size) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="min-h-11 rounded-[6px] border text-xs font-semibold transition-colors"
+                      [class.border-ec-accent]="selectedSize() === sz.size && sz.inStock"
+                      [class.bg-ec-accent]="selectedSize() === sz.size && sz.inStock"
+                      [class.text-ec-accent-ink]="selectedSize() === sz.size && sz.inStock"
+                      [class.border-ec-border]="selectedSize() !== sz.size || !sz.inStock"
+                      [class.bg-ec-surface]="selectedSize() !== sz.size && sz.inStock"
+                      [class.text-ec-ink]="selectedSize() !== sz.size && sz.inStock"
+                      [class.line-through]="!sz.inStock"
+                      [class.opacity-45]="!sz.inStock"
+                      [disabled]="!sz.inStock"
+                      [attr.aria-disabled]="!sz.inStock ? 'true' : null"
+                      [attr.aria-checked]="selectedSize() === sz.size"
+                      (click)="selectSize(sz.size)"
+                    >
+                      {{ sz.size }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Quantity Stepper & Conversion CTAs -->
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                  Quantity
+                </span>
+                <div
+                  class="inline-flex items-center rounded-[6px] border border-ec-border bg-ec-surface"
+                  role="group"
+                  aria-label="Quantity selector"
+                >
+                  <button
+                    type="button"
+                    class="h-10 w-10 text-base font-semibold text-ec-ink transition-colors hover:bg-ec-subtle disabled:opacity-40"
+                    aria-label="Decrease quantity"
+                    [disabled]="quantity() <= 1 || activeStock() <= 0"
+                    (click)="decrementQty()"
+                  >
+                    −
+                  </button>
+                  <span
+                    class="ec-tabular-nums min-w-10 text-center text-sm font-semibold text-ec-ink"
+                    aria-live="polite"
+                  >
+                    {{ quantity() }}
+                  </span>
+                  <button
+                    type="button"
+                    class="h-10 w-10 text-base font-semibold text-ec-ink transition-colors hover:bg-ec-subtle disabled:opacity-40"
+                    aria-label="Increase quantity"
+                    [disabled]="quantity() >= activeStock() || activeStock() <= 0"
+                    (click)="incrementQty()"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <ec-button
+                variant="primary"
+                size="lg"
+                [fullWidth]="true"
+                [disabled]="activeStock() <= 0"
+                (pressed)="addToBag()"
+              >
+                {{ activeStock() > 0 ? 'Add to Bag' : 'Out of Stock' }}
+              </ec-button>
+
+              <ec-button
+                variant="outline"
+                size="lg"
+                [fullWidth]="true"
+                (pressed)="toggleWishlist()"
+              >
+                {{ isSavedInWishlist() ? 'Saved in Wishlist' : 'Save to Wishlist' }}
+              </ec-button>
+            </div>
+
+            <!-- Structured Disclosures -->
+            <div class="divide-y divide-ec-border border-y border-ec-border text-sm">
+              <details class="py-3.5" open>
+                <summary class="font-semibold text-ec-ink">Fabric &amp; Care</summary>
+                <p class="mt-2 text-xs leading-relaxed text-ec-ink-secondary">
+                  {{ prod.fabric || 'Breathable natural fibers selected for tropical wear.' }}
+                  Machine wash cold on gentle cycle, reshape while damp, and line dry in shade.
+                </p>
+              </details>
+              <details class="py-3.5">
+                <summary class="font-semibold text-ec-ink">Size &amp; Fit Guide</summary>
+                <p class="mt-2 text-xs leading-relaxed text-ec-ink-secondary">
+                  Relaxed architectural cut designed for airflow. Take your usual size for a clean
+                  tailored drape, or size up for an oversized silhouette.
+                </p>
+              </details>
+              <details class="py-3.5">
+                <summary class="font-semibold text-ec-ink">Cambodia Delivery Rates</summary>
+                <ul class="mt-2 flex flex-col gap-1 text-xs text-ec-ink-secondary">
+                  <li>Phnom Penh Express (1–3 hrs): $2.50</li>
+                  <li>Phnom Penh Standard (Same / Next day): $1.50 (Free on orders $100+)</li>
+                  <li>25 Provinces Nationwide (24–48 hrs): $3.50</li>
+                </ul>
+              </details>
+            </div>
+          </div>
         </div>
-      </div>
-    } @else {
-      <div class="mx-auto max-w-2xl px-4 py-24 text-center space-y-5">
-        <span class="type-label text-xs uppercase tracking-widest text-ctrl-red">Piece Not Found</span>
-        <h1 class="type-display text-3xl font-bold text-ink">We could not locate that garment.</h1>
-        <p class="text-sm text-ink-soft">
-          It may have been archived or sold out from our current seasonal collection.
-        </p>
-        <div class="pt-4">
-          <a
-            routerLink="/catalog"
-            class="type-label inline-flex items-center justify-center bg-ink px-8 py-3.5 text-xs uppercase tracking-widest text-paper hover:bg-ink-soft"
-          >
-            Explore Catalog
-          </a>
-        </div>
-      </div>
-    }
+
+        <!-- Related Pieces Rail -->
+        @if (relatedProducts().length > 0) {
+          <section class="mt-16 border-t border-ec-border pt-10" aria-label="Related pieces">
+            <h2
+              class="text-ec-ink"
+              style="font-family: var(--ec-font-display); font-size: var(--ec-text-display-lg); line-height: 1.14;"
+            >
+              Related Pieces
+            </h2>
+            <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+              @for (item of relatedProducts(); track item.id) {
+                <app-product-card [product]="item" />
+              }
+            </div>
+          </section>
+        }
+
+        <!-- Native Dialog Zoom Lightbox -->
+        <ec-dialog
+          [open]="lightboxOpen()"
+          [title]="prod.title"
+          size="lg"
+          (closed)="lightboxOpen.set(false)"
+        >
+          <div class="flex items-center justify-center bg-ec-subtle p-2">
+            <img
+              [src]="activeImage()"
+              [alt]="prod.title + ' enlarged view'"
+              width="900"
+              height="1125"
+              class="max-h-[75dvh] w-auto rounded-[6px] object-contain"
+            />
+          </div>
+        </ec-dialog>
+      }
+    </div>
   `,
 })
-export class ProductDetailPageComponent implements OnDestroy {
+export class ProductDetailPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ApiService);
+  private readonly cart = inject(CartService);
+  private readonly wishlist = inject(WishlistService);
   private readonly titleService = inject(Title);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly isLoading = signal(true);
   protected readonly product = signal<Product | null>(null);
-  protected readonly relatedProducts = signal<Product[]>([]);
+  protected readonly relatedProducts = signal<readonly Product[]>([]);
+  protected readonly loading = signal<boolean>(true);
+  protected readonly errorMessage = signal<string | null>(null);
 
-  private routeSub: Subscription;
+  protected readonly selectedColor = signal<string>('');
+  protected readonly selectedSize = signal<string>('');
+  protected readonly quantity = signal<number>(1);
+  protected readonly activeImageIndex = signal<number>(0);
+  protected readonly lightboxOpen = signal<boolean>(false);
 
-  constructor() {
-    this.routeSub = this.route.paramMap.subscribe((params) => {
-      const id = params.get('id');
-      if (id) {
-        void this.loadProduct(id);
-      } else {
-        this.product.set(null);
-        this.isLoading.set(false);
+  private currentSlugOrId = '';
+
+  protected readonly breadcrumbs = computed<readonly EcBreadcrumbItem[]>(() => {
+    const prod = this.product();
+    return [
+      { label: 'Home', href: '/' },
+      { label: 'Catalog', href: '/catalog' },
+      { label: prod?.title || 'Product' },
+    ];
+  });
+
+  protected readonly availableColors = computed<readonly ColorOption[]>(() => {
+    const prod = this.product();
+    const map = new Map<string, string>();
+    for (const v of prod?.variants ?? []) {
+      if (v.color && !map.has(v.color)) {
+        map.set(v.color, v.colorHex || '#161615');
       }
-    });
+    }
+    return Array.from(map.entries()).map(([name, hex]) => ({ name, hex }));
+  });
+
+  protected readonly availableSizes = computed<readonly { size: string; inStock: boolean }[]>(() => {
+    const prod = this.product();
+    if (!prod) return [];
+
+    const variants = prod.variants ?? [];
+    if (variants.length === 0) {
+      return (prod.sizes ?? []).map((size) => ({ size, inStock: prod.stock > 0 }));
+    }
+
+    const color = this.selectedColor();
+    const scoped = color ? variants.filter((v) => v.color === color) : variants;
+    const sizeStock = new Map<string, number>();
+    for (const v of scoped) {
+      if (v.size) {
+        sizeStock.set(v.size, (sizeStock.get(v.size) ?? 0) + v.stock);
+      }
+    }
+    return Array.from(sizeStock.entries()).map(([size, stock]) => ({
+      size,
+      inStock: stock > 0,
+    }));
+  });
+
+  protected readonly activeVariant = computed<ProductVariant | null>(() => {
+    const prod = this.product();
+    const variants = prod?.variants ?? [];
+    if (variants.length === 0) return null;
+
+    const color = this.selectedColor();
+    const size = this.selectedSize();
+    return (
+      variants.find(
+        (v) => (!color || v.color === color) && (!size || v.size === size),
+      ) ??
+      variants.find((v) => !color || v.color === color) ??
+      variants[0]
+    );
+  });
+
+  protected readonly activePrice = computed<number>(
+    () => this.activeVariant()?.price ?? this.product()?.price ?? 0,
+  );
+
+  protected readonly activeStock = computed<number>(
+    () => this.activeVariant()?.stock ?? this.product()?.stock ?? 0,
+  );
+
+  protected readonly activeSku = computed<string>(() => this.activeVariant()?.sku ?? '');
+
+  protected readonly stockBadgeStatus = computed<string>(() => {
+    const stock = this.activeStock();
+    if (stock <= 0) return 'OUT_OF_STOCK';
+    if (stock <= 5) return 'LOW_STOCK';
+    return 'IN_STOCK';
+  });
+
+  protected readonly stockCaption = computed<string>(() => {
+    const stock = this.activeStock();
+    const size = this.selectedSize();
+    if (stock <= 0) return 'Currently sold out';
+    if (stock <= 5) return size ? `Only ${stock} left in ${size}` : `Only ${stock} left`;
+    return `${stock} available`;
+  });
+
+  protected readonly galleryImages = computed<readonly string[]>(() => {
+    const prod = this.product();
+    if (!prod) return [];
+    const urls: string[] = [];
+    const activeThumb = this.activeVariant()?.thumbnail;
+    if (activeThumb) urls.push(activeThumb);
+    if (prod.thumbnail && !urls.includes(prod.thumbnail)) urls.push(prod.thumbnail);
+    for (const v of prod.variants ?? []) {
+      if (v.thumbnail && !urls.includes(v.thumbnail)) {
+        urls.push(v.thumbnail);
+      }
+    }
+    return urls.length > 0 ? urls : ['/brand/logo-mark.svg'];
+  });
+
+  protected readonly activeImage = computed<string>(
+    () => this.galleryImages()[this.activeImageIndex()] ?? this.galleryImages()[0] ?? '/brand/logo-mark.svg',
+  );
+
+  protected readonly isSavedInWishlist = computed<boolean>(() => {
+    const prod = this.product();
+    if (!prod) return false;
+    return this.wishlist.isFavorite(prod.id, this.activeVariant()?.id);
+  });
+
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const idOrSlug = params.get('id') ?? '';
+        this.currentSlugOrId = idOrSlug;
+        void this.loadProduct(idOrSlug);
+      });
   }
 
-  private async loadProduct(idOrSlug: string): Promise<void> {
-    this.isLoading.set(true);
-    try {
-      const detail = await this.api.fetchProductDetail(idOrSlug);
-      this.product.set(detail);
-
-      if (detail) {
-        this.titleService.setTitle(`${detail.title} | Clothes™`);
-        const all = await this.api.fetchCatalogProducts({
-          department: detail.department,
-        });
-        this.relatedProducts.set(all.filter((p) => p.id !== detail.id).slice(0, 4));
-      } else {
-        this.titleService.setTitle('Piece Not Found | Clothes™');
-        this.relatedProducts.set([]);
-      }
-    } finally {
-      this.isLoading.set(false);
+  protected reload(): void {
+    if (this.currentSlugOrId) {
+      void this.loadProduct(this.currentSlugOrId);
     }
   }
 
-  ngOnDestroy(): void {
-    this.routeSub.unsubscribe();
+  protected selectColor(color: string): void {
+    this.selectedColor.set(color);
+    this.activeImageIndex.set(0);
+    const sizes = this.availableSizes();
+    const currentStillValid = sizes.some(
+      (s) => s.size === this.selectedSize() && s.inStock,
+    );
+    if (!currentStillValid) {
+      const firstInStock = sizes.find((s) => s.inStock) ?? sizes[0];
+      if (firstInStock) {
+        this.selectedSize.set(firstInStock.size);
+      }
+    }
+    this.clampQuantity();
+  }
+
+  protected selectSize(size: string): void {
+    this.selectedSize.set(size);
+    this.clampQuantity();
+  }
+
+  protected decrementQty(): void {
+    this.quantity.update((q) => Math.max(1, q - 1));
+  }
+
+  protected incrementQty(): void {
+    const max = Math.max(1, this.activeStock());
+    this.quantity.update((q) => Math.min(max, q + 1));
+  }
+
+  protected addToBag(): void {
+    const prod = this.product();
+    if (!prod || this.activeStock() <= 0) {
+      return;
+    }
+    const variant = this.activeVariant();
+    this.cart.addItem(
+      {
+        productId: prod.id,
+        variantId: variant?.id,
+        sku: variant?.sku,
+        selectedSize: this.selectedSize() || variant?.size,
+        selectedColor: this.selectedColor() || variant?.color,
+        title: prod.title,
+        price: this.activePrice(),
+        thumbnail: this.activeImage(),
+        maxStock: this.activeStock(),
+      },
+      this.quantity(),
+      this.activeStock(),
+      true,
+    );
+  }
+
+  protected toggleWishlist(): void {
+    const prod = this.product();
+    if (!prod) {
+      return;
+    }
+    this.wishlist.toggleItem(prod, this.activeVariant());
+  }
+
+  private clampQuantity(): void {
+    const stock = this.activeStock();
+    if (stock <= 0) {
+      this.quantity.set(1);
+    } else if (this.quantity() > stock) {
+      this.quantity.set(stock);
+    }
+  }
+
+  private async loadProduct(slugOrId: string): Promise<void> {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.activeImageIndex.set(0);
+    this.quantity.set(1);
+
+    try {
+      const detail = await this.api.fetchProductDetail(slugOrId);
+      this.product.set(detail);
+      if (detail) {
+        this.titleService.setTitle(`${detail.title} | CLOTHES`);
+        this.initializeVariantSelection(detail);
+        void this.loadRelated(detail);
+      } else {
+        this.relatedProducts.set([]);
+      }
+    } catch {
+      this.errorMessage.set('Unable to load product details right now. Please try again.');
+      this.product.set(null);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private initializeVariantSelection(prod: Product): void {
+    const variants = prod.variants ?? [];
+    const defaultVariant =
+      variants.find((v) => v.isDefault && v.stock > 0) ??
+      variants.find((v) => v.stock > 0) ??
+      variants[0];
+
+    this.selectedColor.set(defaultVariant?.color ?? '');
+    this.selectedSize.set(defaultVariant?.size ?? prod.sizes?.[0] ?? '');
+    this.clampQuantity();
+  }
+
+  private async loadRelated(prod: Product): Promise<void> {
+    try {
+      const res = await this.api.fetchCatalogPage({
+        department: prod.department,
+        page: 1,
+        page_size: 5,
+      });
+      this.relatedProducts.set(res.items.filter((item) => item.id !== prod.id).slice(0, 4));
+    } catch {
+      this.relatedProducts.set([]);
+    }
   }
 }
