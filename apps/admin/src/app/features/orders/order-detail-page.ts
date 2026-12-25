@@ -1,271 +1,138 @@
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminOrderDetail } from '@ec/types';
 import {
-  LucideAlertCircle,
-  LucideArrowLeft,
-  LucideCircleCheck,
-  LucideClock,
-  LucideCreditCard,
-  LucideMapPin,
-  LucideRotateCcw,
-  LucideShieldAlert,
-  LucideTruck,
-  LucideUser,
-} from '@lucide/angular';
+  EcAlertComponent,
+  EcBadgeComponent,
+  EcButtonComponent,
+  EcCardComponent,
+  EcDialogComponent,
+  EcMoneyComponent,
+  EcSkeletonComponent,
+  ToastService,
+  resolveStatusBadge,
+} from '@ec/ui';
+import { LucideArrowLeft, LucidePrinter } from '@lucide/angular';
 import { Subscription } from 'rxjs';
 import { AdminApiService } from '../../core/services/admin-api.service';
+import {
+  OrderTransitionOption,
+  getLegalOrderTransitions,
+} from './order-state-machine.util';
 
 @Component({
   selector: 'app-order-detail-page',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     FormsModule,
-    CurrencyPipe,
-    DecimalPipe,
+    EcAlertComponent,
+    EcBadgeComponent,
+    EcButtonComponent,
+    EcCardComponent,
+    EcDialogComponent,
+    EcMoneyComponent,
+    EcSkeletonComponent,
     LucideArrowLeft,
-    LucideShieldAlert,
-    LucideCircleCheck,
-    LucideAlertCircle,
-    LucideClock,
-    LucideTruck,
-    LucideCreditCard,
-    LucideRotateCcw,
-    LucideUser,
-    LucideMapPin,
+    LucidePrinter,
   ],
   template: `
     @if (isLoading()) {
-      <div class="flex min-h-[50vh] items-center justify-center">
-        <div class="flex flex-col items-center gap-2 text-xs text-slate-500">
-          <div class="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-slate-800"></div>
-          <span>Retrieving order #{{ orderNumber() }}...</span>
-        </div>
+      <div class="space-y-4" aria-busy="true">
+        <ec-skeleton variant="text" width="14rem" height="2rem" />
+        <ec-skeleton variant="rect" width="100%" height="14rem" />
       </div>
     } @else if (errorMessage() && !order()) {
-      <div role="alert" class="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-xs text-rose-800">
-        <svg lucideShieldAlert class="mx-auto h-8 w-8 text-rose-600 mb-2" aria-hidden="true"></svg>
-        <h1 class="font-bold text-sm">Failed to load order</h1>
-        <p class="mt-1">{{ errorMessage() }}</p>
+      <ec-alert tone="danger" title="Unable to load order">
+        <p>{{ errorMessage() }}</p>
         <a
           routerLink="/orders"
-          class="mt-4 inline-flex items-center gap-1 font-semibold text-slate-900 underline"
+          class="mt-2 inline-block text-xs font-semibold underline"
         >
-          <svg lucideArrowLeft class="h-3 w-3" aria-hidden="true"></svg>
-          <span>Back to Orders Queue</span>
+          Back to orders queue
         </a>
-      </div>
-    } @else if (order()) {
-      <div class="space-y-6">
-        <div>
-          <a
-            routerLink="/orders"
-            class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 mb-2"
-          >
-            <svg lucideArrowLeft class="h-3 w-3" aria-hidden="true"></svg>
-            <span>Back to Orders Queue</span>
-          </a>
-
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-bold font-mono tracking-tight text-slate-900">
-                  {{ resolvedOrderNumber() }}
-                </h1>
-                <span class="rounded-md bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-white uppercase">
-                  {{ currentStatus() }}
-                </span>
-                <span
-                  [class]="
-                    'rounded-md px-2 py-0.5 text-xs font-bold ' +
-                    (paymentStatus() === 'PAID'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800')
-                  "
-                >
-                  PAYMENT: {{ paymentStatus() }}
-                </span>
-              </div>
-              <p class="mt-1 text-xs text-slate-500">Placed on {{ formattedCreatedAt() }}</p>
-            </div>
+      </ec-alert>
+    } @else if (order(); as ord) {
+      <div class="space-y-6 pb-10">
+        <!-- Print-Only Branded Packing Slip Header -->
+        <div class="hidden print:flex items-center justify-between border-b border-black pb-4">
+          <img
+            src="/brand/logo-monochrome.svg"
+            alt="CLOTHES"
+            width="150"
+            height="28"
+            class="h-7 w-auto"
+          />
+          <div class="text-right text-xs">
+            <p class="font-bold uppercase tracking-wider">Packing Slip &amp; Order Manifest</p>
+            <p class="ec-tabular-nums font-mono">{{ ord.orderNumber }}</p>
           </div>
         </div>
 
-        @if (successMessage(); as ok) {
-          <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-            <svg lucideCircleCheck class="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true"></svg>
-            <span>{{ ok }}</span>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+          <div>
+            <a
+              routerLink="/orders"
+              class="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ec-text-secondary)] hover:text-[var(--ec-text-primary)]"
+            >
+              <svg lucideArrowLeft class="size-3" aria-hidden="true"></svg>
+              <span>Back to orders queue</span>
+            </a>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="ec-tabular-nums text-xl font-bold text-[var(--ec-text-primary)] sm:text-2xl">
+                {{ ord.orderNumber }}
+              </h1>
+              @let stBadge = statusBadge(ord.status);
+              @let payBadge = statusBadge(ord.paymentStatus);
+              <ec-badge [tone]="stBadge.tone" size="sm">{{ stBadge.label }}</ec-badge>
+              <ec-badge [tone]="payBadge.tone" size="sm">Payment: {{ payBadge.label }}</ec-badge>
+            </div>
           </div>
-        }
 
-        @if (errorMessage(); as err) {
-          <div role="alert" class="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-            <svg lucideAlertCircle class="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true"></svg>
-            <span>{{ err }}</span>
-          </div>
-        }
+          <ec-button variant="outline" size="sm" (pressed)="printPackingSlip()">
+            <svg lucidePrinter class="size-3.5" aria-hidden="true"></svg>
+            <span>Print packing slip</span>
+          </ec-button>
+        </div>
 
-        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Fulfillment Stage Progression
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div class="space-y-6 lg:col-span-8">
+            <ec-card padding="lg">
+              <h2 class="mb-4 text-sm font-bold text-[var(--ec-text-primary)]">
+                Items to Pack ({{ ord.items.length }})
               </h2>
-              <p class="text-xs text-slate-600 mt-0.5">
-                Advance the workflow step for this order.
-              </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              @if (currentStatus() === 'PENDING') {
-                <button
-                  type="button"
-                  (click)="handleStatusTransition('CONFIRMED')"
-                  [disabled]="isUpdating()"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  <svg lucideCircleCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
-                  <span>Confirm Order</span>
-                </button>
-              }
-
-              @if (currentStatus() === 'PENDING' || currentStatus() === 'CONFIRMED') {
-                <button
-                  type="button"
-                  (click)="handleStatusTransition('PROCESSING')"
-                  [disabled]="isUpdating()"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  <svg lucideClock class="h-3.5 w-3.5" aria-hidden="true"></svg>
-                  <span>Send to Warehouse Packing</span>
-                </button>
-              }
-
-              @if (currentStatus() === 'CONFIRMED' || currentStatus() === 'PROCESSING') {
-                <button
-                  type="button"
-                  (click)="handleStatusTransition('SHIPPED')"
-                  [disabled]="isUpdating()"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  <svg lucideTruck class="h-3.5 w-3.5" aria-hidden="true"></svg>
-                  <span>Dispatch / Hand to Courier</span>
-                </button>
-              }
-
-              @if (currentStatus() === 'SHIPPED') {
-                <button
-                  type="button"
-                  (click)="handleStatusTransition('DELIVERED')"
-                  [disabled]="isUpdating()"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  <svg lucideCircleCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
-                  <span>Mark Delivered to Customer</span>
-                </button>
-              }
-
-              @if (paymentStatus() !== 'PAID') {
-                <button
-                  type="button"
-                  (click)="handlePaymentStatusUpdate('PAID')"
-                  [disabled]="isUpdating()"
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer disabled:opacity-50"
-                >
-                  <svg lucideCreditCard class="h-3.5 w-3.5" aria-hidden="true"></svg>
-                  <span>Mark Payment Paid</span>
-                </button>
-              }
-
-              @if (currentStatus() !== 'CANCELLED' && currentStatus() !== 'DELIVERED') {
-                <button
-                  type="button"
-                  (click)="handleStatusTransition('CANCELLED')"
-                  [disabled]="isUpdating()"
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
-                >
-                  <svg lucideRotateCcw class="h-3.5 w-3.5" aria-hidden="true"></svg>
-                  <span>Cancel Order</span>
-                </button>
-              }
-            </div>
-          </div>
-
-          <div class="mt-3 border-t border-slate-100 pt-3">
-            <label for="order-audit-note" class="visually-hidden">Audit note</label>
-            <input
-              id="order-audit-note"
-              name="statusNote"
-              type="text"
-              placeholder="Audit note for this status change (e.g. Courier tracking assigned, inspected in packing)..."
-              [(ngModel)]="statusNote"
-              class="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-slate-800 focus:bg-white focus:outline-hidden"
-            />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div class="space-y-6 lg:col-span-2">
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-              <div class="border-b border-slate-200 px-6 py-4">
-                <h2 id="order-items-heading" class="text-sm font-bold text-slate-900">
-                  Order Items
-                </h2>
-              </div>
-
-              <div
-                tabindex="0"
-                role="region"
-                aria-labelledby="order-items-heading"
-                class="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#944434]"
-              >
+              <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
-                  <caption class="visually-hidden">Line items for order {{ resolvedOrderNumber() }}</caption>
-                  <thead class="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <thead
+                    class="border-b border-[var(--ec-border-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--ec-text-muted)]"
+                  >
                     <tr>
-                      <th scope="col" class="px-6 py-3">Product Item</th>
-                      <th scope="col" class="px-4 py-3">SKU</th>
-                      <th scope="col" class="px-4 py-3">Variant</th>
-                      <th scope="col" class="px-4 py-3 text-right">Price</th>
-                      <th scope="col" class="px-4 py-3 text-center">Qty</th>
-                      <th scope="col" class="px-6 py-3 text-right">Total</th>
+                      <th scope="col" class="py-2 pr-4">Item</th>
+                      <th scope="col" class="px-3 py-2">Variant</th>
+                      <th scope="col" class="px-3 py-2 text-right">Qty</th>
+                      <th scope="col" class="py-2 pl-3 text-right">Subtotal</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    @for (item of itemsList(); track $index) {
-                      @let unit = Number(item['unit_price'] ?? item['unitPrice'] ?? 0);
-                      @let qty = Number(item['quantity'] ?? 1);
-                      @let total = Number(item['line_total'] ?? item['lineTotal'] ?? unit * qty);
-                      <tr class="hover:bg-slate-50/50">
-                        <td class="px-6 py-3.5 font-bold text-slate-900">
-                          {{ item['product_title'] || item['productTitle'] || 'Product' }}
+                  <tbody class="divide-y divide-[var(--ec-border-subtle)]">
+                    @for (item of ord.items; track $index) {
+                      <tr>
+                        <td class="py-3 pr-4 font-semibold text-[var(--ec-text-primary)]">
+                          {{ item.title }}
                         </td>
-                        <td class="px-4 py-3.5 font-mono text-slate-600">
-                          {{ item['sku'] || '-' }}
-                        </td>
-                        <td class="px-4 py-3.5 text-slate-600">
-                          @if (item['size']) {
-                            <span class="font-semibold">{{ item['size'] }}</span>
-                          }
-                          @if (item['size'] && item['color']) {
-                            <span> / </span>
-                          }
-                          @if (item['color']) {
-                            <span>{{ item['color'] }}</span>
+                        <td class="px-3 py-3 text-[var(--ec-text-secondary)]">
+                          {{ item.selectedSize || 'Std' }}
+                          @if (item.selectedColor) {
+                            <span> · {{ item.selectedColor }}</span>
                           }
                         </td>
-                        <td class="px-4 py-3.5 text-right font-medium text-slate-800">
-                          {{ unit | currency: 'USD' : 'symbol' : '1.2-2' }}
+                        <td class="ec-tabular-nums px-3 py-3 text-right font-semibold text-[var(--ec-text-primary)]">
+                          {{ item.quantity }}
                         </td>
-                        <td class="px-4 py-3.5 text-center font-semibold text-slate-900">
-                          {{ qty }}
-                        </td>
-                        <td class="px-6 py-3.5 text-right font-bold text-slate-900">
-                          {{ total | currency: 'USD' : 'symbol' : '1.2-2' }}
+                        <td class="py-3 pl-3 text-right">
+                          <ec-money [amountUsd]="item.price * item.quantity" size="sm" />
                         </td>
                       </tr>
                     }
@@ -273,334 +140,260 @@ import { AdminApiService } from '../../core/services/admin-api.service';
                 </table>
               </div>
 
-              <div class="border-t border-slate-200 bg-slate-50/50 px-6 py-4">
-                <div class="flex flex-col items-end space-y-1.5 text-xs">
-                  <div class="flex w-64 justify-between text-slate-600">
-                    <span>Subtotal:</span>
-                    <span class="font-medium text-slate-900">
-                      {{ subtotalUsd() | currency: 'USD' : 'symbol' : '1.2-2' }}
-                    </span>
-                  </div>
-                  <div class="flex w-64 justify-between text-slate-600">
-                    <span>Shipping Fee:</span>
-                    <span class="font-medium text-slate-900">
-                      {{ shippingUsd() | currency: 'USD' : 'symbol' : '1.2-2' }}
-                    </span>
-                  </div>
-                  <div class="flex w-64 justify-between text-slate-600">
-                    <span>Tax:</span>
-                    <span class="font-medium text-slate-900">
-                      {{ taxUsd() | currency: 'USD' : 'symbol' : '1.2-2' }}
-                    </span>
-                  </div>
-                  <div class="flex w-64 justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
-                    <span>Grand Total:</span>
-                    <span>{{ grandTotalUsd() | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
-                  </div>
-                  @if (totalKhr() > 0) {
-                    <div class="flex w-64 justify-between text-[11px] text-slate-500">
-                      <span>In Khmer Riel (KHR):</span>
-                      <span class="font-mono">{{ totalKhr() | number }} KHR</span>
-                    </div>
-                  }
+              <div
+                class="mt-4 space-y-1.5 border-t border-[var(--ec-border-subtle)] pt-4 text-xs"
+              >
+                <div class="flex justify-between text-[var(--ec-text-secondary)]">
+                  <span>Subtotal</span>
+                  <ec-money [amountUsd]="ord.subtotalUsd" size="sm" />
+                </div>
+                <div class="flex justify-between text-[var(--ec-text-secondary)]">
+                  <span>Shipping</span>
+                  <ec-money [amountUsd]="ord.shippingFeeUsd" size="sm" />
+                </div>
+                <div class="flex justify-between border-t border-[var(--ec-border-subtle)] pt-2 text-sm font-bold text-[var(--ec-text-primary)]">
+                  <span>Total</span>
+                  <ec-money [amountUsd]="ord.totalUsd" [showKhr]="true" size="md" />
                 </div>
               </div>
-            </div>
+            </ec-card>
 
-            <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h2 class="text-sm font-bold text-slate-900 mb-4">
-                Status Change History &amp; Audit Trail
+            <ec-card padding="lg" class="print:hidden">
+              <h2 class="mb-3 text-sm font-bold text-[var(--ec-text-primary)]">
+                Status Audit Timeline
               </h2>
-              @if (statusHistory().length === 0) {
-                <p class="text-xs text-slate-400">No status changes recorded yet.</p>
+              @if (ord.statusHistory.length === 0) {
+                <p class="text-xs text-[var(--ec-text-secondary)]">No status transitions logged yet.</p>
               } @else {
-                <div class="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
-                  @for (h of statusHistory(); track $index) {
-                    <div class="relative">
-                      <div class="absolute -left-[27px] top-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-slate-800 shadow-xs"></div>
-                      <div class="text-xs">
-                        <div class="flex items-center gap-2">
-                          <span class="font-bold text-slate-900">
-                            {{ String(h['from_status'] || h['fromStatus'] || 'START').toUpperCase() }} →
-                            {{ String(h['to_status'] || h['toStatus'] || '').toUpperCase() }}
-                          </span>
-                          <span class="text-[11px] text-slate-400">
-                            {{ formatHistoryDate(h) }}
-                          </span>
-                        </div>
-                        <p class="text-slate-600 mt-0.5">{{ h['notes'] || 'Status updated' }}</p>
+                <ol class="space-y-3 text-xs">
+                  @for (ev of ord.statusHistory; track ev.id) {
+                    <li class="flex items-start justify-between gap-3 border-l-2 border-[var(--ec-border-strong)] pl-3">
+                      <div>
+                        <p class="font-semibold text-[var(--ec-text-primary)]">
+                          {{ ev.fromStatus || 'NEW' }} -> {{ ev.toStatus }}
+                        </p>
+                        @if (ev.notes) {
+                          <p class="mt-0.5 text-[var(--ec-text-secondary)]">{{ ev.notes }}</p>
+                        }
                       </div>
-                    </div>
+                      <span class="ec-tabular-nums shrink-0 text-[11px] text-[var(--ec-text-muted)]">
+                        {{ formatDate(ev.createdAt) }}
+                      </span>
+                    </li>
                   }
-                </div>
+                </ol>
               }
-            </div>
+            </ec-card>
           </div>
 
-          <div class="space-y-6">
-            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs text-xs">
-              <div class="flex items-center gap-2 font-bold text-slate-900 mb-3 text-sm">
-                <svg lucideUser class="h-4 w-4 text-slate-500" aria-hidden="true"></svg>
-                <span>Customer Information</span>
-              </div>
-              <div class="space-y-2 text-slate-700">
+          <div class="space-y-6 lg:col-span-4">
+            <ec-card padding="lg" class="print:hidden">
+              <h2 class="mb-3 text-sm font-bold text-[var(--ec-text-primary)]">
+                Fulfillment State Controls
+              </h2>
+              <div class="space-y-3 text-xs">
                 <div>
-                  <span class="text-slate-400 block text-[11px]">Full Name</span>
-                  <span class="font-semibold text-slate-900">
-                    {{ raw()['customer_name'] || raw()['customerName'] || 'Customer' }}
-                  </span>
+                  <label
+                    for="order-status-note"
+                    class="mb-1 block font-semibold text-[var(--ec-text-secondary)]"
+                  >
+                    Transition note (optional)
+                  </label>
+                  <input
+                    id="order-status-note"
+                    name="statusNote"
+                    type="text"
+                    [ngModel]="transitionNote()"
+                    (ngModelChange)="transitionNote.set($event)"
+                    placeholder="e.g. Packed and handed to courier"
+                    class="h-9 w-full rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-canvas)] px-2.5 text-xs text-[var(--ec-text-primary)]"
+                  />
                 </div>
-                <div>
-                  <span class="text-slate-400 block text-[11px]">Contact Phone</span>
-                  <span class="font-mono font-medium">
-                    {{ raw()['customer_phone'] || raw()['customerPhone'] || 'N/A' }}
-                  </span>
-                </div>
-                <div>
-                  <span class="text-slate-400 block text-[11px]">Email Address</span>
-                  <span class="font-medium">
-                    {{ raw()['customer_email'] || raw()['customerEmail'] || 'N/A' }}
-                  </span>
-                </div>
-              </div>
-            </div>
 
-            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs text-xs">
-              <div class="flex items-center gap-2 font-bold text-slate-900 mb-3 text-sm">
-                <svg lucideMapPin class="h-4 w-4 text-slate-500" aria-hidden="true"></svg>
-                <span>Delivery Address</span>
-              </div>
-              <div class="space-y-2 text-slate-700">
-                <div>
-                  <span class="text-slate-400 block text-[11px]">Street &amp; Landmark</span>
-                  <p class="font-medium text-slate-900">
-                    {{ raw()['street_address'] || raw()['streetAddress'] || '-' }}
+                @if (legalTransitions().length === 0) {
+                  <p class="text-[var(--ec-text-secondary)]">
+                    No legal transitions remain from <strong>{{ ord.status }}</strong>.
                   </p>
-                  @if (raw()['landmark']) {
-                    <p class="text-[11px] text-slate-500 mt-0.5">Near: {{ raw()['landmark'] }}</p>
-                  }
-                </div>
-                <div>
-                  <span class="text-slate-400 block text-[11px]">District / Sangkat</span>
-                  <p class="font-medium">{{ districtLine() }}</p>
-                </div>
-                <div>
-                  <span class="text-slate-400 block text-[11px]">City / Province</span>
-                  <p class="font-semibold text-slate-900">
-                    {{ raw()['city_province'] || raw()['cityProvince'] || 'Phnom Penh' }}
-                  </p>
-                </div>
-                @if (raw()['order_notes']) {
-                  <div class="border-t border-slate-100 pt-2">
-                    <span class="text-slate-400 block text-[11px]">Customer Notes</span>
-                    <p class="italic text-slate-600">{{ raw()['order_notes'] }}</p>
+                } @else {
+                  <div class="flex flex-col gap-2">
+                    @for (opt of legalTransitions(); track opt.nextStatus) {
+                      <ec-button
+                        [variant]="opt.variant"
+                        size="sm"
+                        [fullWidth]="true"
+                        [loading]="updating()"
+                        (pressed)="onTransitionClick(opt)"
+                      >
+                        {{ opt.label }}
+                      </ec-button>
+                    }
                   </div>
                 }
               </div>
-            </div>
+            </ec-card>
 
-            @if (shipment(); as sh) {
-              <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-5 shadow-xs text-xs">
-                <div class="flex items-center gap-2 font-bold text-blue-900 mb-3 text-sm">
-                  <svg lucideTruck class="h-4 w-4 text-blue-600" aria-hidden="true"></svg>
-                  <span>Courier Dispatch Details</span>
+            <ec-card padding="lg">
+              <h2 class="mb-3 text-sm font-bold text-[var(--ec-text-primary)]">
+                Recipient &amp; Shipping
+              </h2>
+              <dl class="space-y-2 text-xs">
+                <div>
+                  <dt class="text-[11px] text-[var(--ec-text-muted)]">Recipient</dt>
+                  <dd class="font-semibold text-[var(--ec-text-primary)]">{{ ord.customerName }}</dd>
                 </div>
-                <div class="space-y-2.5 text-slate-700">
-                  <div>
-                    <span class="text-blue-700 block text-[11px] font-semibold">Tracking Number</span>
-                    <span class="font-mono font-bold text-slate-900 text-sm">
-                      {{ sh['tracking_number'] || sh['trackingNumber'] }}
-                    </span>
-                  </div>
-                  <div>
-                    <span class="text-slate-500 block text-[11px]">Courier / Service</span>
-                    <span class="font-medium">
-                      {{ sh['courier_name'] || sh['courierName'] }}
-                      ({{ sh['courier_phone'] || sh['courierPhone'] }})
-                    </span>
-                  </div>
-                  @if (sh['driver_name']) {
-                    <div>
-                      <span class="text-slate-500 block text-[11px]">Assigned Driver</span>
-                      <span class="font-medium">
-                        {{ sh['driver_name'] }} ({{ sh['driver_phone'] || 'No phone' }})
-                      </span>
-                    </div>
-                  }
-                  <div>
-                    <span class="text-slate-500 block text-[11px]">Dispatch Status</span>
-                    <span class="inline-block rounded bg-blue-100 px-2 py-0.5 font-bold text-blue-800 text-[11px]">
-                      {{ sh['status'] }}
-                    </span>
-                  </div>
+                <div>
+                  <dt class="text-[11px] text-[var(--ec-text-muted)]">Contact</dt>
+                  <dd class="text-[var(--ec-text-secondary)]">
+                    {{ ord.customerPhone }} · {{ ord.customerEmail }}
+                  </dd>
                 </div>
-              </div>
-            }
+                <div>
+                  <dt class="text-[11px] text-[var(--ec-text-muted)]">Delivery Address</dt>
+                  <dd class="text-[var(--ec-text-secondary)]">
+                    {{ ord.shippingAddress }}, {{ ord.cityProvince }}
+                  </dd>
+                </div>
+                @if (ord.shipment?.trackingNumber; as trk) {
+                  <div>
+                    <dt class="text-[11px] text-[var(--ec-text-muted)]">Tracking Number</dt>
+                    <dd class="ec-tabular-nums font-semibold text-[var(--ec-text-primary)]">
+                      {{ trk }}
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </ec-card>
           </div>
         </div>
       </div>
+
+      <ec-dialog
+        [open]="pendingCancel() !== null"
+        title="Cancel order and release stock"
+        size="sm"
+        (closed)="pendingCancel.set(null)"
+      >
+        <div class="space-y-4 text-sm text-[var(--ec-text-secondary)]">
+          <p>
+            Confirm cancellation of
+            <strong class="text-[var(--ec-text-primary)]">{{ ord.orderNumber }}</strong>. Reserved
+            stock will be released automatically via the order outbox.
+          </p>
+          <div class="flex items-center justify-end gap-2">
+            <ec-button variant="outline" size="sm" (pressed)="pendingCancel.set(null)">
+              Keep order
+            </ec-button>
+            <ec-button variant="danger" size="sm" [loading]="updating()" (pressed)="confirmCancel()">
+              Cancel &amp; release stock
+            </ec-button>
+          </div>
+        </div>
+      </ec-dialog>
     }
   `,
 })
 export class OrderDetailPageComponent implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(AdminApiService);
+  private readonly toast = inject(ToastService);
   private readonly titleService = inject(Title);
 
-  protected readonly Number = Number;
-  protected readonly String = String;
-
-  protected readonly orderNumber = signal('');
   protected readonly order = signal<AdminOrderDetail | null>(null);
+  protected readonly orderNumber = signal('');
   protected readonly isLoading = signal(true);
-  protected readonly isUpdating = signal(false);
+  protected readonly updating = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly successMessage = signal<string | null>(null);
-  protected statusNote = '';
+  protected readonly transitionNote = signal('');
+  protected readonly pendingCancel = signal<OrderTransitionOption | null>(null);
 
-  private routeSub: Subscription;
+  protected readonly legalTransitions = computed(() => {
+    const ord = this.order();
+    if (!ord) return [];
+    return getLegalOrderTransitions(ord.status, ord.allowedNextStatuses);
+  });
+
+  private readonly sub: Subscription;
 
   constructor() {
-    this.routeSub = this.route.paramMap.subscribe((params) => {
+    this.sub = this.route.paramMap.subscribe((params) => {
       const num = params.get('orderNumber') || '';
       this.orderNumber.set(num);
       if (num) {
-        this.titleService.setTitle(`Order ${num} | Clothes EC Admin`);
-        void this.loadDetail(num);
-      } else {
-        this.isLoading.set(false);
+        this.titleService.setTitle(`Order ${num} | CLOTHES Operations`);
+        void this.loadOrder(num);
       }
     });
   }
 
-  private async loadDetail(num: string): Promise<void> {
+  private async loadOrder(num: string): Promise<void> {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     try {
-      const data = await this.api.fetchAdminOrderDetail(num);
-      this.order.set(data);
+      this.order.set(await this.api.fetchAdminOrderDetail(num));
     } catch (err) {
-      this.errorMessage.set(
-        err instanceof Error ? err.message : 'Failed to load order details.',
-      );
+      this.errorMessage.set(err instanceof Error ? err.message : 'Unable to load order.');
     } finally {
       this.isLoading.set(false);
     }
   }
 
-  protected async handleStatusTransition(newStatus: string): Promise<void> {
+  protected onTransitionClick(opt: OrderTransitionOption): void {
+    if (opt.requiresConfirm) {
+      this.pendingCancel.set(opt);
+      return;
+    }
+    void this.applyTransition(opt.nextStatus);
+  }
+
+  protected async confirmCancel(): Promise<void> {
+    const opt = this.pendingCancel();
+    if (!opt) return;
+    this.pendingCancel.set(null);
+    await this.applyTransition(opt.nextStatus);
+  }
+
+  private async applyTransition(nextStatus: string): Promise<void> {
     const num = this.orderNumber();
     if (!num) return;
-    this.isUpdating.set(true);
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
+    this.updating.set(true);
     try {
       const updated = await this.api.updateAdminOrderStatus(num, {
-        status: newStatus,
-        notes: this.statusNote.trim() || `Advanced status to ${newStatus}`,
+        status: nextStatus,
+        notes: this.transitionNote().trim() || `Transitioned to ${nextStatus}`,
       });
       this.order.set(updated);
-      this.successMessage.set(`Order fulfillment status updated to ${newStatus}.`);
-      this.statusNote = '';
+      this.transitionNote.set('');
+      this.toast.show({
+        tone: 'success',
+        title: 'Status updated',
+        description: `${num} transitioned to ${nextStatus}.`,
+      });
     } catch (err) {
-      this.errorMessage.set(
-        err instanceof Error ? err.message : 'Failed to update order status.',
-      );
+      this.toast.show({
+        tone: 'danger',
+        title: 'Update failed',
+        description: err instanceof Error ? err.message : 'Transition was rejected.',
+      });
     } finally {
-      this.isUpdating.set(false);
+      this.updating.set(false);
     }
   }
 
-  protected async handlePaymentStatusUpdate(newPaymentStatus: string): Promise<void> {
-    const num = this.orderNumber();
-    if (!num) return;
-    this.isUpdating.set(true);
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-    try {
-      const updated = await this.api.updateAdminOrderStatus(num, {
-        payment_status: newPaymentStatus,
-        notes: `Payment status marked as ${newPaymentStatus}`,
-      });
-      this.order.set(updated);
-      this.successMessage.set(`Payment status updated to ${newPaymentStatus}.`);
-    } catch (err) {
-      this.errorMessage.set(
-        err instanceof Error ? err.message : 'Failed to update payment status.',
-      );
-    } finally {
-      this.isUpdating.set(false);
+  protected printPackingSlip(): void {
+    if (typeof window !== 'undefined') {
+      window.print();
     }
   }
 
-  protected raw(): Record<string, unknown> {
-    return (this.order() as unknown as Record<string, unknown>) ?? {};
+  protected formatDate(iso: string): string {
+    return iso ? new Date(iso).toLocaleString() : '-';
   }
 
-  protected resolvedOrderNumber(): string {
-    return this.order()?.orderNumber || (this.raw()['order_number'] as string) || this.orderNumber();
-  }
-
-  protected currentStatus(): string {
-    return String(this.order()?.status || 'PENDING').toUpperCase();
-  }
-
-  protected paymentStatus(): string {
-    return String(this.raw()['payment_status'] || this.order()?.paymentStatus || 'PENDING').toUpperCase();
-  }
-
-  protected formattedCreatedAt(): string {
-    const val = (this.order()?.createdAt || this.raw()['created_at']) as string | undefined;
-    return val ? new Date(val).toLocaleString() : '-';
-  }
-
-  protected itemsList(): Record<string, unknown>[] {
-    return (this.raw()['items'] as Record<string, unknown>[]) || [];
-  }
-
-  protected statusHistory(): Record<string, unknown>[] {
-    return (
-      (this.raw()['status_history'] as Record<string, unknown>[]) ||
-      (this.raw()['statusHistory'] as Record<string, unknown>[]) ||
-      []
-    );
-  }
-
-  protected shipment(): Record<string, unknown> | null {
-    return (this.raw()['shipment'] as Record<string, unknown>) || null;
-  }
-
-  protected subtotalUsd(): number {
-    return Number(this.raw()['subtotal'] ?? this.raw()['total_usd'] ?? 0);
-  }
-
-  protected shippingUsd(): number {
-    return Number(this.raw()['shipping_cost'] ?? 0);
-  }
-
-  protected taxUsd(): number {
-    return Number(this.raw()['tax'] ?? 0);
-  }
-
-  protected grandTotalUsd(): number {
-    return Number(this.raw()['total_usd'] ?? this.order()?.total ?? 0);
-  }
-
-  protected totalKhr(): number {
-    return Number(this.raw()['total_khr'] ?? 0);
-  }
-
-  protected districtLine(): string {
-    const parts = [this.raw()['khan_district'], this.raw()['sangkat_commune']].filter(Boolean);
-    return parts.length > 0 ? parts.join(', ') : '-';
-  }
-
-  protected formatHistoryDate(h: Record<string, unknown>): string {
-    const raw = (h['created_at'] || h['createdAt']) as string | undefined;
-    return raw ? new Date(raw).toLocaleString() : '-';
+  protected statusBadge(status: string | undefined) {
+    return resolveStatusBadge(status || 'PENDING');
   }
 
   ngOnDestroy(): void {
-    this.routeSub.unsubscribe();
+    this.sub.unsubscribe();
   }
 }

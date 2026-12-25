@@ -1,19 +1,18 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminOrderSummary } from '@ec/types';
 import {
-  LucideChevronRight,
-  LucideCircleCheck,
-  LucideClock,
-  LucideRefreshCw,
-  LucideRotateCcw,
-  LucideSearch,
-  LucideShoppingBag,
-  LucideSlidersHorizontal,
-  LucideTruck,
-} from '@lucide/angular';
+  EcAlertComponent,
+  EcBadgeComponent,
+  EcButtonComponent,
+  EcEmptyStateComponent,
+  EcMoneyComponent,
+  EcPaginationComponent,
+  EcSkeletonComponent,
+  resolveStatusBadge,
+} from '@ec/ui';
+import { LucideRefreshCw, LucideSearch, LucideTruck } from '@lucide/angular';
 import { Subscription } from 'rxjs';
 import { AdminApiService } from '../../core/services/admin-api.service';
 import { OrderDrawerComponent } from './order-drawer';
@@ -21,63 +20,62 @@ import { OrderDrawerComponent } from './order-drawer';
 @Component({
   selector: 'app-orders-page',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     FormsModule,
-    CurrencyPipe,
     OrderDrawerComponent,
-    LucideShoppingBag,
+    EcAlertComponent,
+    EcBadgeComponent,
+    EcButtonComponent,
+    EcEmptyStateComponent,
+    EcMoneyComponent,
+    EcPaginationComponent,
+    EcSkeletonComponent,
     LucideSearch,
     LucideRefreshCw,
-    LucideClock,
-    LucideCircleCheck,
     LucideTruck,
-    LucideRotateCcw,
-    LucideSlidersHorizontal,
-    LucideChevronRight,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="space-y-6 pb-8">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 id="orders-table-heading" class="text-2xl font-bold tracking-tight text-neutral-900">
+          <h1
+            id="orders-table-heading"
+            class="text-xl font-bold tracking-tight text-[var(--ec-text-primary)] sm:text-2xl"
+          >
             Orders &amp; Fulfillment Queue
           </h1>
-          <p class="mt-1 text-xs text-neutral-500">
-            Monitor, inspect, and advance customer orders through fulfillment stages.
+          <p class="mt-1 text-xs text-[var(--ec-text-secondary)]">
+            Filter orders, inspect slide-over details, and execute state-machine-verified status
+            updates.
           </p>
         </div>
 
         <div class="flex items-center gap-2">
           <a
             routerLink="/dispatch"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-700 shadow-xs hover:bg-neutral-50 transition"
+            class="inline-flex h-8 items-center gap-1.5 rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-surface)] px-3 text-xs font-semibold text-[var(--ec-text-primary)] transition hover:bg-[var(--ec-bg-subtle)]"
           >
-            <svg lucideTruck class="h-3.5 w-3.5 text-neutral-500" aria-hidden="true"></svg>
-            <span>Fleet Telemetry</span>
+            <svg lucideTruck class="size-3.5" aria-hidden="true"></svg>
+            <span>Courier dispatch</span>
           </a>
-          <button
-            type="button"
-            (click)="loadOrders()"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-neutral-800 transition cursor-pointer"
-          >
-            <svg
-              lucideRefreshCw
-              [class]="'h-3.5 w-3.5 ' + (isLoading() ? 'animate-spin' : '')"
-              aria-hidden="true"
-            ></svg>
-            <span>Sync Orders</span>
-          </button>
+          <ec-button variant="primary" size="sm" [loading]="isLoading()" (pressed)="loadOrders()">
+            <svg lucideRefreshCw class="size-3.5" aria-hidden="true"></svg>
+            <span>Sync orders</span>
+          </ec-button>
         </div>
       </div>
 
-      <div class="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+      <div
+        class="space-y-4 rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-4"
+      >
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div class="relative flex-1 max-w-md">
-            <label for="orders-search-input" class="visually-hidden">Search orders</label>
+          <div class="relative min-w-0 max-w-md flex-1">
+            <label for="orders-search-input" class="ec-sr-only">Search orders</label>
             <svg
               lucideSearch
-              class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-neutral-400"
+              class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ec-text-muted)]"
               aria-hidden="true"
             ></svg>
             <input
@@ -85,216 +83,172 @@ import { OrderDrawerComponent } from './order-drawer';
               name="ordersSearch"
               type="search"
               spellcheck="false"
-              placeholder="Search by Order #, Customer, Phone, or Email..."
+              placeholder="Search order #, customer name, phone, or email..."
               [ngModel]="search()"
               (ngModelChange)="onSearchChange($event)"
-              class="w-full rounded-lg border border-neutral-200 bg-neutral-50/50 pl-9 pr-4 py-2 text-xs text-neutral-800 placeholder-neutral-400 focus:border-neutral-900 focus:bg-white focus:outline-hidden"
+              class="h-9 w-full rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-canvas)] pl-9 pr-4 text-xs text-[var(--ec-text-primary)] placeholder:text-[var(--ec-text-muted)] focus:border-[var(--ec-accent-primary)] focus:outline-none"
             />
           </div>
 
           <div class="flex items-center gap-2">
-            <svg lucideSlidersHorizontal class="w-3.5 h-3.5 text-neutral-400" aria-hidden="true"></svg>
-            <label for="orders-payment-filter" class="text-xs font-semibold text-neutral-500">
+            <label for="orders-payment-filter" class="text-xs font-semibold text-[var(--ec-text-secondary)]">
               Payment:
             </label>
             <select
               id="orders-payment-filter"
-              name="paymentFilter"
               [ngModel]="paymentFilter()"
               (ngModelChange)="onPaymentChange($event)"
-              class="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-800 focus:border-neutral-900 focus:outline-hidden cursor-pointer"
+              class="h-9 rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-surface)] px-2.5 text-xs text-[var(--ec-text-primary)]"
             >
-              <option value="ALL">All Payments</option>
-              <option value="PAID">Paid Only</option>
-              <option value="PENDING">Pending Payment</option>
-              <option value="FAILED">Failed</option>
+              <option value="ALL">All</option>
+              <option value="PAID">Paid</option>
+              <option value="UNPAID">Unpaid</option>
+              <option value="REFUNDED">Refunded</option>
             </select>
+            <span class="ec-tabular-nums text-xs text-[var(--ec-text-secondary)]">
+              {{ totalCount() }} orders
+            </span>
           </div>
         </div>
 
-        <div class="border-b border-neutral-200 -mb-1 pt-1">
-          <nav class="flex space-x-2 overflow-x-auto pb-px" aria-label="Order Status Tabs">
-            @for (tab of tabs; track tab.id) {
-              <button
-                type="button"
-                (click)="onStatusTab(tab.id)"
-                [class]="
-                  'whitespace-nowrap px-4 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ' +
-                  (statusTab() === tab.id
-                    ? 'border-neutral-900 text-neutral-900'
-                    : 'border-transparent text-neutral-500 hover:text-neutral-700 hover:border-neutral-300')
-                "
-              >
-                {{ tab.label }}
-              </button>
-            }
-          </nav>
-        </div>
+        <nav
+          class="flex gap-1 overflow-x-auto border-t border-[var(--ec-border-subtle)] pt-3"
+          aria-label="Order status filters"
+        >
+          @for (tab of statusTabs; track tab.id) {
+            <button
+              type="button"
+              (click)="onStatusTab(tab.id)"
+              [attr.aria-pressed]="statusFilter() === tab.id"
+              [class]="
+                'whitespace-nowrap rounded-[var(--ec-radius-sm)] px-3 py-1.5 text-xs font-semibold transition ' +
+                (statusFilter() === tab.id
+                  ? 'bg-[var(--ec-accent-primary)] text-[var(--ec-accent-ink)]'
+                  : 'text-[var(--ec-text-secondary)] hover:bg-[var(--ec-bg-subtle)] hover:text-[var(--ec-text-primary)]')
+              "
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </nav>
       </div>
 
-      <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
-        <div
-          tabindex="0"
-          role="region"
-          aria-labelledby="orders-table-heading"
-          class="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#944434]"
-        >
-          <table class="w-full text-left text-xs min-w-[760px]">
-            <caption class="visually-hidden">Customer fulfillment orders table</caption>
-            <thead class="border-b border-neutral-200 bg-neutral-50/80 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-              <tr>
-                <th scope="col" class="px-6 py-3.5">Order Number</th>
-                <th scope="col" class="px-4 py-3.5">Date</th>
-                <th scope="col" class="px-4 py-3.5">Customer</th>
-                <th scope="col" class="px-4 py-3.5">Destination</th>
-                <th scope="col" class="px-4 py-3.5 text-center">Items</th>
-                <th scope="col" class="px-4 py-3.5">Total Amount</th>
-                <th scope="col" class="px-4 py-3.5">Payment</th>
-                <th scope="col" class="px-4 py-3.5">Status</th>
-                <th scope="col" class="px-6 py-3.5 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-neutral-100">
-              @if (isLoading()) {
+      <section
+        class="overflow-hidden rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)]"
+      >
+        @if (error(); as err) {
+          <div class="p-4">
+            <ec-alert tone="danger" title="Could not load orders">
+              <p>{{ err }}</p>
+              <ec-button ecAlertAction variant="outline" size="sm" (pressed)="loadOrders()">
+                Retry
+              </ec-button>
+            </ec-alert>
+          </div>
+        } @else if (isLoading()) {
+          <div class="space-y-3 p-5" aria-busy="true">
+            <ec-skeleton variant="text" width="100%" height="2.25rem" />
+            <ec-skeleton variant="text" width="100%" height="2.25rem" />
+            <ec-skeleton variant="text" width="100%" height="2.25rem" />
+          </div>
+        } @else if (orders().length === 0) {
+          <div class="p-8">
+            <ec-empty-state
+              title="No matching orders"
+              description="Adjust your status or payment filter, or wait for new storefront checkouts."
+            />
+          </div>
+        } @else {
+          <div
+            tabindex="0"
+            role="region"
+            aria-labelledby="orders-table-heading"
+            class="overflow-x-auto"
+          >
+            <table class="min-w-[800px] w-full text-left text-xs">
+              <caption class="ec-sr-only">Customer fulfillment orders queue</caption>
+              <thead
+                class="border-b border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--ec-text-muted)]"
+              >
                 <tr>
-                  <td colspan="9" class="px-6 py-12 text-center text-neutral-400">
-                    <div class="flex items-center justify-center gap-2">
-                      <div class="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-800"></div>
-                      <span>Loading orders queue...</span>
-                    </div>
-                  </td>
+                  <th scope="col" class="px-5 py-3">Order #</th>
+                  <th scope="col" class="px-4 py-3">Customer</th>
+                  <th scope="col" class="px-4 py-3">Destination</th>
+                  <th scope="col" class="px-4 py-3">Total</th>
+                  <th scope="col" class="px-4 py-3">Payment</th>
+                  <th scope="col" class="px-4 py-3">Status</th>
+                  <th scope="col" class="px-5 py-3 text-right">Actions</th>
                 </tr>
-              } @else if (orders().length === 0) {
-                <tr>
-                  <td colspan="9" class="px-6 py-12 text-center text-neutral-400">
-                    <svg lucideShoppingBag class="mx-auto h-8 w-8 text-neutral-300 mb-2" aria-hidden="true"></svg>
-                    <p class="font-semibold text-neutral-700">No orders match filter criteria</p>
-                    <p class="text-[11px] mt-0.5 text-neutral-400">
-                      Try resetting search query or status tab.
-                    </p>
-                  </td>
-                </tr>
-              } @else {
-                @for (o of orders(); track getOrderNum(o)) {
-                  @let orderNum = getOrderNum(o);
-                  @let pay = (o.paymentStatus || 'PENDING').toUpperCase();
-                  @let st = (o.status || 'PENDING').toUpperCase();
-                  <tr
-                    (click)="selectedOrderNumber.set(orderNum)"
-                    class="hover:bg-neutral-50/80 transition-colors cursor-pointer group"
-                  >
-                    <td class="px-6 py-3.5 font-bold font-mono text-neutral-900 whitespace-nowrap">
-                      <span class="group-hover:text-[#944434] transition-colors">
-                        {{ orderNum }}
-                      </span>
+              </thead>
+              <tbody class="divide-y divide-[var(--ec-border-subtle)]">
+                @for (ord of orders(); track ord.orderNumber) {
+                  @let stBadge = statusBadge(ord.status);
+                  @let payBadge = statusBadge(ord.paymentStatus);
+                  <tr class="transition-colors hover:bg-[var(--ec-bg-subtle)]">
+                    <td class="ec-tabular-nums px-5 py-3 font-semibold text-[var(--ec-text-primary)]">
+                      <a [routerLink]="['/orders', ord.orderNumber]" class="hover:underline">
+                        {{ ord.orderNumber }}
+                      </a>
+                      <p class="text-[10px] font-normal text-[var(--ec-text-muted)]">
+                        {{ formatDate(ord.createdAt) }}
+                      </p>
                     </td>
-                    <td class="px-4 py-3.5 text-neutral-500 whitespace-nowrap">
-                      {{ formatOrderDate(o) }}
+                    <td class="px-4 py-3">
+                      <p class="font-semibold text-[var(--ec-text-primary)]">
+                        {{ ord.customerName || 'Customer' }}
+                      </p>
+                      <p class="text-[11px] text-[var(--ec-text-muted)]">{{ ord.customerPhone }}</p>
                     </td>
-                    <td class="px-4 py-3.5 max-w-[160px]">
-                      <div class="font-semibold text-neutral-900 truncate">
-                        {{ o.customerName || 'Customer' }}
+                    <td class="px-4 py-3 text-[var(--ec-text-secondary)]">
+                      {{ ord.cityProvince || 'Phnom Penh' }}
+                    </td>
+                    <td class="px-4 py-3">
+                      <ec-money [amountUsd]="ord.totalUsd" size="sm" />
+                    </td>
+                    <td class="px-4 py-3">
+                      <ec-badge [tone]="payBadge.tone" size="sm">{{ payBadge.label }}</ec-badge>
+                    </td>
+                    <td class="px-4 py-3">
+                      <ec-badge [tone]="stBadge.tone" size="sm">{{ stBadge.label }}</ec-badge>
+                    </td>
+                    <td class="px-5 py-3 text-right">
+                      <div class="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          (click)="selectedOrderNumber.set(ord.orderNumber)"
+                          class="rounded border border-[var(--ec-border-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--ec-text-primary)] transition hover:bg-[var(--ec-bg-subtle)]"
+                        >
+                          Quick inspect
+                        </button>
+                        <a
+                          [routerLink]="['/orders', ord.orderNumber]"
+                          class="text-xs font-semibold text-[var(--ec-accent-primary)] hover:underline"
+                        >
+                          Detail
+                        </a>
                       </div>
-                      <div class="text-[11px] text-neutral-400 truncate">
-                        {{ o.customerPhone || '-' }}
-                      </div>
-                    </td>
-                    <td class="px-4 py-3.5 text-neutral-600 max-w-[140px] truncate">
-                      {{ o.cityProvince || 'Phnom Penh' }}
-                    </td>
-                    <td class="px-4 py-3.5 text-center text-neutral-700 font-medium whitespace-nowrap">
-                      <span class="inline-block px-2 py-0.5 bg-neutral-100 rounded-md font-mono text-[11px]">
-                        {{ o.itemsCount || 1 }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-3.5 font-bold font-mono text-neutral-900 tabular-nums">
-                      {{ getTotal(o) | currency: 'USD' : 'symbol' : '1.2-2' }}
-                    </td>
-                    <td class="px-4 py-3.5">
-                      <span
-                        [class]="
-                          'inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold ring-1 ' +
-                          (pay === 'PAID'
-                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
-                            : pay === 'FAILED'
-                              ? 'bg-rose-50 text-rose-700 ring-rose-600/20'
-                              : 'bg-amber-50 text-amber-700 ring-amber-600/20')
-                        "
-                      >
-                        {{ pay }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-3.5">
-                      <span
-                        [class]="
-                          'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ' +
-                          getStatusPillClass(st)
-                        "
-                      >
-                        @switch (st) {
-                          @case ('DELIVERED') {
-                            <svg lucideCircleCheck class="h-3 w-3" aria-hidden="true"></svg>
-                          }
-                          @case ('SHIPPED') {
-                            <svg lucideTruck class="h-3 w-3" aria-hidden="true"></svg>
-                          }
-                          @case ('CANCELLED') {
-                            <svg lucideRotateCcw class="h-3 w-3" aria-hidden="true"></svg>
-                          }
-                          @default {
-                            <svg lucideClock class="h-3 w-3" aria-hidden="true"></svg>
-                          }
-                        }
-                        <span>{{ st }}</span>
-                      </span>
-                    </td>
-                    <td class="px-6 py-3.5 text-right">
-                      <button
-                        type="button"
-                        (click)="selectedOrderNumber.set(orderNum); $event.stopPropagation()"
-                        class="inline-flex items-center gap-1 text-xs font-semibold text-neutral-700 group-hover:text-[#944434] transition-colors cursor-pointer"
-                      >
-                        <span>Inspect</span>
-                        <svg lucideChevronRight class="h-3.5 w-3.5" aria-hidden="true"></svg>
-                      </button>
                     </td>
                   </tr>
                 }
-              }
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
 
-        <div class="flex items-center justify-between border-t border-neutral-200 bg-neutral-50/50 px-6 py-3 text-xs text-neutral-500">
-          <div>
-            Showing <strong class="text-neutral-800">{{ orders().length }}</strong> of
-            <strong class="text-neutral-800">{{ totalCount() }}</strong> orders
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="prevPage()"
-              [disabled]="offset() === 0 || isLoading()"
-              class="rounded-lg border border-neutral-200 bg-white px-3 py-1 font-semibold text-neutral-700 disabled:opacity-40 hover:bg-neutral-50 cursor-pointer"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              (click)="nextPage()"
-              [disabled]="offset() + pageSize >= totalCount() || isLoading()"
-              class="rounded-lg border border-neutral-200 bg-white px-3 py-1 font-semibold text-neutral-700 disabled:opacity-40 hover:bg-neutral-50 cursor-pointer"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      </div>
+      @if (totalCount() > pageSize) {
+        <ec-pagination
+          [page]="currentPage()"
+          [pageSize]="pageSize"
+          [totalItems]="totalCount()"
+          (pageChange)="onPageChange($event)"
+        />
+      }
 
       <app-order-drawer
         [orderNumber]="selectedOrderNumber()"
         (closed)="selectedOrderNumber.set(null)"
-        (statusChanged)="loadOrders()"
+        (updated)="loadOrders()"
       />
     </div>
   `,
@@ -306,15 +260,16 @@ export class OrdersPageComponent implements OnInit, OnDestroy {
   protected readonly orders = signal<AdminOrderSummary[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly isLoading = signal(true);
+  protected readonly error = signal<string | null>(null);
   protected readonly search = signal('');
-  protected readonly statusTab = signal('ALL');
+  protected readonly statusFilter = signal('ALL');
   protected readonly paymentFilter = signal('ALL');
-  protected readonly offset = signal(0);
+  protected readonly currentPage = signal(1);
   protected readonly selectedOrderNumber = signal<string | null>(null);
   protected readonly pageSize = 25;
 
-  protected readonly tabs = [
-    { id: 'ALL', label: 'All Orders' },
+  protected readonly statusTabs = [
+    { id: 'ALL', label: 'All' },
     { id: 'PENDING', label: 'Pending' },
     { id: 'CONFIRMED', label: 'Confirmed' },
     { id: 'PROCESSING', label: 'Processing' },
@@ -323,33 +278,35 @@ export class OrdersPageComponent implements OnInit, OnDestroy {
     { id: 'CANCELLED', label: 'Cancelled' },
   ];
 
-  private querySub?: Subscription;
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private querySub: Subscription | null = null;
 
   ngOnInit(): void {
-    this.querySub = this.route.queryParamMap.subscribe((qp) => {
-      const qSearch = qp.get('search');
-      if (qSearch !== null && qSearch !== this.search()) {
-        this.search.set(qSearch);
-        this.offset.set(0);
-      }
+    this.querySub = this.route.queryParamMap.subscribe((params) => {
+      const q = params.get('search') || '';
+      const st = params.get('status') || 'ALL';
+      this.search.set(q);
+      this.statusFilter.set(st.toUpperCase());
+      this.currentPage.set(1);
       void this.loadOrders();
     });
   }
 
   protected async loadOrders(): Promise<void> {
     this.isLoading.set(true);
+    this.error.set(null);
     try {
       const res = await this.api.fetchAdminOrders({
-        status: this.statusTab(),
+        status: this.statusFilter(),
         payment_status: this.paymentFilter(),
         search: this.search().trim() || undefined,
         limit: this.pageSize,
-        offset: this.offset(),
+        offset: (this.currentPage() - 1) * this.pageSize,
       });
-      this.orders.set(res.results || []);
-      this.totalCount.set(res.count || 0);
+      this.orders.set(res.results);
+      this.totalCount.set(res.count);
     } catch (err) {
-      console.error('Failed to fetch admin orders:', err);
+      this.error.set(err instanceof Error ? err.message : 'Unable to load orders.');
     } finally {
       this.isLoading.set(false);
     }
@@ -357,63 +314,38 @@ export class OrdersPageComponent implements OnInit, OnDestroy {
 
   protected onSearchChange(val: string): void {
     this.search.set(val);
-    this.offset.set(0);
+    this.currentPage.set(1);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.loadOrders(), 250);
+  }
+
+  protected onStatusTab(id: string): void {
+    this.statusFilter.set(id);
+    this.currentPage.set(1);
     void this.loadOrders();
   }
 
   protected onPaymentChange(val: string): void {
     this.paymentFilter.set(val);
-    this.offset.set(0);
+    this.currentPage.set(1);
     void this.loadOrders();
   }
 
-  protected onStatusTab(tabId: string): void {
-    this.statusTab.set(tabId);
-    this.offset.set(0);
+  protected onPageChange(page: number): void {
+    this.currentPage.set(page);
     void this.loadOrders();
   }
 
-  protected prevPage(): void {
-    this.offset.update((o) => Math.max(0, o - this.pageSize));
-    void this.loadOrders();
+  protected formatDate(iso: string): string {
+    return iso ? new Date(iso).toLocaleDateString() : '-';
   }
 
-  protected nextPage(): void {
-    this.offset.update((o) => o + this.pageSize);
-    void this.loadOrders();
-  }
-
-  protected getOrderNum(o: AdminOrderSummary): string {
-    return o.orderNumber || o.id;
-  }
-
-  protected formatOrderDate(o: AdminOrderSummary): string {
-    const val = o.createdAt;
-    return val ? new Date(val).toLocaleDateString() : '-';
-  }
-
-  protected getTotal(o: AdminOrderSummary): number {
-    return o.totalUsd ?? 0;
-  }
-
-  protected getStatusPillClass(status: string): string {
-    switch (status) {
-      case 'DELIVERED':
-        return 'bg-emerald-50 text-emerald-700 ring-emerald-600/20';
-      case 'SHIPPED':
-        return 'bg-blue-50 text-blue-700 ring-blue-600/20';
-      case 'PROCESSING':
-        return 'bg-purple-50 text-purple-700 ring-purple-600/20';
-      case 'CONFIRMED':
-        return 'bg-indigo-50 text-indigo-700 ring-indigo-600/20';
-      case 'CANCELLED':
-        return 'bg-rose-50 text-rose-700 ring-rose-600/20';
-      default:
-        return 'bg-amber-50 text-amber-700 ring-amber-600/20';
-    }
+  protected statusBadge(status: string) {
+    return resolveStatusBadge(status);
   }
 
   ngOnDestroy(): void {
     this.querySub?.unsubscribe();
+    if (this.searchTimer) clearTimeout(this.searchTimer);
   }
 }
