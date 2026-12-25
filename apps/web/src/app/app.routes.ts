@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { customerAuthGuard, guestOnlyGuard } from './core/guards/auth.guard';
+import { customerAuthGuard, guestOnlyGuard, riderAuthGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -98,7 +98,8 @@ export const routes: Routes = [
   },
   {
     path: 'rider/:trackingNumber',
-    title: 'Rider Dispatch Telemetry | Clothes™',
+    title: 'Rider Dispatch Telemetry | CLOTHES',
+    canActivate: [riderAuthGuard],
     loadComponent: () =>
       import('./features/rider/rider-tracking-page').then(
         (m) => m.RiderTrackingPageComponent,

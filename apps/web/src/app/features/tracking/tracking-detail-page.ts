@@ -1,100 +1,207 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DeliveryShipment } from '@ec/types';
-import { Subscription } from 'rxjs';
+import {
+  EcBadgeComponent,
+  EcButtonLinkDirective,
+  EcCardComponent,
+  EcEmptyStateComponent,
+  EcSkeletonComponent,
+} from '@ec/ui';
 import { ApiService } from '../../core/services/api.service';
-import { DeliveryTrackingCardComponent } from '../../shared/components/delivery-tracking-card/delivery-tracking-card';
+import { DeliveryMapViewComponent } from '../../shared/components/delivery-map-view/delivery-map-view';
+
+export interface FulfillmentStage {
+  readonly key: string;
+  readonly label: string;
+  readonly caption: string;
+}
+
+export const FULFILLMENT_STAGES: readonly FulfillmentStage[] = [
+  { key: 'CONFIRMED', label: 'Order Confirmed', caption: 'Payment verified and queued for atelier packing.' },
+  { key: 'PACKED', label: 'Packed at Toul Kork Hub', caption: 'Garments inspected, steamed, and sealed.' },
+  { key: 'PICKED_UP', label: 'Picked Up by Courier', caption: 'Handed off to Phnom Penh moto-courier.' },
+  { key: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', caption: 'Courier en route to your delivery landmark.' },
+  { key: 'DELIVERED', label: 'Delivered', caption: 'Parcel handed over to recipient.' },
+];
+
+export function mapTrackingStageIndex(status: string | null | undefined): number {
+  const normalized = (status ?? '').trim().toUpperCase();
+  switch (normalized) {
+    case 'DELIVERED':
+      return 4;
+    case 'OUT_FOR_DELIVERY':
+      return 3;
+    case 'PICKED_UP':
+    case 'IN_TRANSIT':
+    case 'SHIPPED':
+      return 2;
+    case 'PACKED':
+    case 'PROCESSING':
+      return 1;
+    default:
+      return 0;
+  }
+}
 
 @Component({
   selector: 'app-tracking-detail-page',
   standalone: true,
-  imports: [RouterLink, DeliveryTrackingCardComponent],
+  imports: [
+    RouterLink,
+    DeliveryMapViewComponent,
+    EcCardComponent,
+    EcBadgeComponent,
+    EcButtonLinkDirective,
+    EcSkeletonComponent,
+    EcEmptyStateComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen bg-backdrop py-10 sm:py-14">
-      <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
-          <div>
-            <span class="type-label text-[10px] uppercase tracking-widest text-ctrl-red font-semibold">
-              Live Shipment Portal
-            </span>
-            <h1 class="type-display mt-1 text-2xl sm:text-3xl font-bold text-ink tabular-nums">
-              Tracking {{ trackingNumber() }}
-            </h1>
+    <div class="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+      @if (loading()) {
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div class="lg:col-span-5">
+            <ec-skeleton variant="kpi-card" />
           </div>
-          <a
-            routerLink="/tracking"
-            class="type-label border border-border bg-paper px-4 py-2 text-xs uppercase tracking-wider text-ink hover:border-ink"
-          >
-            ← Track Another Parcel
-          </a>
+          <div class="lg:col-span-7">
+            <ec-skeleton variant="rect" height="22rem" />
+          </div>
         </div>
+      } @else if (!shipment()) {
+        <ec-empty-state
+          title="Tracking number not found"
+          description="Double-check your KH tracking code and try searching again."
+        >
+          <div ecEmptyAction>
+            <a ecButton ecButtonVariant="primary" routerLink="/tracking">Search Another Code</a>
+          </div>
+        </ec-empty-state>
+      } @else if (shipment(); as s) {
+        <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ec-border pb-6">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+              Live Shipment Telemetry
+            </p>
+            <h1 class="ec-tabular-nums mt-1 text-2xl font-bold text-ec-ink sm:text-3xl">
+              {{ s.trackingNumber }}
+            </h1>
+            <p class="mt-1 text-xs text-ec-ink-secondary">
+              Order {{ s.orderNumber }} · {{ s.destinationCity }}
+            </p>
+          </div>
+          <ec-badge [status]="s.status" [dot]="true" />
+        </header>
 
-        @if (isLoading()) {
-          <div class="border border-border bg-paper p-12 text-center animate-pulse">
-            <p class="type-label text-xs uppercase tracking-widest text-ink-soft">
-              Fetching Courier Telemetry...
-            </p>
+        <div class="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <!-- Left: 5-Stage Vertical Stepper & Privacy-Masked Recipient Card -->
+          <div class="flex flex-col gap-5 lg:col-span-5">
+            <ec-card variant="default" padding="lg">
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                Fulfillment Progress
+              </h2>
+
+              <ol class="mt-5 flex flex-col gap-5" aria-label="Delivery stages">
+                @for (stage of stages; track stage.key; let idx = $index) {
+                  <li class="flex items-start gap-3.5">
+                    <span
+                      class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
+                      [class.border-ec-accent]="idx <= currentStageIndex()"
+                      [class.bg-ec-accent]="idx <= currentStageIndex()"
+                      [class.text-ec-accent-ink]="idx <= currentStageIndex()"
+                      [class.border-ec-border-strong]="idx > currentStageIndex()"
+                      [class.text-ec-ink-secondary]="idx > currentStageIndex()"
+                      [attr.aria-current]="idx === currentStageIndex() ? 'step' : null"
+                    >
+                      {{ idx + 1 }}
+                    </span>
+                    <div>
+                      <p
+                        class="text-sm font-semibold"
+                        [class.text-ec-ink]="idx <= currentStageIndex()"
+                        [class.text-ec-ink-secondary]="idx > currentStageIndex()"
+                      >
+                        {{ stage.label }}
+                      </p>
+                      <p class="text-xs text-ec-ink-secondary">{{ stage.caption }}</p>
+                    </div>
+                  </li>
+                }
+              </ol>
+            </ec-card>
+
+            <ec-card variant="subtle" padding="md">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                Recipient &amp; Courier
+              </h2>
+              <div class="mt-3 flex flex-col gap-1.5 text-xs">
+                <p class="font-semibold text-ec-ink">
+                  {{ s.recipientName }} · <span class="ec-tabular-nums">{{ s.recipientPhone }}</span>
+                </p>
+                <p class="text-ec-ink-secondary">{{ s.destinationAddress }}, {{ s.destinationCity }}</p>
+                <p class="mt-1 text-ec-ink-secondary">
+                  Courier: <strong class="text-ec-ink">{{ s.driverName || s.courierName }}</strong>
+                  @if (s.vehicleInfo) {
+                    · {{ s.vehicleInfo }}
+                  }
+                </p>
+              </div>
+            </ec-card>
           </div>
-        } @else if (shipment(); as live) {
-          <app-delivery-tracking-card [initialShipment]="live" [showMapByDefault]="true" />
-        } @else {
-          <div class="border border-border bg-paper p-10 text-center space-y-4">
-            <h2 class="type-display text-xl font-bold text-ink">Tracking Number Not Found</h2>
-            <p class="text-xs text-ink-soft max-w-md mx-auto">
-              We could not locate a live courier dispatch record for
-              <span class="font-mono font-semibold text-ink">{{ trackingNumber() }}</span>. Please
-              double-check your reference code or check your order invoice.
-            </p>
-            <div class="pt-2">
-              <a
-                routerLink="/tracking"
-                class="type-label inline-flex bg-ink px-6 py-3 text-xs uppercase tracking-wider text-paper hover:bg-ink-soft"
-              >
-                Try Another Code
-              </a>
-            </div>
+
+          <!-- Right: Leaflet + OSRM Route Map -->
+          <div class="overflow-hidden rounded-[10px] border border-ec-border bg-ec-surface lg:col-span-7">
+            <app-delivery-map-view [shipment]="s" />
           </div>
-        }
-      </div>
+        </div>
+      }
     </div>
   `,
 })
-export class TrackingDetailPageComponent implements OnDestroy {
+export class TrackingDetailPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ApiService);
   private readonly titleService = inject(Title);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly trackingNumber = signal('');
+  protected readonly stages = FULFILLMENT_STAGES;
   protected readonly shipment = signal<DeliveryShipment | null>(null);
-  protected readonly isLoading = signal(true);
+  protected readonly loading = signal<boolean>(true);
 
-  private routeSub: Subscription;
+  protected readonly currentStageIndex = computed(() =>
+    mapTrackingStageIndex(this.shipment()?.status),
+  );
 
-  constructor() {
-    this.routeSub = this.route.paramMap.subscribe((params) => {
-      const num = params.get('trackingNumber') || '';
-      this.trackingNumber.set(num);
-      if (num) {
-        this.titleService.setTitle(`Track ${num} | Clothes™`);
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const num = params.get('trackingNumber') ?? '';
         void this.loadTracking(num);
-      } else {
-        this.isLoading.set(false);
-      }
-    });
+      });
   }
 
-  private async loadTracking(num: string): Promise<void> {
-    this.isLoading.set(true);
+  private async loadTracking(trackingNumber: string): Promise<void> {
+    this.loading.set(true);
+    this.shipment.set(null);
     try {
-      const data = await this.api.fetchDeliveryTracking(num);
-      this.shipment.set(data);
+      const detail = await this.api.fetchDeliveryTracking(trackingNumber);
+      this.shipment.set(detail);
+      if (detail) {
+        this.titleService.setTitle(`Tracking ${detail.trackingNumber} | CLOTHES`);
+      }
     } finally {
-      this.isLoading.set(false);
+      this.loading.set(false);
     }
-  }
-
-  ngOnDestroy(): void {
-    this.routeSub.unsubscribe();
   }
 }
