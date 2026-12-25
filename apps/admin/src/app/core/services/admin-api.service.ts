@@ -35,7 +35,25 @@ export interface AdminCategory {
   id: number;
   name: string;
   slug: string;
+  parent?: number | null;
   department?: string;
+  audience?: string;
+  description?: string;
+  is_active?: boolean;
+  sort_order?: number;
+  product_count?: number;
+  children_count?: number;
+}
+
+export interface AdminCategoryPayload {
+  name: string;
+  slug?: string;
+  parent?: number | null;
+  department?: string;
+  audience?: string;
+  description?: string;
+  is_active?: boolean;
+  sort_order?: number;
 }
 
 export interface AdminProductImage {
@@ -443,6 +461,53 @@ export class AdminApiService {
       () => ADMIN_CATEGORY_FIXTURES.map((category) => ({ ...category })),
     );
     return Array.isArray(res) ? res : res.results || [];
+  }
+
+  async fetchAdminCategories(params?: {
+    search?: string;
+    department?: string;
+    is_active?: string;
+  }): Promise<AdminCategory[]> {
+    let httpParams = new HttpParams();
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+    if (params?.department && params.department !== 'all') {
+      httpParams = httpParams.set('department', params.department);
+    }
+    if (params?.is_active && params.is_active !== 'all') {
+      httpParams = httpParams.set('is_active', params.is_active);
+    }
+    const res = await this.withDevelopmentFallback(
+      () =>
+        firstValueFrom(
+          this.http.get<PaginatedResponse<AdminCategory> | AdminCategory[]>(
+            `${this.base}/catalog/admin/categories/`,
+            { params: httpParams },
+          ),
+        ),
+      () => ADMIN_CATEGORY_FIXTURES.map((category) => ({ ...category })),
+    );
+    return Array.isArray(res) ? res : res.results || [];
+  }
+
+  async createAdminCategory(payload: AdminCategoryPayload): Promise<AdminCategory> {
+    return firstValueFrom(
+      this.http.post<AdminCategory>(`${this.base}/catalog/admin/categories/`, payload),
+    );
+  }
+
+  async updateAdminCategory(
+    id: number,
+    payload: Partial<AdminCategoryPayload>,
+  ): Promise<AdminCategory> {
+    return firstValueFrom(
+      this.http.patch<AdminCategory>(`${this.base}/catalog/admin/categories/${id}/`, payload),
+    );
+  }
+
+  async deleteAdminCategory(id: number): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(`${this.base}/catalog/admin/categories/${id}/`),
+    );
   }
 
   async fetchAdminProducts(params?: {

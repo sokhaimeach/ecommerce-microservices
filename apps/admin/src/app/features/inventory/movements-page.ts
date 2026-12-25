@@ -1,72 +1,69 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { StockMovement } from '@ec/types';
 import {
-  LucideArrowLeft,
-  LucideArrowLeftRight,
-  LucideMinusCircle,
-  LucidePlusCircle,
-  LucideRefreshCw,
-  LucideRotateCcw,
-  LucideSearch,
-} from '@lucide/angular';
+  EcAlertComponent,
+  EcBadgeComponent,
+  EcBadgeTone,
+  EcButtonComponent,
+  EcEmptyStateComponent,
+  EcPaginationComponent,
+  EcSkeletonComponent,
+} from '@ec/ui';
+import { LucideArrowLeft, LucideRefreshCw, LucideSearch } from '@lucide/angular';
 import { AdminApiService } from '../../core/services/admin-api.service';
 
 @Component({
   selector: 'app-movements-page',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     FormsModule,
+    EcAlertComponent,
+    EcBadgeComponent,
+    EcButtonComponent,
+    EcEmptyStateComponent,
+    EcPaginationComponent,
+    EcSkeletonComponent,
     LucideArrowLeft,
-    LucideArrowLeftRight,
     LucideSearch,
     LucideRefreshCw,
-    LucidePlusCircle,
-    LucideMinusCircle,
-    LucideRotateCcw,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="space-y-6 pb-8">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <a
             routerLink="/inventory"
-            class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 mb-1"
+            class="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ec-text-secondary)] hover:text-[var(--ec-text-primary)]"
           >
-            <svg lucideArrowLeft class="h-3 w-3" aria-hidden="true"></svg>
-            <span>Back to Stock Inventory</span>
+            <svg lucideArrowLeft class="size-3" aria-hidden="true"></svg>
+            <span>Back to inventory matrix</span>
           </a>
-          <h1 id="movements-table-heading" class="text-2xl font-bold tracking-tight text-slate-900">
-            Stock Movements Audit Ledger
+          <h1 class="text-xl font-bold tracking-tight text-[var(--ec-text-primary)] sm:text-2xl">
+            Stock Movements Ledger
           </h1>
-          <p class="mt-1 text-xs text-slate-500">
-            Historical transaction ledger of inbound shipments, inventory adjustments, and order
-            allocations.
+          <p class="mt-1 text-xs text-[var(--ec-text-secondary)]">
+            Immutable audit trail of restocks, manual adjustments, returns, and order allocations.
           </p>
         </div>
 
-        <button
-          type="button"
-          (click)="loadMovements()"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 transition cursor-pointer self-start sm:self-auto"
-        >
-          <svg
-            lucideRefreshCw
-            [class]="'h-3.5 w-3.5 ' + (isLoading() ? 'animate-spin' : '')"
-            aria-hidden="true"
-          ></svg>
-          <span>Refresh Ledger</span>
-        </button>
+        <ec-button variant="outline" size="sm" [loading]="isLoading()" (pressed)="loadMovements()">
+          <svg lucideRefreshCw class="size-3.5" aria-hidden="true"></svg>
+          <span>Refresh ledger</span>
+        </ec-button>
       </div>
 
-      <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div class="relative flex-1 max-w-sm">
-          <label for="movements-sku-search" class="visually-hidden">Filter by SKU</label>
+      <div
+        class="flex flex-col gap-3 rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-4 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div class="relative max-w-sm flex-1">
+          <label for="movements-sku-search" class="ec-sr-only">Filter by SKU</label>
           <svg
             lucideSearch
-            class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
+            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ec-text-muted)]"
             aria-hidden="true"
           ></svg>
           <input
@@ -77,20 +74,21 @@ import { AdminApiService } from '../../core/services/admin-api.service';
             placeholder="Filter by SKU..."
             [ngModel]="skuSearch()"
             (ngModelChange)="onSkuChange($event)"
-            class="w-full rounded-lg border border-slate-200 bg-slate-50/50 pl-9 pr-4 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-slate-800 focus:bg-white focus:outline-hidden"
+            class="h-9 w-full rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-canvas)] pl-9 pr-4 text-xs text-[var(--ec-text-primary)] placeholder:text-[var(--ec-text-muted)]"
           />
         </div>
 
-        <div class="flex items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-xs">
+        <div class="flex items-center gap-1 overflow-x-auto rounded-[var(--ec-radius-sm)] bg-[var(--ec-bg-subtle)] p-1 text-xs">
           @for (tab of tabs; track tab.id) {
             <button
               type="button"
               (click)="onTypeChange(tab.id)"
+              [attr.aria-pressed]="movementType() === tab.id"
               [class]="
-                'rounded-md px-3 py-1.5 font-semibold transition cursor-pointer whitespace-nowrap ' +
+                'whitespace-nowrap rounded px-3 py-1 font-semibold transition ' +
                 (movementType() === tab.id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900')
+                  ? 'bg-[var(--ec-bg-surface)] text-[var(--ec-text-primary)]'
+                  : 'text-[var(--ec-text-secondary)] hover:text-[var(--ec-text-primary)]')
               "
             >
               {{ tab.label }}
@@ -99,135 +97,105 @@ import { AdminApiService } from '../../core/services/admin-api.service';
         </div>
       </div>
 
-      <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-        <div
-          tabindex="0"
-          role="region"
-          aria-labelledby="movements-table-heading"
-          class="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#944434]"
-        >
-          <table class="w-full text-left text-xs min-w-[740px]">
-            <caption class="visually-hidden">Inventory stock movement transactions</caption>
-            <thead class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <tr>
-                <th scope="col" class="px-6 py-3.5">Timestamp</th>
-                <th scope="col" class="px-4 py-3.5">SKU</th>
-                <th scope="col" class="px-4 py-3.5">Product Title</th>
-                <th scope="col" class="px-4 py-3.5">Movement Type</th>
-                <th scope="col" class="px-4 py-3.5">Quantity Change</th>
-                <th scope="col" class="px-4 py-3.5">Balance After</th>
-                <th scope="col" class="px-6 py-3.5">Reference &amp; Notes</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              @if (isLoading()) {
+      <section
+        class="overflow-hidden rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)]"
+      >
+        @if (error(); as err) {
+          <div class="p-4">
+            <ec-alert tone="danger" title="Unable to load movements">
+              <p>{{ err }}</p>
+              <ec-button ecAlertAction variant="outline" size="sm" (pressed)="loadMovements()">
+                Retry
+              </ec-button>
+            </ec-alert>
+          </div>
+        } @else if (isLoading()) {
+          <div class="space-y-3 p-5" aria-busy="true">
+            <ec-skeleton variant="text" width="100%" height="2.25rem" />
+            <ec-skeleton variant="text" width="100%" height="2.25rem" />
+          </div>
+        } @else if (movements().length === 0) {
+          <div class="p-8">
+            <ec-empty-state
+              title="No stock movements recorded"
+              description="Inbound restocks, adjustments, and order reservations will appear in this ledger."
+            />
+          </div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="min-w-[780px] w-full text-left text-xs">
+              <caption class="ec-sr-only">Immutable stock movement ledger</caption>
+              <thead
+                class="border-b border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--ec-text-muted)]"
+              >
                 <tr>
-                  <td colspan="7" class="px-6 py-12 text-center text-slate-400">
-                    <div class="flex items-center justify-center gap-2">
-                      <div class="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-800"></div>
-                      <span>Loading movements ledger...</span>
-                    </div>
-                  </td>
+                  <th scope="col" class="px-5 py-3">Timestamp</th>
+                  <th scope="col" class="px-4 py-3">SKU</th>
+                  <th scope="col" class="px-4 py-3">Product</th>
+                  <th scope="col" class="px-4 py-3">Type</th>
+                  <th scope="col" class="px-4 py-3">Delta</th>
+                  <th scope="col" class="px-4 py-3">Balance After</th>
+                  <th scope="col" class="px-5 py-3">Reference &amp; Notes</th>
                 </tr>
-              } @else if (movements().length === 0) {
-                <tr>
-                  <td colspan="7" class="px-6 py-12 text-center text-slate-400">
-                    <svg lucideArrowLeftRight class="mx-auto h-8 w-8 text-slate-300 mb-2" aria-hidden="true"></svg>
-                    <p class="font-semibold text-slate-600">No stock movements recorded yet</p>
-                    <p class="text-[11px] mt-0.5">
-                      Movements will appear here once adjustments or restocks occur.
-                    </p>
-                  </td>
-                </tr>
-              } @else {
+              </thead>
+              <tbody class="divide-y divide-[var(--ec-border-subtle)]">
                 @for (m of movements(); track m.id) {
-                  @let qty = m.quantityChange;
-                  @let balance = m.balanceAfter;
-                  @let mType = m.movementType.toUpperCase();
-                  <tr class="hover:bg-slate-50/75 transition-colors">
-                    <td class="px-6 py-3.5 text-slate-500 whitespace-nowrap">
-                      {{ formatTimestamp(m) }}
+                  <tr class="transition-colors hover:bg-[var(--ec-bg-subtle)]">
+                    <td class="ec-tabular-nums whitespace-nowrap px-5 py-3 text-[var(--ec-text-secondary)]">
+                      {{ formatDate(m.createdAt) }}
                     </td>
-                    <td class="px-4 py-3.5 font-mono font-bold text-slate-900">{{ m.sku }}</td>
-                    <td class="px-4 py-3.5 font-medium text-slate-800 max-w-xs truncate">
-                      {{ m.productTitle || '-' }}
+                    <td class="ec-tabular-nums px-4 py-3 font-semibold text-[var(--ec-text-primary)]">
+                      {{ m.sku }}
                     </td>
-                    <td class="px-4 py-3.5">
-                      <span
-                        [class]="
-                          'inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-bold ring-1 ' +
-                          getBadgeClass(mType)
-                        "
-                      >
-                        @switch (mType) {
-                          @case ('RESTOCK') {
-                            <svg lucidePlusCircle class="h-3 w-3" aria-hidden="true"></svg>
-                          }
-                          @case ('ADJUSTMENT') {
-                            <svg lucideArrowLeftRight class="h-3 w-3" aria-hidden="true"></svg>
-                          }
-                          @case ('RETURN') {
-                            <svg lucideRotateCcw class="h-3 w-3" aria-hidden="true"></svg>
-                          }
-                          @default {
-                            <svg lucideMinusCircle class="h-3 w-3" aria-hidden="true"></svg>
-                          }
-                        }
-                        <span>{{ mType || 'OTHER' }}</span>
-                      </span>
+                    <td class="px-4 py-3 text-[var(--ec-text-primary)]">
+                      {{ m.productTitle }}
                     </td>
-                    <td class="px-4 py-3.5">
-                      <span
-                        [class]="
-                          'font-mono font-bold text-xs ' +
-                          (qty > 0
-                            ? 'text-emerald-600'
-                            : qty < 0
-                              ? 'text-rose-600'
-                              : 'text-slate-600')
-                        "
-                      >
-                        {{ qty > 0 ? '+' + qty : qty }} units
-                      </span>
+                    <td class="px-4 py-3">
+                      <ec-badge [tone]="movementTone(m.movementType)" size="sm">
+                        {{ m.movementType }}
+                      </ec-badge>
                     </td>
-                    <td class="px-4 py-3.5 font-mono font-semibold text-slate-900">
-                      {{ balance }} units
+                    <td
+                      class="ec-tabular-nums px-4 py-3 font-bold"
+                      [class.text-[var(--ec-status-success-text)]]="m.quantityChange > 0"
+                      [class.text-[var(--ec-status-danger-text)]]="m.quantityChange < 0"
+                    >
+                      {{ m.quantityChange > 0 ? '+' : '' }}{{ m.quantityChange }}
                     </td>
-                    <td class="px-6 py-3.5 text-slate-600 max-w-xs truncate">
-                      {{ m.notes || m.referenceId || 'Standard adjustment' }}
+                    <td class="ec-tabular-nums px-4 py-3 font-semibold text-[var(--ec-text-primary)]">
+                      {{ m.balanceAfter }}
+                    </td>
+                    <td class="px-5 py-3 text-[var(--ec-text-secondary)]">
+                      @if (orderReference(m.referenceId); as ordRef) {
+                        <a
+                          [routerLink]="['/orders', ordRef]"
+                          class="ec-tabular-nums mr-2 font-semibold text-[var(--ec-accent-primary)] hover:underline"
+                        >
+                          {{ ordRef }}
+                        </a>
+                      } @else if (m.referenceId) {
+                        <span class="ec-tabular-nums mr-2 font-medium text-[var(--ec-text-primary)]">
+                          {{ m.referenceId }}
+                        </span>
+                      }
+                      <span>{{ m.notes || '' }}</span>
                     </td>
                   </tr>
                 }
-              }
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
 
-        <div class="flex items-center justify-between border-t border-slate-200 bg-slate-50/50 px-6 py-3 text-xs text-slate-500">
-          <div>
-            Showing <strong class="text-slate-800">{{ movements().length }}</strong> of
-            <strong class="text-slate-800">{{ totalCount() }}</strong> movements
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="prevPage()"
-              [disabled]="offset() === 0 || isLoading()"
-              class="rounded-lg border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              (click)="nextPage()"
-              [disabled]="offset() + pageSize >= totalCount() || isLoading()"
-              class="rounded-lg border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      </div>
+      @if (totalCount() > pageSize) {
+        <ec-pagination
+          [page]="currentPage()"
+          [pageSize]="pageSize"
+          [totalItems]="totalCount()"
+          (pageChange)="onPageChange($event)"
+        />
+      }
     </div>
   `,
 })
@@ -237,18 +205,21 @@ export class MovementsPageComponent implements OnInit {
   protected readonly movements = signal<StockMovement[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly isLoading = signal(true);
-  protected readonly movementType = signal('all');
+  protected readonly error = signal<string | null>(null);
   protected readonly skuSearch = signal('');
-  protected readonly offset = signal(0);
+  protected readonly movementType = signal('all');
+  protected readonly currentPage = signal(1);
   protected readonly pageSize = 30;
 
   protected readonly tabs = [
-    { id: 'all', label: 'All Movements' },
+    { id: 'all', label: 'All' },
     { id: 'RESTOCK', label: 'Restock' },
+    { id: 'PURCHASE', label: 'Purchase' },
     { id: 'ADJUSTMENT', label: 'Adjustment' },
     { id: 'RETURN', label: 'Return' },
-    { id: 'PURCHASE', label: 'Purchase' },
   ];
+
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     void this.loadMovements();
@@ -256,17 +227,18 @@ export class MovementsPageComponent implements OnInit {
 
   protected async loadMovements(): Promise<void> {
     this.isLoading.set(true);
+    this.error.set(null);
     try {
       const res = await this.api.fetchStockMovements({
         movement_type: this.movementType(),
         sku: this.skuSearch().trim() || undefined,
         limit: this.pageSize,
-        offset: this.offset(),
+        offset: (this.currentPage() - 1) * this.pageSize,
       });
-      this.movements.set(res.results || []);
-      this.totalCount.set(res.count || 0);
+      this.movements.set(res.results);
+      this.totalCount.set(res.count);
     } catch (err) {
-      console.error('Failed to load stock movements:', err);
+      this.error.set(err instanceof Error ? err.message : 'Unable to load movements.');
     } finally {
       this.isLoading.set(false);
     }
@@ -274,45 +246,42 @@ export class MovementsPageComponent implements OnInit {
 
   protected onSkuChange(val: string): void {
     this.skuSearch.set(val);
-    this.offset.set(0);
+    this.currentPage.set(1);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.loadMovements(), 250);
+  }
+
+  protected onTypeChange(typeId: string): void {
+    this.movementType.set(typeId);
+    this.currentPage.set(1);
     void this.loadMovements();
   }
 
-  protected onTypeChange(tabId: string): void {
-    this.movementType.set(tabId);
-    this.offset.set(0);
+  protected onPageChange(page: number): void {
+    this.currentPage.set(page);
     void this.loadMovements();
   }
 
-  protected prevPage(): void {
-    this.offset.update((o) => Math.max(0, o - this.pageSize));
-    void this.loadMovements();
+  protected formatDate(iso: string): string {
+    return iso ? new Date(iso).toLocaleString() : '-';
   }
 
-  protected nextPage(): void {
-    this.offset.update((o) => o + this.pageSize);
-    void this.loadMovements();
+  protected orderReference(ref?: string | null): string | null {
+    if (!ref) return null;
+    return /^(?:ORD-|CEC-)/i.test(ref.trim()) ? ref.trim() : null;
   }
 
-  protected formatTimestamp(m: StockMovement): string {
-    const val = m.createdAt;
-    return val ? new Date(val).toLocaleString() : '-';
-  }
-
-  protected getBadgeClass(type: string): string {
-    switch (type) {
+  protected movementTone(type: string): EcBadgeTone {
+    switch (type.toUpperCase()) {
       case 'RESTOCK':
-        return 'bg-emerald-50 text-emerald-700 ring-emerald-600/20';
-      case 'ADJUSTMENT':
-        return 'bg-blue-50 text-blue-700 ring-blue-600/20';
       case 'RETURN':
-        return 'bg-purple-50 text-purple-700 ring-purple-600/20';
+        return 'success';
       case 'PURCHASE':
-        return 'bg-amber-50 text-amber-700 ring-amber-600/20';
-      case 'RESERVATION':
-        return 'bg-rose-50 text-rose-700 ring-rose-600/20';
+        return 'info';
+      case 'ADJUSTMENT':
+        return 'warning';
       default:
-        return 'bg-slate-100 text-slate-700 ring-slate-200';
+        return 'neutral';
     }
   }
 }
