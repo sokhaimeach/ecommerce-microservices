@@ -1,466 +1,337 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Product } from '@ec/types';
+import {
+  EcAlertComponent,
+  EcButtonComponent,
+  EcButtonLinkDirective,
+  EcEmptyStateComponent,
+  EcSkeletonComponent,
+} from '@ec/ui';
 import { ApiService } from '../../core/services/api.service';
+import { ProductCardComponent } from '../../shared/components/product-card/product-card';
 import { ClothingRackComponent } from './clothing-rack';
-import { PiecesListComponent } from './pieces-list';
+
+interface FabricStory {
+  readonly name: string;
+  readonly weight: string;
+  readonly summary: string;
+  readonly query: string;
+}
+
+const FABRIC_STORIES: readonly FabricStory[] = [
+  {
+    name: 'European Flax Linen',
+    weight: '185 GSM',
+    summary: 'Open-weave breathable linen tailored for Phnom Penh humidity and natural drape.',
+    query: 'linen',
+  },
+  {
+    name: 'Heavyweight Organic Cotton',
+    weight: '280 GSM',
+    summary: 'Long-staple combed loopback and jersey built to hold architectural structure.',
+    query: 'cotton',
+  },
+  {
+    name: 'Wrinkle-Resistant Travel Twill',
+    weight: '240 GSM',
+    summary: 'Crisp matte twill engineered for weekday commutes and effortless recovery.',
+    query: 'twill',
+  },
+];
 
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, ClothingRackComponent, PiecesListComponent],
+  imports: [
+    RouterLink,
+    ClothingRackComponent,
+    ProductCardComponent,
+    EcSkeletonComponent,
+    EcAlertComponent,
+    EcEmptyStateComponent,
+    EcButtonComponent,
+    EcButtonLinkDirective,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col">
-      <app-clothing-rack [products]="pieces()" />
-
-      <section class="border-t border-b border-border bg-paper py-5 px-4 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-7xl grid grid-cols-2 md:grid-cols-4 gap-6 text-xs text-ink">
-          <div class="flex items-center gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas border border-border text-ink">
-              <svg
-                class="h-4.5 w-4.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.5"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75c0-.621-.504-1.125-1.125-1.125h-9c-.621 0-1.125.504-1.125 1.125v10.5c0 .621.504 1.125 1.125 1.125h2.25"
-                />
-              </svg>
-            </div>
-            <div>
-              <p class="font-semibold text-ink">Phnom Penh Express</p>
-              <p class="text-ink-soft text-[11px]">1–3 hrs in PP · 24-48h nationwide</p>
-            </div>
+    <div class="flex flex-col bg-ec-canvas text-ec-ink">
+      <!-- 1. Editorial Hero & Tactile Garment Rack -->
+      <section class="border-b border-ec-border bg-ec-canvas">
+        <div
+          class="mx-auto flex max-w-[1360px] flex-col gap-4 px-4 pt-8 pb-4 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-12 lg:pt-10"
+        >
+          <div class="max-w-2xl">
+            <h1
+              class="text-ec-ink"
+              style="font-family: var(--ec-font-display); font-size: var(--ec-text-display-xl); line-height: 1.08; letter-spacing: -0.02em;"
+            >
+              Architectural Essentials for Tropical Living.
+            </h1>
+            <p class="mt-3 text-sm leading-relaxed text-ec-ink-secondary sm:text-base">
+              Breathable European flax linen, heavyweight organic cotton, and structured everyday
+              footwear crafted in Phnom Penh.
+            </p>
           </div>
 
-          <div class="flex items-center gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas border border-border text-ink">
-              <svg
-                class="h-4.5 w-4.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.5"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"
-                />
-              </svg>
-            </div>
-            <div>
-              <p class="font-semibold text-ink">KHQR &amp; Cash on Delivery</p>
-              <p class="text-ink-soft text-[11px]">ABA, Bakong &amp; doorstep cash</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas border border-border text-ink">
-              <svg
-                class="h-4.5 w-4.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.5"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-                />
-              </svg>
-            </div>
-            <div>
-              <p class="font-semibold text-ink">Doorstep Size Exchange</p>
-              <p class="text-ink-soft text-[11px]">Easy rider exchange if fit isn't 100%</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas border border-border text-ink">
-              <svg
-                class="h-4.5 w-4.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.5"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"
-                />
-              </svg>
-            </div>
-            <div>
-              <p class="font-semibold text-ink">Lightweight &amp; Breathable</p>
-              <p class="text-ink-soft text-[11px]">100% organic cotton &amp; natural linen</p>
-            </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <a ecButton ecButtonVariant="primary" ecButtonSize="lg" routerLink="/catalog">
+              Shop the Capsule
+            </a>
+            <a ecButton ecButtonVariant="outline" ecButtonSize="lg" routerLink="/tracking">
+              Track Order
+            </a>
           </div>
         </div>
+
+        <app-clothing-rack [products]="pieces()" />
       </section>
 
-      <app-pieces-list [products]="pieces()" />
-
-      <section id="catalog" class="bg-canvas border-b border-border py-14 px-4 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-7xl">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b-2 border-ink pb-3 mb-6 gap-2">
-            <div>
-              <span class="type-label text-[11px] uppercase tracking-widest text-ink-soft block">
-                Departments
-              </span>
-              <h2 class="type-display text-2xl sm:text-3xl font-semibold text-ink mt-0.5">
-                Explore by Category
-              </h2>
-            </div>
-            <a
-              routerLink="/catalog"
-              class="text-xs font-medium text-ink-soft hover:text-ink underline underline-offset-4"
+      <!-- 2. Asymmetric Department Showcase (100% Live Product Counts) -->
+      <section class="mx-auto w-full max-w-[1360px] px-4 py-12 sm:px-8 lg:px-12 lg:py-16">
+        <div class="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+          <div>
+            <h2
+              class="text-ec-ink"
+              style="font-family: var(--ec-font-display); font-size: var(--ec-text-display-lg); line-height: 1.14;"
             >
-              View Full Catalog ({{ allProducts().length }}) →
-            </a>
+              Shop by Department
+            </h2>
+            <p class="mt-1 text-sm text-ec-ink-secondary">
+              Live inventory counts synchronized with our Toul Kork studio catalog.
+            </p>
           </div>
+          <a
+            routerLink="/catalog"
+            class="text-sm font-semibold text-ec-accent hover:underline"
+          >
+            View full archive
+          </a>
+        </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <a
-              routerLink="/catalog"
-              [queryParams]="{ audience: 'men' }"
-              class="group border border-border bg-paper p-5 hover:border-ink transition-all shadow-xs flex flex-col justify-between min-h-[190px]"
-            >
-              <div>
-                <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider block">
-                  Collection
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <!-- Primary Tall Editorial Department Frame -->
+          <a
+            routerLink="/catalog"
+            [queryParams]="{ dept: 'clothes' }"
+            class="group relative flex min-h-72 flex-col justify-between overflow-hidden rounded-[10px] border border-ec-border bg-ec-surface p-6 transition-colors hover:border-ec-accent lg:col-span-7 lg:min-h-96"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                Core Wardrobe
+              </span>
+              @if (!loading()) {
+                <span
+                  class="ec-tabular-nums rounded-[6px] border border-ec-border bg-ec-subtle px-2.5 py-1 text-xs font-semibold text-ec-ink"
+                >
+                  {{ clothingCount() }} pieces
                 </span>
-                <h3 class="type-display text-xl text-ink font-semibold mt-1 group-hover:underline">
-                  Menswear
-                </h3>
-                <p class="text-xs text-ink-soft mt-1.5 leading-relaxed">
-                  Boxy oversized tees, breathable shirts, relaxed trousers, and denim.
-                </p>
-              </div>
-              <div class="pt-4 flex items-center justify-between text-xs border-t border-border/60">
-                <span class="text-ink-soft">14 Styles</span>
-                <span class="text-ink font-semibold group-hover:translate-x-1 transition-transform">
-                  Shop Men →
-                </span>
-              </div>
-            </a>
+              }
+            </div>
 
-            <a
-              routerLink="/catalog"
-              [queryParams]="{ audience: 'women' }"
-              class="group border border-border bg-paper p-5 hover:border-ink transition-all shadow-xs flex flex-col justify-between min-h-[190px]"
-            >
-              <div>
-                <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider block">
-                  Collection
-                </span>
-                <h3 class="type-display text-xl text-ink font-semibold mt-1 group-hover:underline">
-                  Womenswear
-                </h3>
-                <p class="text-xs text-ink-soft mt-1.5 leading-relaxed">
-                  Washed linen shirts, effortless everyday tops, and relaxed trousers.
-                </p>
-              </div>
-              <div class="pt-4 flex items-center justify-between text-xs border-t border-border/60">
-                <span class="text-ink-soft">12 Styles</span>
-                <span class="text-ink font-semibold group-hover:translate-x-1 transition-transform">
-                  Shop Women →
-                </span>
-              </div>
-            </a>
+            <div class="mt-12 max-w-md">
+              <h3
+                class="text-ec-ink transition-colors group-hover:text-ec-accent"
+                style="font-family: var(--ec-font-display); font-size: 2rem; line-height: 1.12;"
+              >
+                Tailored Apparel
+              </h3>
+              <p class="mt-2 text-sm text-ec-ink-secondary">
+                Linen shirting, heavyweight tees, relaxed trousers, and lightweight layering.
+              </p>
+            </div>
+          </a>
 
+          <!-- Secondary Stacked Department Frames -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
             <a
               routerLink="/catalog"
               [queryParams]="{ dept: 'shoes' }"
-              class="group border border-border bg-paper p-5 hover:border-ink transition-all shadow-xs flex flex-col justify-between min-h-[190px]"
+              class="group flex flex-col justify-between rounded-[10px] border border-ec-border bg-ec-subtle p-6 transition-colors hover:border-ec-accent"
             >
-              <div>
-                <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider block">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
                   Footwear
                 </span>
-                <h3 class="type-display text-xl text-ink font-semibold mt-1 group-hover:underline">
-                  Shoes &amp; Trainers
-                </h3>
-                <p class="text-xs text-ink-soft mt-1.5 leading-relaxed">
-                  Lightweight everyday sneakers and versatile low-profile trainers.
-                </p>
+                @if (!loading()) {
+                  <span
+                    class="ec-tabular-nums rounded-[6px] border border-ec-border bg-ec-surface px-2.5 py-1 text-xs font-semibold text-ec-ink"
+                  >
+                    {{ footwearCount() }} pieces
+                  </span>
+                }
               </div>
-              <div class="pt-4 flex items-center justify-between text-xs border-t border-border/60">
-                <span class="text-ink-soft">8 Styles</span>
-                <span class="text-ink font-semibold group-hover:translate-x-1 transition-transform">
-                  Shop Shoes →
-                </span>
+              <div class="mt-8">
+                <h3 class="text-lg font-semibold text-ec-ink group-hover:text-ec-accent">
+                  Everyday Footwear
+                </h3>
+                <p class="mt-1 text-xs text-ec-ink-secondary">
+                  Minimalist leather sneakers, loafers, and warm-weather sandals.
+                </p>
               </div>
             </a>
 
             <a
               routerLink="/catalog"
               [queryParams]="{ dept: 'accessories' }"
-              class="group border border-border bg-paper p-5 hover:border-ink transition-all shadow-xs flex flex-col justify-between min-h-[190px]"
+              class="group flex flex-col justify-between rounded-[10px] border border-ec-border bg-ec-surface p-6 transition-colors hover:border-ec-accent"
             >
-              <div>
-                <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider block">
-                  Daily Accessories
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                  Daily Goods
                 </span>
-                <h3 class="type-display text-xl text-ink font-semibold mt-1 group-hover:underline">
-                  Accessories
-                </h3>
-                <p class="text-xs text-ink-soft mt-1.5 leading-relaxed">
-                  Durable canvas totes, minimal caps, and everyday essentials.
-                </p>
+                @if (!loading()) {
+                  <span
+                    class="ec-tabular-nums rounded-[6px] border border-ec-border bg-ec-subtle px-2.5 py-1 text-xs font-semibold text-ec-ink"
+                  >
+                    {{ accessoriesCount() }} pieces
+                  </span>
+                }
               </div>
-              <div class="pt-4 flex items-center justify-between text-xs border-t border-border/60">
-                <span class="text-ink-soft">9 Pieces</span>
-                <span class="text-ink font-semibold group-hover:translate-x-1 transition-transform">
-                  Shop Accessories →
-                </span>
+              <div class="mt-8">
+                <h3 class="text-lg font-semibold text-ec-ink group-hover:text-ec-accent">
+                  Structured Accessories
+                </h3>
+                <p class="mt-1 text-xs text-ec-ink-secondary">
+                  Canvas carryalls, woven belts, and everyday travel companions.
+                </p>
               </div>
             </a>
           </div>
         </div>
       </section>
 
-      <section class="bg-paper border-b border-border py-14 px-4 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-7xl">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b-2 border-ink pb-3 mb-6 gap-2">
+      <!-- 3. Curated New Arrivals Rail (4-State UI) -->
+      <section class="border-y border-ec-border bg-ec-surface py-12 lg:py-16">
+        <div class="mx-auto max-w-[1360px] px-4 sm:px-8 lg:px-12">
+          <div class="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
-              <span class="type-label text-[11px] uppercase tracking-widest text-ink-soft block">
-                Popular in Phnom Penh
-              </span>
-              <h2 class="type-display text-2xl sm:text-3xl font-semibold text-ink mt-0.5">
-                Most Loved This Week
+              <h2
+                class="text-ec-ink"
+                style="font-family: var(--ec-font-display); font-size: var(--ec-text-display-lg); line-height: 1.14;"
+              >
+                New Arrivals
               </h2>
+              <p class="mt-1 text-sm text-ec-ink-secondary">
+                Recently released silhouettes with dual USD and KHR pricing.
+              </p>
             </div>
             <a
               routerLink="/catalog"
-              [queryParams]="{ sort: 'price-asc' }"
-              class="text-xs font-medium text-ink-soft hover:text-ink underline underline-offset-4"
+              [queryParams]="{ sort: 'newest' }"
+              class="text-sm font-semibold text-ec-accent hover:underline"
             >
-              Browse All Best Sellers →
+              See all arrivals
             </a>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            @for (product of trendingProducts(); track product.id) {
-              <a
-                [routerLink]="['/products', product.id]"
-                class="group border border-border bg-canvas/30 p-4 hover:border-ink hover:bg-paper transition-all flex flex-col justify-between"
+          @if (errorMessage()) {
+            <ec-alert tone="danger" title="Catalog temporarily unavailable">
+              {{ errorMessage() }}
+              <div ecAlertAction>
+                <ec-button variant="outline" size="sm" (pressed)="loadCatalog()">Retry</ec-button>
+              </div>
+            </ec-alert>
+          } @else if (loading()) {
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              @for (idx of [1, 2, 3, 4]; track idx) {
+                <ec-skeleton variant="product-card" />
+              }
+            </div>
+          } @else if (featuredPieces().length === 0) {
+            <ec-empty-state
+              title="No arrivals published yet"
+              description="Our catalog is being updated. Check back shortly or browse the full archive."
+            >
+              <div ecEmptyAction>
+                <a ecButton ecButtonVariant="primary" routerLink="/catalog">Browse Catalog</a>
+              </div>
+            </ec-empty-state>
+          } @else {
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              @for (product of featuredPieces(); track product.id) {
+                <app-product-card [product]="product" />
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- 4. Material Craft & Provenance Strip (Non-Card Editorial Split) -->
+      <section class="mx-auto w-full max-w-[1360px] px-4 py-12 sm:px-8 lg:px-12 lg:py-16">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div class="lg:col-span-4">
+            <h2
+              class="text-ec-ink"
+              style="font-family: var(--ec-font-display); font-size: var(--ec-text-display-lg); line-height: 1.14;"
+            >
+              Material Provenance
+            </h2>
+            <p class="mt-2 text-sm leading-relaxed text-ec-ink-secondary">
+              Every textile is selected by weave density and breathability for year-round wear in
+              Cambodia.
+            </p>
+          </div>
+
+          <div class="divide-y divide-ec-border border-y border-ec-border lg:col-span-8">
+            @for (fabric of fabricStories; track fabric.name) {
+              <div
+                class="flex flex-col justify-between gap-3 py-5 sm:flex-row sm:items-center"
               >
-                <div>
-                  <div class="relative aspect-square w-full bg-paper border border-border p-3 flex items-center justify-center overflow-hidden">
-                    <img
-                      [src]="product.thumbnail"
-                      [alt]="product.title"
-                      class="h-full w-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                    <div class="absolute top-2 left-2">
-                      <span class="border border-border bg-paper px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink">
-                        {{ product.category }}
-                      </span>
-                    </div>
+                <div class="max-w-lg">
+                  <div class="flex items-center gap-2.5">
+                    <h3 class="text-base font-semibold text-ec-ink">{{ fabric.name }}</h3>
+                    <span
+                      class="ec-tabular-nums rounded-[4px] bg-ec-subtle px-2 py-0.5 text-[11px] font-semibold text-ec-ink-secondary"
+                    >
+                      {{ fabric.weight }}
+                    </span>
                   </div>
-
-                  <div class="mt-3">
-                    <h4 class="type-display text-sm font-semibold text-ink mt-0.5 line-clamp-1 group-hover:underline">
-                      {{ product.title }}
-                    </h4>
-                    <p class="text-sm font-semibold tabular-nums text-ink mt-1">
-                      {{ product.price | currency: 'USD' : 'symbol' : '1.2-2' }} USD
-                    </p>
-                  </div>
+                  <p class="mt-1 text-sm text-ec-ink-secondary">{{ fabric.summary }}</p>
                 </div>
 
-                <div class="mt-4 pt-3 border-t border-border/80 flex items-center justify-between text-xs">
-                  <span class="text-ink-soft group-hover:text-ink transition-colors font-medium">
-                    View Piece
-                  </span>
-                  <span class="text-ink group-hover:translate-x-1 transition-transform" aria-hidden="true">→</span>
-                </div>
-              </a>
+                <a
+                  routerLink="/search"
+                  [queryParams]="{ q: fabric.query }"
+                  class="shrink-0 text-sm font-semibold text-ec-accent hover:underline"
+                >
+                  Filter {{ fabric.query }}
+                </a>
+              </div>
             }
           </div>
         </div>
       </section>
 
-      <section class="bg-canvas border-b border-border py-14 px-4 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-7xl">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b-2 border-ink pb-3 mb-6 gap-2">
-            <div>
-              <span class="type-label text-[11px] uppercase tracking-widest text-ink-soft block">
-                Fabric &amp; Climate Guide
-              </span>
-              <h2 class="type-display text-2xl sm:text-3xl font-semibold text-ink mt-0.5">
-                Crafted for the Climate
-              </h2>
-            </div>
-            <p class="text-xs text-ink-soft max-w-md">
-              Fabrics selected specifically to stay cool outdoors and comfortable in air-conditioned
-              spaces.
+      <!-- 5. Phnom Penh Fulfillment & Bakong Trust Band -->
+      <section class="border-t border-ec-border bg-ec-subtle py-10">
+        <div
+          class="mx-auto grid max-w-[1360px] grid-cols-1 gap-6 px-4 sm:grid-cols-3 sm:px-8 lg:px-12"
+        >
+          <div class="flex flex-col gap-1">
+            <p class="text-sm font-semibold text-ec-ink">1–3 Hour Phnom Penh Express</p>
+            <p class="text-xs leading-relaxed text-ec-ink-secondary">
+              Direct moto-courier dispatch from our Toul Kork studio with live route tracking.
             </p>
           </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div class="border border-border bg-paper p-5 flex flex-col justify-between shadow-xs">
-              <div>
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider">
-                    Fabric Spec 01
-                  </span>
-                  <span class="text-xs font-semibold tabular-nums text-ink bg-canvas px-2 py-0.5 border border-border">
-                    380 GSM
-                  </span>
-                </div>
-                <h3 class="type-display text-lg font-semibold text-ink mt-2">
-                  Heavyweight Organic Cotton
-                </h3>
-                <p class="text-xs text-ink-soft mt-1.5 leading-relaxed">
-                  Crisp boxy structure that holds its shape all day, pre-shrunk so it stays true to
-                  size after washing.
-                </p>
-              </div>
-              <div class="mt-4 pt-3 border-t border-border/80 text-[11px] font-medium text-ink flex justify-between">
-                <span>100% Organic</span>
-                <span class="text-forest font-semibold">Pre-Shrunk</span>
-              </div>
-            </div>
-
-            <div class="border border-border bg-paper p-5 flex flex-col justify-between shadow-xs">
-              <div>
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider">
-                    Fabric Spec 02
-                  </span>
-                  <span class="text-xs font-semibold tabular-nums text-ink bg-canvas px-2 py-0.5 border border-border">
-                    220 GSM
-                  </span>
-                </div>
-                <h3 class="type-display text-lg font-semibold text-ink mt-2">
-                  Stone-Washed Linen
-                </h3>
-                <p class="text-xs text-ink-soft mt-1.5 leading-relaxed">
-                  Pure flax weave with an open texture that allows natural airflow on warm, sunny
-                  afternoons.
-                </p>
-              </div>
-              <div class="mt-4 pt-3 border-t border-border/80 text-[11px] font-medium text-ink flex justify-between">
-                <span>Natural Flax</span>
-                <span class="text-forest font-semibold">Maximum Airflow</span>
-              </div>
-            </div>
-
-            <div class="border border-border bg-paper p-5 flex flex-col justify-between shadow-xs">
-              <div>
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider">
-                    Fabric Spec 03
-                  </span>
-                  <span class="text-xs font-semibold tabular-nums text-ink bg-canvas px-2 py-0.5 border border-border">
-                    13.5 oz
-                  </span>
-                </div>
-                <h3 class="type-display text-lg font-semibold text-ink mt-2">
-                  Soft-Washed Selvedge Denim
-                </h3>
-                <p class="text-xs text-ink-soft mt-1.5 leading-relaxed">
-                  Durable shuttle-loom denim pre-softened for immediate comfort while keeping a
-                  sharp, clean drape.
-                </p>
-              </div>
-              <div class="mt-4 pt-3 border-t border-border/80 text-[11px] font-medium text-ink flex justify-between">
-                <span>Vintage Indigo</span>
-                <span class="text-forest font-semibold">Reinforced Seams</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="bg-paper border-b border-border py-14 px-4 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-7xl">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b-2 border-ink pb-3 mb-6 gap-2">
-            <div>
-              <span class="type-label text-[11px] uppercase tracking-widest text-ink-soft block">
-                Community
-              </span>
-              <h2 class="type-display text-2xl sm:text-3xl font-semibold text-ink mt-0.5">
-                Styled in Cambodia
-              </h2>
-            </div>
-            <p class="text-xs text-ink-soft">
-              Real reviews from customers in Phnom Penh, Siem Reap, and across Cambodia.
+          <div class="flex flex-col gap-1">
+            <p class="text-sm font-semibold text-ec-ink">25-Province Nationwide Delivery</p>
+            <p class="text-xs leading-relaxed text-ec-ink-secondary">
+              24–48 hour provincial handoff. Complimentary Phnom Penh Standard shipping over $100.
             </p>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div class="border border-border bg-canvas/30 p-5 space-y-2.5">
-              <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider block">
-                Phnom Penh • BKK1
-              </span>
-              <p class="text-xs text-ink leading-relaxed italic">
-                “The jacket has the exact structured drape I wanted without feeling stiff in the
-                heat. Arrived in 2 hours via express rider.”
-              </p>
-              <div class="pt-3 border-t border-border flex justify-between items-center text-[11px]">
-                <span class="font-semibold text-ink">Sophea C.</span>
-                <span class="text-ink-soft">Raw Denim Jacket</span>
-              </div>
-            </div>
-
-            <div class="border border-border bg-canvas/30 p-5 space-y-2.5">
-              <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider block">
-                Siem Reap • Wat Bo
-              </span>
-              <p class="text-xs text-ink leading-relaxed italic">
-                “Ordered via KHQR scan. The packaging was immaculate and the waffle fabric is so
-                comfortable. Telegram support was fast.”
-              </p>
-              <div class="pt-3 border-t border-border flex justify-between items-center text-[11px]">
-                <span class="font-semibold text-ink">Vireak R.</span>
-                <span class="text-ink-soft">Thermal Long Sleeve</span>
-              </div>
-            </div>
-
-            <div class="border border-border bg-canvas/30 p-5 space-y-2.5">
-              <span class="text-[11px] font-semibold text-ink-soft uppercase tracking-wider block">
-                Phnom Penh • Tuol Kouk
-              </span>
-              <p class="text-xs text-ink leading-relaxed italic">
-                “Clean minimalist design with substantial fabric weight. The doorstep size exchange
-                gave me complete confidence.”
-              </p>
-              <div class="pt-3 border-t border-border flex justify-between items-center text-[11px]">
-                <span class="font-semibold text-ink">Dara K.</span>
-                <span class="text-ink-soft">Cropped Zip Hoodie</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-8 flex flex-col sm:flex-row items-center justify-between border border-border bg-canvas p-4 text-xs gap-3">
-            <div class="flex items-center gap-2.5 text-ink">
-              <span class="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
-              <span>Questions about sizing or fabrics? Our team is live on Telegram.</span>
-            </div>
-            <a
-              href="https://t.me/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 border border-ink bg-ink text-paper px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-wider hover:bg-ink-soft transition-colors"
-            >
-              <span>Chat on Telegram</span>
-              <span aria-hidden="true">→</span>
-            </a>
+          <div class="flex flex-col gap-1">
+            <p class="text-sm font-semibold text-ec-ink">Instant Bakong KHQR &amp; Doorstep COD</p>
+            <p class="text-xs leading-relaxed text-ec-ink-secondary">
+              Pay instantly via ABA, ACLEDA, Wing, or Bakong KHQR, or settle in USD/KHR on delivery.
+            </p>
           </div>
         </div>
       </section>
@@ -470,12 +341,40 @@ import { PiecesListComponent } from './pieces-list';
 export class HomePageComponent implements OnInit {
   private readonly api = inject(ApiService);
 
-  protected readonly allProducts = signal<Product[]>([]);
-  protected readonly pieces = computed(() => this.allProducts().slice(0, 9));
-  protected readonly trendingProducts = computed(() => this.allProducts().slice(0, 4));
+  protected readonly pieces = signal<Product[]>([]);
+  protected readonly loading = signal<boolean>(true);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly fabricStories = FABRIC_STORIES;
 
-  async ngOnInit(): Promise<void> {
-    const products = await this.api.fetchCatalogProducts();
-    this.allProducts.set(products);
+  protected readonly featuredPieces = computed(() => this.pieces().slice(0, 8));
+  protected readonly clothingCount = computed(
+    () =>
+      this.pieces().filter(
+        (p) => !p.department || p.department === 'clothes',
+      ).length,
+  );
+  protected readonly footwearCount = computed(
+    () => this.pieces().filter((p) => p.department === 'shoes').length,
+  );
+  protected readonly accessoriesCount = computed(
+    () => this.pieces().filter((p) => p.department === 'accessories').length,
+  );
+
+  ngOnInit(): void {
+    void this.loadCatalog();
+  }
+
+  protected async loadCatalog(): Promise<void> {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    try {
+      const page = await this.api.fetchCatalogPage({ page: 1, page_size: 24 });
+      this.pieces.set([...page.items]);
+    } catch {
+      this.errorMessage.set('Unable to load the catalog right now. Please try again.');
+      this.pieces.set([]);
+    } finally {
+      this.loading.set(false);
+    }
   }
 }
