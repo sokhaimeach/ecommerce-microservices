@@ -1,352 +1,274 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { DeliveryShipment, Order } from '@ec/types';
-import { Subscription } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { Order } from '@ec/types';
+import {
+  EcBadgeComponent,
+  EcButtonComponent,
+  EcButtonLinkDirective,
+  EcEmptyStateComponent,
+  EcMoneyComponent,
+  EcSkeletonComponent,
+} from '@ec/ui';
 import { ApiService } from '../../core/services/api.service';
-import { toKhr } from '../../core/utils/cambodia-locations';
-import { downloadInvoice } from '../../core/utils/download-invoice';
-import { buildBakongKhqr } from '../../core/utils/khqr';
-import { getOrderById } from '../../core/utils/orders-storage';
-import { BakongKhqrCardComponent } from '../../shared/components/bakong-khqr-card/bakong-khqr-card';
-import { DeliveryTrackingCardComponent } from '../../shared/components/delivery-tracking-card/delivery-tracking-card';
+import { buildSafeInvoiceHtml } from '../../core/utils/safe-invoice-html';
 import { OrderStepperComponent } from '../../shared/components/order-stepper/order-stepper';
 
 @Component({
   selector: 'app-invoice-page',
   standalone: true,
   imports: [
+    DatePipe,
     RouterLink,
-    CurrencyPipe,
     OrderStepperComponent,
-    BakongKhqrCardComponent,
-    DeliveryTrackingCardComponent,
+    EcMoneyComponent,
+    EcBadgeComponent,
+    EcButtonComponent,
+    EcButtonLinkDirective,
+    EcSkeletonComponent,
+    EcEmptyStateComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen bg-backdrop py-10 sm:py-14">
-      <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+    <div class="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8 lg:py-12">
+      <div class="no-print">
         <app-order-stepper [currentStep]="3" />
+      </div>
 
-        @if (isLoading() && !order()) {
-          <div class="border border-border bg-paper p-12 text-center animate-pulse">
-            <p class="type-label text-xs uppercase tracking-widest text-ink-soft">
-              Loading Official Receipt...
-            </p>
-          </div>
-        } @else if (order(); as ord) {
-          <div class="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span class="type-label text-[10px] uppercase tracking-widest text-forest font-semibold">
-                Order Confirmed
-              </span>
-              <h1 class="type-display text-2xl sm:text-3xl font-bold text-ink">
-                Official Tax Invoice
-              </h1>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                (click)="printPage()"
-                class="type-label border border-border bg-paper px-4 py-2 text-xs uppercase tracking-wider text-ink hover:border-ink cursor-pointer"
-              >
-                Print Invoice
-              </button>
-              <button
-                type="button"
-                (click)="handleDownload(ord)"
-                class="type-label border border-border bg-paper px-4 py-2 text-xs uppercase tracking-wider text-ink hover:border-ink cursor-pointer"
-              >
-                Download HTML
-              </button>
-              <a
-                routerLink="/catalog"
-                class="type-label bg-ink px-4 py-2 text-xs uppercase tracking-wider text-paper hover:bg-ink-soft"
-              >
-                Continue Shopping
+      @if (loading()) {
+        <div class="mt-6 flex flex-col gap-4">
+          <ec-skeleton variant="kpi-card" />
+          <ec-skeleton variant="table-row" />
+          <ec-skeleton variant="table-row" />
+        </div>
+      } @else if (!order()) {
+        <div class="mt-10">
+          <ec-empty-state
+            title="Invoice not found or access denied"
+            description="Verify your order number or sign in to view your official tax invoice."
+          >
+            <div ecEmptyAction class="flex flex-wrap gap-2">
+              <a ecButton ecButtonVariant="primary" routerLink="/profile" [queryParams]="{ tab: 'orders' }">
+                View Order History
+              </a>
+              <a ecButton ecButtonVariant="outline" routerLink="/tracking">
+                Track Parcel
               </a>
             </div>
-          </div>
-
-          @if (shipment(); as liveShipment) {
-            <div class="no-print">
-              <app-delivery-tracking-card [initialShipment]="liveShipment" [showMapByDefault]="false" />
-            </div>
-          }
-
-          <article class="printable-invoice-card border border-border bg-paper p-6 sm:p-10 shadow-sm space-y-8">
-            <header class="flex flex-col sm:flex-row sm:items-start justify-between gap-6 border-b border-border pb-6">
-              <div>
-                <p class="type-display text-2xl font-bold text-ink">Clothes™</p>
-                <p class="text-[11px] uppercase tracking-widest text-ink-soft mt-0.5">
-                  Cambodia Flagship Atelier · Phnom Penh
-                </p>
-              </div>
-              <div class="sm:text-right space-y-1 text-xs">
-                <p class="font-bold text-ink tabular-nums">Invoice #{{ ord.id }}</p>
-                <p class="text-ink-soft">{{ formattedDate() }}</p>
-                @if (ord.trackingNumber) {
-                  <p class="text-ink-soft">
-                    Tracking:
-                    <a
-                      [routerLink]="['/tracking', ord.trackingNumber]"
-                      class="font-mono font-semibold text-ctrl-red hover:underline"
-                    >
-                      {{ ord.trackingNumber }}
-                    </a>
-                  </p>
-                }
-              </div>
-            </header>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
-              <div class="space-y-1">
-                <h2 class="type-label text-[10px] uppercase tracking-widest text-ink-soft mb-2">
-                  Billed &amp; Shipped To
-                </h2>
-                <p class="font-bold text-sm text-ink">{{ ord.customer.name }}</p>
-                <p class="text-ink-soft">{{ ord.customer.phone }}</p>
-                @if (ord.customer.email) {
-                  <p class="text-ink-soft">{{ ord.customer.email }}</p>
-                }
-                <p class="text-ink pt-1">
-                  {{ ord.customer.streetAddress }}
-                  @if (ord.customer.sangkatCommune) { , {{ ord.customer.sangkatCommune }} }
-                  @if (ord.customer.khanDistrict) { , {{ ord.customer.khanDistrict }} }
-                </p>
-                <p class="text-ink font-medium">{{ ord.customer.cityProvince }}, Cambodia</p>
-              </div>
-
-              <div class="space-y-2 sm:text-right">
-                <h2 class="type-label text-[10px] uppercase tracking-widest text-ink-soft mb-2">
-                  Payment &amp; Fulfillment
-                </h2>
-                <p class="text-ink">
-                  Method:
-                  <strong class="uppercase">{{ ord.customer.paymentMethod }}</strong>
-                </p>
-                <p class="text-ink">
-                  Payment Status:
-                  <span
-                    [class]="
-                      'inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ' +
-                      (ord.paymentStatus === 'COMPLETED'
-                        ? 'bg-forest/10 text-forest'
-                        : 'bg-amber-500/10 text-amber-700')
-                    "
-                  >
-                    {{ ord.paymentStatus || 'CONFIRMED' }}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            <div
-              tabindex="0"
-              role="region"
-              aria-labelledby="invoice-items-caption"
-              class="overflow-x-auto border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          </ec-empty-state>
+        </div>
+      } @else if (order(); as ord) {
+        <div class="no-print mt-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1
+              class="text-ec-ink"
+              style="font-family: var(--ec-font-display); font-size: var(--ec-text-display-lg); line-height: 1.12;"
             >
-              <table class="w-full text-left border-collapse text-xs">
-                <caption id="invoice-items-caption" class="visually-hidden">
-                  Itemized garments purchased in invoice {{ ord.id }}
-                </caption>
-                <thead>
-                  <tr class="border-b border-border bg-canvas/60 text-[10px] uppercase tracking-wider text-ink-soft">
-                    <th scope="col" class="px-4 py-3 font-semibold">SKU</th>
-                    <th scope="col" class="px-4 py-3 font-semibold">Piece Description</th>
-                    <th scope="col" class="px-4 py-3 font-semibold text-center">Qty</th>
-                    <th scope="col" class="px-4 py-3 font-semibold text-right">Unit Price</th>
-                    <th scope="col" class="px-4 py-3 font-semibold text-right">Line Total</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                  @for (item of ord.items; track item.id || item.productId + '-' + $index) {
-                    <tr>
-                      <td class="px-4 py-3.5 font-mono text-[11px] text-ink-soft">
-                        {{ item.sku || 'CLO-' + item.productId.toString().padStart(4, '0') }}
-                      </td>
-                      <td class="px-4 py-3.5">
-                        <span class="font-semibold text-ink block">{{ item.title }}</span>
-                        @if (item.selectedSize || item.selectedColor) {
-                          <span class="text-[11px] text-ink-soft">
-                            @if (item.selectedSize) { Size: {{ item.selectedSize }} }
-                            @if (item.selectedColor) { · Color: {{ item.selectedColor }} }
-                          </span>
-                        }
-                      </td>
-                      <td class="px-4 py-3.5 text-center tabular-nums text-ink">
-                        {{ item.quantity }}
-                      </td>
-                      <td class="px-4 py-3.5 text-right tabular-nums text-ink-soft">
-                        {{ item.price | currency: 'USD' : 'symbol' : '1.2-2' }}
-                      </td>
-                      <td class="px-4 py-3.5 text-right font-bold tabular-nums text-ink">
-                        {{ item.price * item.quantity | currency: 'USD' : 'symbol' : '1.2-2' }}
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start pt-2">
-              @if (ord.customer.paymentMethod === 'khqr') {
-                <div class="md:col-span-6 no-print">
-                  <app-bakong-khqr-card
-                    [payload]="khqrPayload()"
-                    [merchantName]="merchantName"
-                    [amount]="ord.total"
-                    [amountKhr]="ord.totalKhr || Math.round(ord.total * 4100)"
-                    currency="USD"
-                    [size]="160"
-                  />
-                </div>
-              }
-
-              <div [class]="ord.customer.paymentMethod === 'khqr' ? 'md:col-span-6 space-y-2.5 text-xs' : 'md:col-span-12 max-w-xs ml-auto w-full space-y-2.5 text-xs'">
-                <div class="flex justify-between text-ink-soft">
-                  <span>Subtotal</span>
-                  <span class="font-semibold text-ink tabular-nums">
-                    {{ ord.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}
-                  </span>
-                </div>
-                <div class="flex justify-between text-ink-soft">
-                  <span>Courier Shipping</span>
-                  <span class="font-semibold text-ink tabular-nums">
-                    {{ ord.shippingCost === 0 ? 'Complimentary' : (ord.shippingCost | currency: 'USD' : 'symbol' : '1.2-2') }}
-                  </span>
-                </div>
-                <div class="flex justify-between text-ink-soft">
-                  <span>Tax (VAT Included)</span>
-                  <span class="font-semibold text-ink tabular-nums">
-                    {{ ord.tax | currency: 'USD' : 'symbol' : '1.2-2' }}
-                  </span>
-                </div>
-                <div class="border-t border-border pt-3 flex items-baseline justify-between">
-                  <span class="type-label text-sm text-ink">Total Paid</span>
-                  <div class="text-right">
-                    <span class="block text-xl font-bold text-ink tabular-nums">
-                      {{ ord.total | currency: 'USD' : 'symbol' : '1.2-2' }} USD
-                    </span>
-                    <span class="text-[11px] text-ink-soft tabular-nums">
-                      ≈ {{ toKhrString(ord.total) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-        } @else {
-          <div class="border border-border bg-paper p-12 text-center space-y-4">
-            <h1 class="type-display text-2xl font-bold text-ink">Invoice Not Found</h1>
-            <p class="text-sm text-ink-soft">
-              We could not retrieve an order matching reference {{ orderIdParam() }}.
+              Official Tax Invoice
+            </h1>
+            <p class="ec-tabular-nums text-xs text-ec-ink-secondary">
+              Order {{ ord.id }} · {{ ord.createdAt | date: 'medium' }}
             </p>
-            <a
-              routerLink="/profile"
-              class="type-label inline-flex bg-ink px-6 py-3 text-xs uppercase tracking-wider text-paper"
-            >
-              View Order History
-            </a>
           </div>
-        }
-      </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <ec-button variant="outline" size="sm" (pressed)="printInvoice()">
+              Print A4
+            </ec-button>
+            <ec-button variant="outline" size="sm" (pressed)="downloadSafeHtml(ord)">
+              Download HTML
+            </ec-button>
+            @if (ord.trackingNumber) {
+              <a
+                ecButton
+                ecButtonVariant="primary"
+                ecButtonSize="sm"
+                [routerLink]="['/tracking', ord.trackingNumber]"
+              >
+                Track Shipment
+              </a>
+            }
+          </div>
+        </div>
+
+        <article
+          class="printable-invoice-card flex flex-col gap-6 rounded-[10px] border border-ec-border bg-ec-surface p-6 sm:p-10"
+        >
+          <!-- Branded Monochrome SVG Print Header -->
+          <header class="flex flex-col justify-between gap-4 border-b border-ec-border pb-6 sm:flex-row sm:items-start">
+            <div class="flex flex-col gap-2">
+              <img
+                src="/brand/logo-monochrome.svg"
+                alt="CLOTHES Refined Atelier"
+                width="160"
+                height="32"
+                class="h-8 w-auto text-ec-ink"
+              />
+              <p class="text-xs text-ec-ink-secondary">
+                CLOTHES Apparel Co. · Toul Kork Hub, Phnom Penh, Cambodia
+              </p>
+            </div>
+
+            <div class="flex flex-col items-start gap-1.5 text-xs sm:items-end">
+              <div class="flex items-center gap-2">
+                <ec-badge [status]="ord.status ?? 'CONFIRMED'" [dot]="true" />
+                <ec-badge [status]="ord.paymentStatus || 'PENDING'" />
+              </div>
+              <p class="ec-tabular-nums font-semibold text-ec-ink">{{ ord.id }}</p>
+              @if (ord.trackingNumber) {
+                <p class="ec-tabular-nums text-ec-ink-secondary">
+                  Tracking: {{ ord.trackingNumber }}
+                </p>
+              }
+            </div>
+          </header>
+
+          <!-- Customer & Shipping Details -->
+          <section class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
+            <div class="rounded-[6px] border border-ec-border bg-ec-subtle p-4">
+              <p class="font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                Recipient
+              </p>
+              <p class="mt-1.5 text-sm font-semibold text-ec-ink">{{ ord.customer.name }}</p>
+              <p class="mt-0.5 text-ec-ink-secondary">{{ ord.customer.email }}</p>
+              <p class="ec-tabular-nums text-ec-ink-secondary">{{ ord.customer.phone }}</p>
+            </div>
+
+            <div class="rounded-[6px] border border-ec-border bg-ec-subtle p-4">
+              <p class="font-semibold uppercase tracking-wider text-ec-ink-secondary">
+                Delivery Address
+              </p>
+              <p class="mt-1.5 text-sm font-medium text-ec-ink">{{ ord.customer.address }}</p>
+              <p class="mt-1 uppercase text-ec-ink-secondary">
+                Payment: {{ ord.customer.paymentMethod || 'khqr' }}
+              </p>
+            </div>
+          </section>
+
+          <!-- Line Items -->
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-ec-border bg-ec-subtle text-left text-xs uppercase tracking-wider text-ec-ink-secondary">
+                  <th class="px-3 py-2.5">Piece</th>
+                  <th class="px-3 py-2.5 text-center">Qty</th>
+                  <th class="px-3 py-2.5 text-right">Unit</th>
+                  <th class="px-3 py-2.5 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-ec-border">
+                @for (item of ord.items; track item.id || item.productId) {
+                  <tr>
+                    <td class="px-3 py-3">
+                      <div class="flex items-center gap-3">
+                        <img
+                          [src]="item.thumbnail || '/brand/logo-mark.svg'"
+                          [alt]="item.title"
+                          width="44"
+                          height="55"
+                          class="h-14 w-11 shrink-0 rounded-[4px] bg-ec-subtle object-cover"
+                        />
+                        <div>
+                          <p class="font-semibold text-ec-ink">{{ item.title }}</p>
+                          <p class="ec-tabular-nums text-xs text-ec-ink-secondary">
+                            {{ item.sku || '' }}
+                            @if (item.selectedSize) {
+                              · {{ item.selectedSize }}
+                            }
+                            @if (item.selectedColor) {
+                              · {{ item.selectedColor }}
+                            }
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="ec-tabular-nums px-3 py-3 text-center">{{ item.quantity }}</td>
+                    <td class="px-3 py-3 text-right">
+                      <ec-money [amountUsd]="item.price" [showKhr]="false" size="sm" />
+                    </td>
+                    <td class="px-3 py-3 text-right">
+                      <ec-money [amountUsd]="item.price * item.quantity" [showKhr]="false" size="sm" />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Totals -->
+          <footer class="flex flex-col items-end gap-2 border-t border-ec-border pt-4 text-sm">
+            <div class="flex w-full max-w-xs justify-between">
+              <span class="text-ec-ink-secondary">Subtotal</span>
+              <ec-money [amountUsd]="ord.subtotal" [showKhr]="false" size="sm" />
+            </div>
+            <div class="flex w-full max-w-xs justify-between">
+              <span class="text-ec-ink-secondary">Delivery</span>
+              <ec-money [amountUsd]="ord.shippingCost" [showKhr]="false" size="sm" />
+            </div>
+            <div class="mt-2 flex w-full max-w-xs items-end justify-between border-t border-ec-border pt-3">
+              <span class="font-semibold text-ec-ink">Grand Total</span>
+              <ec-money [amountUsd]="ord.total" [amountKhr]="ord.totalKhr ?? null" layout="stacked" size="lg" />
+            </div>
+          </footer>
+        </article>
+      }
     </div>
   `,
 })
-export class InvoicePageComponent implements OnDestroy {
+export class InvoicePageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ApiService);
   private readonly titleService = inject(Title);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly Math = Math;
-  protected readonly toKhrString = toKhr;
-  protected readonly merchantName = environment.bakongMerchantName || 'Clothes Apparel Co';
-
-  protected readonly orderIdParam = signal('');
   protected readonly order = signal<Order | null>(null);
-  protected readonly shipment = signal<DeliveryShipment | null>(null);
-  protected readonly isLoading = signal(true);
+  protected readonly loading = signal<boolean>(true);
 
-  protected readonly formattedDate = computed(() => {
-    const o = this.order();
-    if (!o) return '';
-    return new Date(o.createdAt).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  });
-
-  protected readonly khqrPayload = computed(() => {
-    const o = this.order();
-    if (!o) return '';
-    return buildBakongKhqr({
-      accountId: environment.bakongAccountId || 'clothes@abaa',
-      merchantName: this.merchantName,
-      merchantCity: 'Phnom Penh',
-      amount: o.total,
-      currency: 'USD',
-      billNumber: o.id,
-    }).qr;
-  });
-
-  private routeSub: Subscription;
-
-  constructor() {
-    this.routeSub = this.route.paramMap.subscribe((params) => {
-      const id = params.get('orderId') || '';
-      const token = this.route.snapshot.queryParamMap.get('token') || undefined;
-      this.orderIdParam.set(id);
-      if (id) {
-        void this.loadInvoice(id, token);
-      } else {
-        this.isLoading.set(false);
-      }
-    });
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const orderId = params.get('orderId') ?? '';
+        const token = this.route.snapshot.queryParamMap.get('token') ?? undefined;
+        void this.loadInvoice(orderId, token);
+      });
   }
 
-  private async loadInvoice(orderId: string, token?: string): Promise<void> {
-    this.isLoading.set(true);
-    this.shipment.set(null);
-    const local = getOrderById(orderId);
-    if (local) {
-      this.order.set(local);
-      this.titleService.setTitle(`Invoice ${local.id} | Clothes™`);
-    }
-
-    try {
-      const remote = await this.api.fetchOrderDetail(orderId, token);
-      if (remote) {
-        this.order.set(remote);
-        this.titleService.setTitle(`Invoice ${remote.id} | Clothes™`);
-        if (remote.trackingNumber) {
-          const track = await this.api.fetchDeliveryTracking(remote.trackingNumber);
-          if (track) this.shipment.set(track);
-        }
-      } else if (local?.trackingNumber) {
-        const track = await this.api.fetchDeliveryTracking(local.trackingNumber);
-        if (track) this.shipment.set(track);
-      }
-    } finally {
-      this.isLoading.set(false);
-    }
-  }
-
-  protected printPage(): void {
+  protected printInvoice(): void {
     window.print();
   }
 
-  protected handleDownload(ord: Order): void {
-    downloadInvoice(ord);
+  protected downloadSafeHtml(ord: Order): void {
+    const html = buildSafeInvoiceHtml(ord);
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `invoice-${ord.id}.html`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
-  ngOnDestroy(): void {
-    this.routeSub.unsubscribe();
+  private async loadInvoice(orderId: string, token?: string): Promise<void> {
+    this.loading.set(true);
+    this.order.set(null);
+    try {
+      const detail = await this.api.fetchOrderDetail(orderId, token);
+      this.order.set(detail);
+      if (detail) {
+        this.titleService.setTitle(`Tax Invoice ${detail.id} | CLOTHES`);
+      }
+    } finally {
+      this.loading.set(false);
+    }
   }
 }
