@@ -455,3 +455,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Redesigned `StatCardComponent` and `DashboardPageComponent` in Light/Dark `@ec/ui` tokens with 4 deep-linked KPI cards (Gross Settled Revenue with KHR subtext, Orders Awaiting Fulfillment, KHQR Settled / COD Pending, Low-Stock Variants), slide-over `<app-order-drawer>` inspection, 1-click `<app-restock-modal>` triggers, and independent loading/error/retry/empty states per panel.
 - **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` exit `0`), `corepack pnpm --filter admin test` (`10/10` files, `23/23` Vitest tests passed), and `corepack pnpm --filter admin build` (zero-warning prod build).
 - **Next Scheduled Task:** `TASK-034` — Admin Product Management, Category CRUD & Inventory Ledger Redesign (`feat/TASK-034-admin-products-categories-inventory`).
+
+---
+
+## `2026-12-25` — `TASK-034`: Admin Product Management, Category CRUD & Inventory Ledger Redesign (Completes Milestone `M9`)
+
+- **Phase / Milestone:** `Phase H` / `Milestone M9` (`TASK-034` -> `COMPLETED`, **Milestone `M9` COMPLETED `3/3`**)
+- **Branch:** `feat/TASK-034-admin-products-categories-inventory` (commit `b1534c6`, merged into `development` via `63d9061` explicit `--no-ff` merge)
+- **Summary of Engineering Work:**
+  - Added `fetchAdminCategories`, `createAdminCategory`, `updateAdminCategory`, and `deleteAdminCategory` to `AdminApiService` targeting `/api/v1/catalog/admin/categories/`.
+  - Replaced the read-only `/categories` view with full Create/Edit/Reorder/Toggle-Active/Safe-Delete `<ec-dialog>` Reactive Forms CRUD (surfacing `409 Conflict` protection when products are attached).
+  - Decomposed the 532-line Product/Variant editor (`ProductFormComponent`) into Reactive Form cards + pure Size x Color SKU matrix generator (`sku-matrix.util.ts`), `VariantMatrixEditorComponent`, and `ProductImageManagerComponent`; redesigned `/products` table in Light/Dark `@ec/ui` tokens with inline visibility toggle and pagination.
+  - Redesigned `/inventory`, audited `<app-restock-modal>` (`<ec-dialog>` with live resulting balance preview and mandatory audit note), and `/inventory/movements` with clickable order reference links (`/orders/:orderNumber`).
+- **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` exit `0`), `corepack pnpm --filter admin test` (`13/13` files, `27/27` Vitest tests passed), and `corepack pnpm --filter admin build` (zero-warning prod build).
+- **Next Scheduled Task:** `TASK-035` — Admin Order Management, Packing Slips & Payment Management Module (`/payments`) (`Milestone M10` `1/3`, branch `feat/TASK-035-admin-orders-payments-module`).

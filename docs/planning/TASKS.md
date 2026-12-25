@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`33 COMPLETED`, `9 NOT_STARTED`)  
+**Total Tasks:** 42 (`34 COMPLETED`, `8 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -349,12 +349,13 @@
 - **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-033-admin-dashboard-real-trajectory` (commit `390bb11`) merged into `development` (`2c0850f`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `23/23` Vitest tests pass across 10 files including `sales-trajectory-chart.spec.ts` and `dashboard-page.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-034` — Admin Product Management, Category CRUD & Inventory Ledger Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-014`, `TASK-032`
 - **Description:** Redesign `/products` table and decompose the 532-line Product/Variant editor (`/products/new`, `/products/:id/edit`) into modular Reactive Form cards with Size x Color SKU matrix generator and image preview manager; redesign `/categories` with full Create/Edit/Reorder/Toggle/Safe-Delete `<ec-dialog>` CRUD against `/api/v1/catalog/admin/categories/`; redesign `/inventory` and `/inventory/movements` using `<ec-data-table>`, threshold filters, audited Restock/Adjust dialog, and order-linked movement ledger.
 - **Acceptance Criteria:** Staff can create/edit multi-variant products, manage the full category hierarchy, and execute audited stock adjustments reflected immediately on the storefront.
 - **Testing Requirements:** Vitest tests for SKU matrix generation, Category CRUD dialog validation, and stock adjustment balance preview/submission.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-034-admin-products-categories-inventory` (commit `b1534c6`) merged into `development` (`63d9061`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `27/27` Vitest tests pass across 13 files including `sku-matrix.util.spec.ts`, `categories-page.spec.ts`, and `restock-modal.spec.ts`, zero-warning prod `build` pass). Completes `Milestone M9` (`3/3`).
 
 ### Module: Admin Fulfillment, Payments, Dispatch, Reports, Settings & RBAC (`Milestone M10`)
 
