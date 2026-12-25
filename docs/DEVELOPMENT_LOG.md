@@ -369,3 +369,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Built dedicated `/categories/:slug` (`CategoryPageComponent`) and `/search` (`SearchPageComponent`) routes and wired mega-menu and predictive search drawer links to them.
   - Verified `apps/web` (`lint` pass, `31/31` Vitest tests pass including 5 new tests in `storefront-discovery.spec.ts`, zero-warning prod `build` pass).
 - **Next Scheduled Task:** `TASK-028` — Storefront Product Details Page (`/products/:slug`) Redesign (`Milestone M7` `3/3`).
+
+
+---
+
+## `2026-12-25` — `TASK-028`: Storefront Product Details Page (`/products/:slug`) Redesign (Milestone `M7` Complete)
+
+- **Phase / Milestone:** `Phase G` / `Milestone M7` (`TASK-028` -> `COMPLETED`; **`M7` COMPLETED `3/3`**)
+- **Task Branch:** `feat/TASK-028-storefront-pdp-redesign` (commit `e9a5239`, merged into `development` via `9b0eec7`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Upgraded `WishlistService` (`addItem`/`toggleItem`) to capture and persist exact `variantId`, `sku`, `selectedSize`, `selectedColor`, `price`, and `stock`.
+  - Redesigned `ProductDetailPageComponent` with a 12-column desktop split (`7 cols` gallery / `5 cols` sticky buy-box): `4:5` `fetchpriority="high"` hero stage, desktop vertical thumbnail rail, mobile scroll-snap gallery strip with counter, native `<ec-dialog>` zoom lightbox, `<ec-breadcrumbs>`, dual USD/KHR `<ec-money>`, color swatch selector, accessible size availability matrix (crossing out & disabling sold-out sizes), stock-capped quantity stepper, Add-to-Bag & Save-to-Wishlist CTAs, Fabric/Fit/Cambodia Delivery `<details>` disclosures, related pieces rail, and 4-state UI.
+  - Verified `apps/web` (`lint` pass, `32/32` Vitest tests pass including `product-detail-page.spec.ts`, zero-warning prod `build` pass).
+- **Next Scheduled Task:** `TASK-029` — Shopping Cart, Wishlist, Cambodia Checkout, Bakong KHQR & COD Redesign (`Milestone M8` `1/3`).

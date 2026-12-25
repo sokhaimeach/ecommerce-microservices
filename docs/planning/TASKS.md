@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`27 COMPLETED`, `15 NOT_STARTED`)  
+**Total Tasks:** 42 (`28 COMPLETED`, `14 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -287,12 +287,13 @@
 - **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-027-storefront-home-catalog-categories-search` (commit `0d21767`) merged into `development` (`beba79a`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `31/31` Vitest tests pass including 5 new tests in `storefront-discovery.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-028` — Storefront Product Details Page (`/products/:slug`) Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-027`
 - **Description:** Redesign PDP with `4:5` high-priority hero stage (`fetchpriority="high"`), desktop thumbnail rail, mobile scroll-snap gallery, native `<ec-dialog>` zoom lightbox, sticky buy-box with `<ec-breadcrumbs>`, color swatch switcher, accessible size availability matrix, stock-aware quantity stepper, Add-to-Bag & Save-to-Wishlist (retaining `variantId` & `sku`), Fabric/Fit/Cambodia Shipping `<details>` disclosures, and related pieces rail.
 - **Acceptance Criteria:** Variant color/size selection updates stock state, SKU, price, and active imagery accurately; out-of-stock variants prevent invalid bag additions; Wishlist captures exact selected `variantId`.
 - **Testing Requirements:** Vitest tests for variant resolution, stock cap enforcement, lightbox keyboard close, and wishlist `variantId` persistence.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-028-storefront-pdp-redesign` (commit `e9a5239`) merged into `development` (`9b0eec7`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `32/32` Vitest tests pass including `product-detail-page.spec.ts`, zero-warning prod `build` pass). Completes `Milestone M7` (`3/3`).
 
 ### Module: Storefront Conversion, Account & Tracking (`Milestone M8`)
 
