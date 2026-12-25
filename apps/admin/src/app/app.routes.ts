@@ -6,7 +6,7 @@ export const routes: Routes = [
   {
     path: 'login',
     canActivate: [guestAdminGuard],
-    title: 'Admin Sign In | Clothes EC',
+    title: 'Admin Sign In | CLOTHES Operations',
     loadComponent: () =>
       import('./features/login/admin-login-page').then((m) => m.AdminLoginPageComponent),
   },
@@ -18,80 +18,136 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Operations Control Center | Clothes EC Admin',
-        data: { breadcrumbs: ['Dashboard'] },
+        title: 'Dashboard Overview | CLOTHES Operations',
+        data: { breadcrumbs: ['Overview', 'Dashboard'] },
         loadComponent: () =>
           import('./features/dashboard/dashboard-page').then((m) => m.DashboardPageComponent),
       },
       {
+        path: 'reports',
+        title: 'Reports & Analytics | CLOTHES Operations',
+        data: {
+          breadcrumbs: ['Overview', 'Reports & Analytics'],
+          moduleTitle: 'Reports & Analytics',
+          moduleDescription:
+            'Revenue trajectories, Cambodia geographic demand breakdowns, inventory valuation, and CSV exports are scheduled in TASK-037.',
+        },
+        loadComponent: () =>
+          import('./shared/components/admin-module-placeholder/admin-module-placeholder').then(
+            (m) => m.AdminModulePlaceholderPageComponent,
+          ),
+      },
+      {
         path: 'orders',
-        title: 'Orders Queue | Clothes EC Admin',
-        data: { breadcrumbs: ['Commerce', 'Orders'] },
+        title: 'Orders Queue | CLOTHES Operations',
+        data: { breadcrumbs: ['Fulfillment', 'Orders'] },
         loadComponent: () =>
           import('./features/orders/orders-page').then((m) => m.OrdersPageComponent),
       },
       {
         path: 'orders/:orderNumber',
-        title: 'Order Detail | Clothes EC Admin',
-        data: { breadcrumbs: ['Commerce', 'Orders', 'Order detail'] },
+        title: 'Order Detail | CLOTHES Operations',
+        data: { breadcrumbs: ['Fulfillment', 'Orders', 'Order detail'] },
         loadComponent: () =>
           import('./features/orders/order-detail-page').then((m) => m.OrderDetailPageComponent),
       },
       {
+        path: 'payments',
+        title: 'Payments & Reconciliation | CLOTHES Operations',
+        data: {
+          breadcrumbs: ['Fulfillment', 'Payments'],
+          moduleTitle: 'Payments & Reconciliation',
+          moduleDescription:
+            'Bakong KHQR transaction ledger, verification triggers, and COD cash reconciliation are scheduled in TASK-035.',
+        },
+        loadComponent: () =>
+          import('./shared/components/admin-module-placeholder/admin-module-placeholder').then(
+            (m) => m.AdminModulePlaceholderPageComponent,
+          ),
+      },
+      {
+        path: 'dispatch',
+        title: 'Courier Dispatch | CLOTHES Operations',
+        data: { breadcrumbs: ['Fulfillment', 'Courier Dispatch'] },
+        loadComponent: () =>
+          import('./features/dispatch/dispatch-page').then((m) => m.DispatchPageComponent),
+      },
+      {
         path: 'products',
-        title: 'Product Catalog | Clothes EC Admin',
-        data: { breadcrumbs: ['Catalog', 'Products'] },
+        title: 'Products | CLOTHES Operations',
+        data: { breadcrumbs: ['Merchandising', 'Products'] },
         loadComponent: () =>
           import('./features/products/products-page').then((m) => m.ProductsPageComponent),
       },
       {
-        path: 'categories',
-        title: 'Category Management | Clothes EC Admin',
-        data: { breadcrumbs: ['Catalog', 'Categories'] },
-        loadComponent: () =>
-          import('./features/categories/categories-page').then((m) => m.CategoriesPageComponent),
-      },
-      {
         path: 'products/new',
-        title: 'New Product | Clothes EC Admin',
-        data: { breadcrumbs: ['Catalog', 'Products', 'New product'] },
+        title: 'New Product | CLOTHES Operations',
+        data: { breadcrumbs: ['Merchandising', 'Products', 'New product'] },
         loadComponent: () =>
           import('./features/products/product-new-page').then((m) => m.ProductNewPageComponent),
       },
       {
         path: 'products/:id/edit',
-        title: 'Edit Product | Clothes EC Admin',
-        data: { breadcrumbs: ['Catalog', 'Products', 'Edit product'] },
+        title: 'Edit Product | CLOTHES Operations',
+        data: { breadcrumbs: ['Merchandising', 'Products', 'Edit product'] },
         loadComponent: () =>
           import('./features/products/product-edit-page').then((m) => m.ProductEditPageComponent),
       },
       {
+        path: 'categories',
+        title: 'Categories | CLOTHES Operations',
+        data: { breadcrumbs: ['Merchandising', 'Categories'] },
+        loadComponent: () =>
+          import('./features/categories/categories-page').then((m) => m.CategoriesPageComponent),
+      },
+      {
         path: 'inventory',
-        title: 'Inventory Stock Matrix | Clothes EC Admin',
-        data: { breadcrumbs: ['Catalog', 'Inventory'] },
+        title: 'Inventory | CLOTHES Operations',
+        data: { breadcrumbs: ['Merchandising', 'Inventory'] },
         loadComponent: () =>
           import('./features/inventory/inventory-page').then((m) => m.InventoryPageComponent),
       },
       {
         path: 'inventory/movements',
-        title: 'Stock Movements Ledger | Clothes EC Admin',
-        data: { breadcrumbs: ['Catalog', 'Inventory', 'Stock movements'] },
+        title: 'Stock Movements | CLOTHES Operations',
+        data: { breadcrumbs: ['Merchandising', 'Inventory', 'Stock movements'] },
         loadComponent: () =>
           import('./features/inventory/movements-page').then((m) => m.MovementsPageComponent),
       },
       {
-        path: 'dispatch',
-        title: 'Live Fleet Dispatch | Clothes EC Admin',
-        data: { breadcrumbs: ['Commerce', 'Dispatch'] },
-        loadComponent: () =>
-          import('./features/dispatch/dispatch-page').then((m) => m.DispatchPageComponent),
-      },
-      {
         path: 'customers',
-        title: 'Customer Management | Clothes EC Admin',
-        data: { breadcrumbs: ['Commerce', 'Customers'] },
+        title: 'Customers | CLOTHES Operations',
+        data: { breadcrumbs: ['Administration', 'Customers'] },
         loadComponent: () =>
           import('./features/customers/customers-page').then((m) => m.CustomersPageComponent),
+      },
+      {
+        path: 'users',
+        title: 'Users & Roles | CLOTHES Operations',
+        data: {
+          breadcrumbs: ['Administration', 'Users & Roles'],
+          moduleTitle: 'Users & Roles',
+          moduleDescription:
+            'Staff, rider, and administrator role management with Redis session revocation is scheduled in TASK-037.',
+        },
+        loadComponent: () =>
+          import('./shared/components/admin-module-placeholder/admin-module-placeholder').then(
+            (m) => m.AdminModulePlaceholderPageComponent,
+          ),
+      },
+      {
+        path: 'settings',
+        title: 'Settings | CLOTHES Operations',
+        data: {
+          breadcrumbs: ['Administration', 'Settings'],
+          moduleTitle: 'Settings',
+          moduleDescription:
+            'Cambodia shipping tiers, store rules, microservice health diagnostics, and staff security settings are scheduled in TASK-037.',
+        },
+        loadComponent: () =>
+          import('./shared/components/admin-module-placeholder/admin-module-placeholder').then(
+            (m) => m.AdminModulePlaceholderPageComponent,
+          ),
       },
     ],
   },

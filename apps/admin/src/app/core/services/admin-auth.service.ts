@@ -35,6 +35,8 @@ export class AdminAuthService {
   private readonly router = inject(Router);
   private readonly session = inject(AdminSessionService);
 
+  private verifiedAccessToken: string | null = null;
+
   readonly user = this.session.user;
   readonly token = this.session.token;
   readonly isAuthenticated = this.session.isAuthenticated;
@@ -56,13 +58,16 @@ export class AdminAuthService {
 
       const accessToken = data.tokens?.access || data.access || '';
       const refreshToken = data.tokens?.refresh || null;
-      if (!data.user?.is_staff) {
+      if (!accessToken || !data.user?.is_staff) {
+        this.verifiedAccessToken = null;
         return { success: false, error: 'Account lacks administrator staff privileges.' };
       }
 
       this.session.setSession(data.user, accessToken, refreshToken);
+      this.verifiedAccessToken = accessToken;
       return { success: true };
     } catch (err) {
+      this.verifiedAccessToken = null;
       return {
         success: false,
         error: extractAdminError(err, 'Invalid administrator credentials.'),
@@ -72,26 +77,44 @@ export class AdminAuthService {
     }
   }
 
-  async verifyCurrentSession(): Promise<boolean> {
-    if (!this.session.token()) return false;
+  /**
+   * Fail-closed server verification against GET /api/v1/users/me/.
+   * Rejects tampered client localStorage sessions or revoked/non-staff tokens.
+   */
+  async verifyCurrentSession(force = false): Promise<boolean> {
+    const accessToken = this.session.token();
+    if (!accessToken) {
+      this.verifiedAccessToken = null;
+      return false;
+    }
+
+    if (!force && this.verifiedAccessToken === accessToken && this.session.user()?.is_staff) {
+      return true;
+    }
+
     try {
       const profile = await firstValueFrom(
         this.http.get<AdminUser>(`${environment.apiUrl}/users/me/`),
       );
-      if (!profile.is_staff) {
+      if (!profile?.is_staff) {
+        this.verifiedAccessToken = null;
         this.session.clearSession();
         return false;
       }
       this.session.updateUser(profile);
+      this.verifiedAccessToken = this.session.token();
       return true;
     } catch {
-      return Boolean(this.session.user()?.is_staff && this.session.token());
+      this.verifiedAccessToken = null;
+      this.session.clearSession();
+      return false;
     }
   }
 
   async logout(): Promise<void> {
     const refresh = this.session.refreshToken();
     const access = this.session.token();
+    this.verifiedAccessToken = null;
     if (access || refresh) {
       await firstValueFrom(
         this.http.post(
