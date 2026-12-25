@@ -398,3 +398,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Hardened `KhqrModalComponent` on native `<ec-dialog>` with QR PNG export, 15-minute reservation countdown, 3-second polling, zero catch-block auto-pay, and strict `!environment.production && allowSandbox()` DEV SANDBOX gate.
   - Verified `apps/web` (`lint` pass, `37/37` Vitest tests pass including 5 new tests in `checkout-cart-khqr.spec.ts`, zero-warning prod `build` pass).
 - **Next Scheduled Task:** `TASK-030` — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign (`Milestone M8` `2/3`).
+
+
+---
+
+## `2026-12-25` — `TASK-030`: Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign
+
+- **Phase / Milestone:** `Phase G` / `Milestone M8` (`TASK-030` -> `COMPLETED`; `M8` `2/3`)
+- **Task Branch:** `feat/TASK-030-storefront-auth-profile-addresses-orders` (commit `0447dfc`, merged into `development` via `ad5628f`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added functional `customerAuthGuard` and `guestOnlyGuard` (`apps/web/src/app/core/guards/auth.guard.ts`) protecting `/profile` and `/login`, and removed the hardcoded default `'Password123!'` parameter in `AuthService`.
+  - Added live `fetchCurrentUserProfile()`, `updateCurrentUserProfile()`, `changePassword()`, `createAddress()`, `updateAddress()`, `deleteAddress()`, and `fetchCustomerOrders()` methods in `ApiService`.
+  - Redesigned `/login` with Reactive Forms `<ec-tabs>` (`Sign In` / `Create Account`), password visibility toggle, CSRF-protected Google OAuth redirect (safely disabled when unconfigured), open-redirect guard, and post-login guest cart merge.
+  - Redesigned `/profile` wiring all 4 tabs (`info`, `addresses`, `orders`, `security`) to live PostgreSQL APIs with zero `localStorage`-only stubs, including Cambodia Address Book `<ec-dialog>` CRUD, paginated Order History with invoice/tracking links, and live Password Change + Logout.
+  - Verified `apps/web` (`lint` pass, `40/40` Vitest tests pass including 3 new tests in `auth-profile.spec.ts`, zero-warning prod `build` pass).
+- **Next Scheduled Task:** `TASK-031` — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign (`Milestone M8` `3/3`).

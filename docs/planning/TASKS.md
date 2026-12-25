@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`29 COMPLETED`, `13 NOT_STARTED`)  
+**Total Tasks:** 42 (`30 COMPLETED`, `12 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -307,12 +307,13 @@
 - **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-029-storefront-cart-wishlist-checkout-khqr-cod` (commit `86568a2`) merged into `development` (`4d832e7`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `37/37` Vitest tests pass including 5 new tests in `checkout-cart-khqr.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-030` — Storefront Auth, Customer Profile, Multi-Address Book & Order History Redesign
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-013`, `TASK-026`
 - **Description:** Redesign `/login` (clean Sign-In / Register tabs, password visibility toggle, safe Google OAuth error handling, dev demo buttons hidden in prod) and redesign `/profile` protected by `customerAuthGuard`, wiring all 4 tabs to live backend APIs: *Personal Info* (`GET/PATCH /users/me/`), *Cambodia Address Book* (multi-address cards + `<ec-dialog>` CRUD on `/api/v1/addresses/` + default badge), *Order History* (paginated `GET /api/v1/orders/`), and *Security* (live `POST /auth/password/change/` + `POST /auth/logout/`).
 - **Acceptance Criteria:** Zero `localStorage`-only profile stubs remain; addresses, profile edits, order history, and password changes persist in PostgreSQL across sessions.
 - **Testing Requirements:** Vitest tests for `customerAuthGuard`, login/register validation, multi-address CRUD modal, and password change form states.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-030-storefront-auth-profile-addresses-orders` (commit `0447dfc`) merged into `development` (`ad5628f`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `40/40` Vitest tests pass including 3 new tests in `auth-profile.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-031` — Storefront Tax Invoice, Live Order Tracking & Authenticated Courier View Redesign
 - **Status:** `NOT_STARTED`
