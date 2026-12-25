@@ -325,3 +325,18 @@ This document maintains an append-only chronological engineering ledger of major
   - Built accessible standalone `OnPush` primitives: `<ec-button>` + `a[ecButton]`, `<ec-form-field>` (`EC_FORM_FIELD_CONTEXT` auto-wiring `label[for]`, `aria-describedby`, `aria-invalid`, and `role="alert"` errors), `<ec-input>` (password toggle + search clear), `<ec-textarea>` (character counter), `<ec-select>`, `<ec-checkbox>` (indeterminate support), and `<ec-switch>` (`role="switch"`), all implementing `ControlValueAccessor` for Angular Reactive Forms.
   - Verified `apps/web` (`lint`, `17/17` Vitest tests including `ec-ui-foundation.spec.ts`, zero-warning prod `build`) and `apps/admin` (`lint`, `9/9` Vitest tests including `ec-ui-theme.spec.ts`, zero-warning prod `build`).
 - **Next Scheduled Task:** `TASK-025` — `packages/ui` (`@ec/ui`) Complex Primitives: Tables, Dialogs, Drawers, Cards, Feedback & Money.
+
+
+---
+
+## `2026-12-25` — `TASK-025`: `packages/ui` (`@ec/ui`) Complex Primitives: Tables, Dialogs, Drawers, Cards, Feedback & Money (Milestone `M6` Complete)
+
+- **Phase / Milestone:** `Phase F` / `Milestone M6` (`TASK-025` -> `COMPLETED`; **`M6` COMPLETED `4/4`**)
+- **Task Branch:** `feat/TASK-025-ui-complex-primitives` (commit `8e60da9`, merged into `development` via `acabd2d`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Implemented and exported the full `@ec/ui` complex primitive suite from `packages/ui/src/index.ts`:
+    - Surfaces & Feedback: `<ec-card>`, `<ec-badge>` (canonical `@ec/types` order/payment/stock status mapper), `<ec-alert>`, `ToastService` + `<ec-toast-region>` (hover/focus pause & `role="status"`/`"alert"`), `<ec-skeleton>` (`product-card`, `table-row`, `kpi-card`, `text`, `rect`, `circle`), `<ec-spinner>`, `<ec-empty-state>`, and `<ec-money>` (dual `USD $` + `KHR ៛` tabular currency display with `formatUsd`/`formatKhr` helpers).
+    - Navigation & Overlays: `<ec-breadcrumbs>` (`aria-current="page"`), `<ec-tabs>` (`role="tablist"` with `ArrowLeft`/`ArrowRight`/`Home`/`End` roving keyboard focus), `<ec-dialog>` (native `<dialog>` with `Escape`, backdrop click, `preventClose`, and focus restoration), and `<ec-drawer>` (`right`/`left`/`bottom` GPU-composited sheet respecting `prefers-reduced-motion` with `Escape` and focus restoration).
+    - Data Display: `<ec-data-table>` (semantic `<table>`, `<caption class="ec-sr-only">`, `aria-sort`, selectable rows, sticky right actions column, loading skeleton rows, empty state), `<ec-table-toolbar>`, and `<ec-pagination>`.
+  - Verified `apps/web` (`lint`, `22/22` Vitest tests with zero warnings including 5 new interaction tests in `ec-ui-complex.spec.ts`, zero-warning prod `build`) and `apps/admin` (`lint`, `9/9` Vitest tests, zero-warning prod `build`).
+- **Next Scheduled Task:** `TASK-026` — Storefront Global Shell, Mega-Menu, Predictive Search Drawer & Footer Redesign (`Milestone M7`).

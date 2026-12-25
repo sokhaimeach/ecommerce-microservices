@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`24 COMPLETED`, `18 NOT_STARTED`)  
+**Total Tasks:** 42 (`25 COMPLETED`, `17 NOT_STARTED`)  
 **Last Updated:** 2026-12-25
 
 ---
@@ -254,12 +254,13 @@
 - **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-024-ui-foundation-tokens-forms` (commit `539d349`) merged into `development` (`e7ab4e8`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `17/17` Vitest tests pass including `ec-ui-foundation.spec.ts`, zero-warning prod `build` pass) and `apps/admin` (`lint` pass, `9/9` Vitest tests pass including `ec-ui-theme.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-025` — `packages/ui` (`@ec/ui`) Complex Primitives: Tables, Dialogs, Drawers, Cards, Feedback & Money
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-024`
 - **Description:** Implement `<ec-data-table>`, `<ec-table-toolbar>`, `<ec-pagination>`, `<ec-card>`, `<ec-dialog>` (native `<dialog>` with focus restoration & `Escape`), `<ec-drawer>` (left/right/bottom sheet respecting `prefers-reduced-motion`), `<ec-badge>`, `<ec-alert>`, `<ec-toast-region>` (`ToastService`), `<ec-skeleton>`, `<ec-empty-state>`, `<ec-breadcrumbs>`, `<ec-tabs>` (roving keyboard focus), and `<ec-money>` (dual `USD $` + `KHR ៛` tabular currency component).
 - **Acceptance Criteria:** All 15 `@ec/ui` components export cleanly from `@ec/ui`, support Light & Dark themes, operate 100% via keyboard, and pass Vitest component suites.
 - **Testing Requirements:** Vitest interaction tests for dialog/drawer `Escape` & focus trap, tab keyboard navigation, table sorting/empty/loading states, and `<ec-money>` USD/KHR formatting.
+- **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-025-ui-complex-primitives` (commit `8e60da9`) merged into `development` (`acabd2d`, explicit `--no-ff` merge); verified `apps/web` (`lint` pass, `22/22` Vitest tests pass with zero warnings including `ec-ui-complex.spec.ts`, zero-warning prod `build` pass) and `apps/admin` (`lint` pass, `9/9` Vitest tests pass, zero-warning prod `build` pass). Completes `Milestone M6` (`4/4`).
 
 ---
 
