@@ -1,6 +1,10 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Params, RouterLink } from '@angular/router';
+import { EcBadgeComponent, EcBadgeTone, EcSkeletonComponent } from '@ec/ui';
 import {
   LucideAlertTriangle,
+  LucideArrowUpRight,
+  LucideCreditCard,
   LucideDollarSign,
   LucideShoppingBag,
   LucideTruck,
@@ -9,119 +13,115 @@ import {
 @Component({
   selector: 'app-stat-card',
   standalone: true,
-  imports: [LucideDollarSign, LucideShoppingBag, LucideTruck, LucideAlertTriangle],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    EcBadgeComponent,
+    EcSkeletonComponent,
+    LucideDollarSign,
+    LucideShoppingBag,
+    LucideTruck,
+    LucideAlertTriangle,
+    LucideCreditCard,
+    LucideArrowUpRight,
+  ],
   template: `
-    <div class="p-5 sm:p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-xs transition-all duration-200 hover:shadow-md hover:border-neutral-300/80 flex flex-col justify-between min-h-[148px]">
+    <a
+      [routerLink]="route()"
+      [queryParams]="queryParams()"
+      class="group flex min-h-[144px] flex-col justify-between rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-5 transition hover:border-[var(--ec-border-strong)]"
+    >
       @if (loading()) {
-        <div class="animate-pulse space-y-3">
+        <div class="space-y-3" aria-busy="true">
           <div class="flex items-center justify-between">
-            <div class="h-3 w-24 bg-neutral-200 rounded"></div>
-            <div class="h-8 w-8 bg-neutral-200 rounded-full"></div>
+            <ec-skeleton variant="text" width="7rem" height="0.75rem" />
+            <ec-skeleton variant="circle" width="2rem" height="2rem" />
           </div>
-          <div class="h-7 w-32 bg-neutral-200 rounded"></div>
-          <div class="h-3 w-28 bg-neutral-200 rounded"></div>
+          <ec-skeleton variant="text" width="8.5rem" height="1.75rem" />
+          <ec-skeleton variant="text" width="10rem" height="0.75rem" />
         </div>
       } @else {
-        <div>
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 truncate">
-              {{ title() }}
-            </p>
-            <div
-              [class]="
-                'w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 hover:scale-105 ' +
-                iconContainerClass()
-              "
-            >
-              @switch (icon()) {
-                @case ('currency') {
-                  <svg lucideDollarSign class="w-4 h-4" aria-hidden="true"></svg>
-                }
-                @case ('orders') {
-                  <svg lucideShoppingBag class="w-4 h-4" aria-hidden="true"></svg>
-                }
-                @case ('truck') {
-                  <svg lucideTruck class="w-4 h-4" aria-hidden="true"></svg>
-                }
-                @case ('alert') {
-                  <svg lucideAlertTriangle class="w-4 h-4" aria-hidden="true"></svg>
-                }
+        <div class="flex items-start justify-between gap-2">
+          <p
+            class="truncate text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ec-text-muted)]"
+          >
+            {{ title() }}
+          </p>
+          <span
+            [class]="
+              'inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--ec-radius-sm)] border ' +
+              iconContainerClass()
+            "
+            aria-hidden="true"
+          >
+            @switch (icon()) {
+              @case ('currency') {
+                <svg lucideDollarSign class="size-4"></svg>
               }
-            </div>
-          </div>
-
-          <div class="flex items-baseline flex-wrap gap-2 mt-2">
-            <span class="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 font-sans">
-              {{ value() }}
-              @if (valueSuffix()) {
-                <span class="text-base font-semibold text-neutral-700 ml-1">
-                  {{ valueSuffix() }}
-                </span>
+              @case ('orders') {
+                <svg lucideShoppingBag class="size-4"></svg>
               }
-            </span>
+              @case ('truck') {
+                <svg lucideTruck class="size-4"></svg>
+              }
+              @case ('payment') {
+                <svg lucideCreditCard class="size-4"></svg>
+              }
+              @case ('alert') {
+                <svg lucideAlertTriangle class="size-4"></svg>
+              }
+            }
+          </span>
+        </div>
 
-            @if (trendPercent() !== undefined && trendPercent() !== null) {
-              <span
-                [class]="
-                  'inline-flex items-center text-xs font-semibold px-1.5 py-0.5 rounded-md shrink-0 ' +
-                  (isPositive()
-                    ? 'text-emerald-700 bg-emerald-50'
-                    : 'text-rose-700 bg-rose-50')
-                "
-              >
-                {{ formattedTrend() }}%
-              </span>
-            }
-          </div>
+        <div class="mt-2.5 flex flex-wrap items-baseline gap-2">
+          <span
+            class="ec-tabular-nums text-2xl font-bold tracking-tight text-[var(--ec-text-primary)]"
+          >
+            {{ value() }}
+          </span>
+          @if (badgeText()) {
+            <ec-badge [tone]="badgeTone()" size="sm">{{ badgeText() }}</ec-badge>
+          }
+        </div>
 
-          <div class="mt-3 pt-2.5 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-500 font-medium gap-2">
-            @if (subtext()) {
-              <span class="truncate">{{ subtext() }}</span>
-            }
-            @if (trendPercent() !== undefined && trendPercent() !== null) {
-              <span class="text-[10px] text-neutral-400 shrink-0">
-                {{ trendLabel() }}
-              </span>
-            }
-          </div>
+        <div
+          class="mt-3 flex items-center justify-between gap-2 border-t border-[var(--ec-border-subtle)] pt-2.5 text-xs text-[var(--ec-text-secondary)]"
+        >
+          <span class="truncate">{{ subtext() }}</span>
+          <svg
+            lucideArrowUpRight
+            class="size-3.5 shrink-0 text-[var(--ec-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ec-accent-primary)]"
+            aria-hidden="true"
+          ></svg>
         </div>
       }
-    </div>
+    </a>
   `,
 })
 export class StatCardComponent {
   readonly title = input.required<string>();
   readonly value = input.required<string | number>();
-  readonly valueSuffix = input<string | undefined>(undefined);
-  readonly icon = input<'currency' | 'orders' | 'truck' | 'alert'>('currency');
-  readonly trendPercent = input<number | string | null | undefined>(undefined);
-  readonly trendLabel = input('vs last month');
-  readonly subtext = input<string | undefined>(undefined);
+  readonly subtext = input<string>('');
+  readonly route = input<string>('/');
+  readonly queryParams = input<Params | null>(null);
+  readonly icon = input<'currency' | 'orders' | 'truck' | 'payment' | 'alert'>('currency');
+  readonly badgeText = input<string | null>(null);
+  readonly badgeTone = input<EcBadgeTone>('neutral');
   readonly loading = input(false);
 
   protected readonly iconContainerClass = computed(() => {
     switch (this.icon()) {
       case 'currency':
-        return 'bg-emerald-50 text-emerald-600';
+        return 'border-[var(--ec-status-success-border)] bg-[var(--ec-status-success-bg)] text-[var(--ec-status-success-text)]';
       case 'orders':
-        return 'bg-blue-50 text-blue-600';
+        return 'border-[var(--ec-status-info-border)] bg-[var(--ec-status-info-bg)] text-[var(--ec-status-info-text)]';
       case 'truck':
-        return 'bg-amber-50 text-amber-600';
+        return 'border-[var(--ec-status-warning-border)] bg-[var(--ec-status-warning-bg)] text-[var(--ec-status-warning-text)]';
+      case 'payment':
+        return 'border-[var(--ec-border-subtle)] bg-[var(--ec-accent-soft)] text-[var(--ec-accent-primary)]';
       case 'alert':
-        return 'bg-rose-50 text-rose-600';
+        return 'border-[var(--ec-status-danger-border)] bg-[var(--ec-status-danger-bg)] text-[var(--ec-status-danger-text)]';
     }
-  });
-
-  protected readonly isPositive = computed(() => {
-    const t = this.trendPercent();
-    if (typeof t === 'number') return t >= 0;
-    if (typeof t === 'string') return !t.startsWith('-');
-    return true;
-  });
-
-  protected readonly formattedTrend = computed(() => {
-    const t = this.trendPercent();
-    if (typeof t === 'number' && t > 0) return `+${t}`;
-    return String(t ?? '');
   });
 }

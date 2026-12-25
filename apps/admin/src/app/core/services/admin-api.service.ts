@@ -6,6 +6,7 @@ import {
   AdminInventoryItem,
   AdminOrderDetail,
   AdminOrderSummary,
+  SalesTrajectoryPoint,
   StockMovement,
   mapAdminDashboardStatsDto,
   mapAdminInventoryItemDto,
@@ -83,6 +84,40 @@ export interface PaginatedResponse<T> {
   count: number;
 }
 
+export type AnalyticsRange = '7d' | '30d' | '90d';
+
+export interface AdminTrajectoryResponse {
+  range: AnalyticsRange;
+  startDate: string;
+  endDate: string;
+  totalRevenueUsd: number;
+  totalOrders: number;
+  paidOrders: number;
+  series: SalesTrajectoryPoint[];
+}
+
+export interface AdminPaymentStatsResponse {
+  totalPayments: number;
+  totalRevenueUsd: number;
+  totalRevenueKhr: number;
+  settledCount: number;
+  totalSettledKhqrUsd: number;
+  totalSettledKhqrKhr: number;
+  settledKhqrCount: number;
+  pendingCodUsd: number;
+  pendingCodKhr: number;
+  pendingCodCount: number;
+  settledCodUsd: number;
+  settledCodKhr: number;
+  settledCodCount: number;
+  pendingKhqrCount: number;
+  expiredKhqrCount: number;
+  failedCount: number;
+  refundedUsd: number;
+  refundedKhr: number;
+  refundedCount: number;
+}
+
 export interface StockAdjustmentPayload {
   variant_id: number;
   quantity_change: number;
@@ -138,6 +173,99 @@ export class AdminApiService {
           await firstValueFrom(this.http.get<Record<string, unknown>>(`${this.base}/orders/admin/stats/`)),
         ),
       fixtureDashboardStats,
+    );
+  }
+
+  async fetchSalesTrajectory(range: AnalyticsRange = '30d'): Promise<AdminTrajectoryResponse> {
+    const params = new HttpParams().set('range', range);
+    return this.withDevelopmentFallback(
+      async () => {
+        const raw = await firstValueFrom(
+          this.http.get<Record<string, unknown>>(`${this.base}/orders/admin/analytics/trajectory/`, {
+            params,
+          }),
+        );
+        const rawSeries = Array.isArray(raw['series']) ? raw['series'] : [];
+        const series: SalesTrajectoryPoint[] = rawSeries.map((item) => {
+          const rec = item as Record<string, unknown>;
+          return {
+            date: String(rec['date'] ?? ''),
+            revenueUsd: Number(rec['revenue_usd'] ?? rec['revenueUsd'] ?? 0) || 0,
+            ordersCount: Number(rec['orders_count'] ?? rec['ordersCount'] ?? 0) || 0,
+            paidOrdersCount: Number(rec['paid_orders_count'] ?? rec['paidOrdersCount'] ?? 0) || 0,
+          };
+        });
+        return {
+          range: (String(raw['range'] ?? range) as AnalyticsRange) || range,
+          startDate: String(raw['start_date'] ?? raw['startDate'] ?? ''),
+          endDate: String(raw['end_date'] ?? raw['endDate'] ?? ''),
+          totalRevenueUsd: Number(raw['total_revenue_usd'] ?? raw['totalRevenueUsd'] ?? 0) || 0,
+          totalOrders: Number(raw['total_orders'] ?? raw['totalOrders'] ?? 0) || 0,
+          paidOrders: Number(raw['paid_orders'] ?? raw['paidOrders'] ?? 0) || 0,
+          series,
+        };
+      },
+      () => ({
+        range,
+        startDate: '',
+        endDate: '',
+        totalRevenueUsd: 0,
+        totalOrders: 0,
+        paidOrders: 0,
+        series: [],
+      }),
+    );
+  }
+
+  async fetchAdminPaymentStats(): Promise<AdminPaymentStatsResponse> {
+    return this.withDevelopmentFallback(
+      async () => {
+        const raw = await firstValueFrom(
+          this.http.get<Record<string, unknown>>(`${this.base}/payments/admin/stats/`),
+        );
+        return {
+          totalPayments: Number(raw['total_payments'] ?? 0) || 0,
+          totalRevenueUsd: Number(raw['total_revenue_usd'] ?? 0) || 0,
+          totalRevenueKhr: Number(raw['total_revenue_khr'] ?? 0) || 0,
+          settledCount: Number(raw['settled_count'] ?? 0) || 0,
+          totalSettledKhqrUsd: Number(raw['total_settled_khqr_usd'] ?? 0) || 0,
+          totalSettledKhqrKhr: Number(raw['total_settled_khqr_khr'] ?? 0) || 0,
+          settledKhqrCount: Number(raw['settled_khqr_count'] ?? 0) || 0,
+          pendingCodUsd: Number(raw['pending_cod_usd'] ?? 0) || 0,
+          pendingCodKhr: Number(raw['pending_cod_khr'] ?? 0) || 0,
+          pendingCodCount: Number(raw['pending_cod_count'] ?? 0) || 0,
+          settledCodUsd: Number(raw['settled_cod_usd'] ?? 0) || 0,
+          settledCodKhr: Number(raw['settled_cod_khr'] ?? 0) || 0,
+          settledCodCount: Number(raw['settled_cod_count'] ?? 0) || 0,
+          pendingKhqrCount: Number(raw['pending_khqr_count'] ?? 0) || 0,
+          expiredKhqrCount: Number(raw['expired_khqr_count'] ?? 0) || 0,
+          failedCount: Number(raw['failed_count'] ?? 0) || 0,
+          refundedUsd: Number(raw['refunded_usd'] ?? 0) || 0,
+          refundedKhr: Number(raw['refunded_khr'] ?? 0) || 0,
+          refundedCount: Number(raw['refunded_count'] ?? 0) || 0,
+        };
+      },
+      () => ({
+        totalPayments: 0,
+        totalRevenueUsd: 0,
+        totalRevenueKhr: 0,
+        settledCount: 0,
+        totalSettledKhqrUsd: 0,
+        totalSettledKhqrKhr: 0,
+        settledKhqrCount: 0,
+        pendingCodUsd: 0,
+        pendingCodKhr: 0,
+        pendingCodCount: 0,
+        settledCodUsd: 0,
+        settledCodKhr: 0,
+        settledCodCount: 0,
+        pendingKhqrCount: 0,
+        expiredKhqrCount: 0,
+        failedCount: 0,
+        refundedUsd: 0,
+        refundedKhr: 0,
+        refundedCount: 0,
+      }),
     );
   }
 
@@ -218,6 +346,7 @@ export class AdminApiService {
 
   async fetchInventory(params?: {
     status?: string;
+    lowStock?: boolean;
     search?: string;
     limit?: number;
     offset?: number;
@@ -225,6 +354,9 @@ export class AdminApiService {
     let httpParams = new HttpParams();
     if (params?.status && params.status !== 'all') {
       httpParams = httpParams.set('status', params.status);
+    }
+    if (params?.lowStock) {
+      httpParams = httpParams.set('low_stock', 'true');
     }
     if (params?.search) {
       httpParams = httpParams.set('search', params.search);
