@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ecommerce-microservices
+
+resources:
+  - namespace.yaml
+  - configmaps/services-config.yaml
+  - configmaps/gateway-nginx-config.yaml
+  - configmaps/postgres-init-script.yaml
+  - statefulsets/postgres.yaml
+  - statefulsets/redis.yaml
+  - jobs/db-migrations-job.yaml
+  - deployments/api-services.yaml
+  - deployments/celery-workers.yaml
+  - deployments/gateway.yaml
+  - deployments/frontends.yaml
+  - services/all-services.yaml
+  - hpa/horizontal-pod-autoscalers.yaml
+  - networkpolicies/zero-trust-policies.yaml
+  - ingress/platform-ingress.yaml
