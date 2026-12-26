@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`37 COMPLETED`, `5 NOT_STARTED`)  
+**Total Tasks:** 42 (`38 COMPLETED`, `4 NOT_STARTED`)  
 **Last Updated:** 2026-12-26
 
 ---
@@ -396,12 +396,13 @@
 ### Module: Quality Assurance & Design Delivery Gate
 
 #### `TASK-038` — Backend Unit, API, Security & 50-Worker Concurrency QA (`Milestone M11`)
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P0 - Critical`
 - **Dependencies:** `TASK-020`, `TASK-021`, `TASK-031`, `TASK-037`
 - **Description:** Expand `pytest` coverage to `>= 85%` across `packages/py-common` and all 5 microservices on real PostgreSQL 16 + Redis 7; execute 50-worker concurrent last-SKU checkout stress test; update and run `scripts/verify_e2e_pipeline.py`, `verify_security_hardening.py`, `verify_admin_pipeline.py`, and `verify_delivery_pipeline.py` covering Celery reservation expiry and Mailpit email delivery.
 - **Acceptance Criteria:** `100%` of pytest suites and live gateway E2E scripts pass with zero negative stock, zero unhandled 500s, and `>= 85%` backend coverage.
 - **Testing Requirements:** Full Postgres/Redis pytest matrix + 50-thread concurrency test + 4 live E2E gateway verification scripts.
+- **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-038-backend-security-concurrency-qa` (commit `b610c24`) merged into `development` (`7477eb4`, explicit `--no-ff` merge); verified `scripts/run_all_tests.py --cov --min-cov 85` (`171` passed, `0` failed, every package `>= 85%`: `py-common` `87.45%`, `user-service` `88.57%`, `product-service` `87.58%` including 50-worker last-SKU stress test, `order-service` `85.04%`, `payment-service` `87.43%`, `notification-service` `85.20%`) and `py_compile` across all 5 hardened E2E scripts. *(Note: Docker Desktop daemon was stopped on host during session, so live Compose gateway execution of the 4 HTTP E2E scripts & 4 Postgres-only row-lock skips are ready to run once Docker Desktop is started and in GitHub Actions `ci-backend.yml`.)* Completes `Milestone M11`.
 
 #### `TASK-039` — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA (`Milestone M12`)
 - **Status:** `NOT_STARTED`

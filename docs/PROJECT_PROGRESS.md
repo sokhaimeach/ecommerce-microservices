@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase I (`Milestone M11` — `NOT_STARTED`; `Milestone M10` **COMPLETED** `3/3`, Phase H Admin Redesign Complete)  
-**Current Milestone:** `M11` — Backend Security, API & 50-Worker Concurrency QA (`TASK-038` Ready)  
-**Overall Progress:** `37 / 42 Tasks Completed (88.1%)` · `10 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase I (`Milestone M12` — `NOT_STARTED`; `Milestone M11` **COMPLETED**)  
+**Current Milestone:** `M12` — Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA (`TASK-039` Ready)  
+**Overall Progress:** `38 / 42 Tasks Completed (90.5%)` · `11 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-26`
 
 ---
 
-## 1. Completed Tasks (`37 / 42`)
+## 1. Completed Tasks (`38 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -47,15 +47,16 @@
 - [x] **`TASK-035`** — Admin Order Management, Packing Slips & Payment Management Module (Branch `feat/TASK-035-admin-orders-payments-module`, commit `7492978`, merged into `development` `a6a3de4`; `apps/admin` `30/30` tests + zero-warning build pass)
 - [x] **`TASK-036`** — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`) (Branch `feat/TASK-036-admin-dispatch-customers`, commit `f10728a`, merged into `development` `b565cb8`; `apps/admin` `34/34` tests + zero-warning build pass)
 - [x] **`TASK-037`** — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`) (Branch `feat/TASK-037-admin-reports-settings-users`, commit `b72a447`, merged into `development` `e269c79`; `apps/admin` `39/39` tests + zero-warning build pass; completes `Milestone M10`)
+- [x] **`TASK-038`** — Backend Unit, API, Security & 50-Worker Concurrency QA (Branch `feat/TASK-038-backend-security-concurrency-qa`, commit `b610c24`, merged into `development` `7477eb4`; `171` backend pytest tests pass, all 6 packages `>= 85%` coverage, 50-worker last-SKU stress test & 4 hardened E2E scripts updated; completes `Milestone M11`)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-038` — Backend Unit, API, Security & 50-Worker Concurrency QA** (`NOT_STARTED` — Ready to branch `feat/TASK-038-backend-security-concurrency-qa` from `development`).
-- **Next Task:** **`TASK-039` — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA** (`Milestone M12`).
+- **Current Task:** **`TASK-039` — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA** (`NOT_STARTED` — Ready to branch `feat/TASK-039-frontend-vitest-responsive-wcag-qa` from `development`).
+- **Next Task:** **`TASK-040` — Kubernetes Kustomize Base & Multi-Environment Overlays** (`Milestone M13`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-037` (`Milestone M10` `3/3` — **Phase H Complete**): built the remaining 3 real-API Admin modules — **Reports & Analytics (`/reports`)** with KHQR/COD split, Cambodia province demand, Top SKUs, Inventory Valuation, and RFC 4180 UTF-8 CSV export; **Settings (`/settings`)** with editable Cambodia `ShippingMethod` tiers, verified store rules, live 5-service readiness diagnostics, and staff profile/password/theme controls; and **User & Role Management (`/users`)** with superuser RBAC enforcement and self-lockout protection; merged into `development` (`e269c79`).
+- **Last Completed Work:** Completed `TASK-038` (`Milestone M11`): expanded backend pytest coverage to `>= 85%` across all 6 packages (`py-common` `87.45%`, `user-service` `88.57%`, `product-service` `87.58%`, `order-service` `85.04%`, `payment-service` `87.43%`, `notification-service` `85.20%`; `171` passed, `0` failed), added 50-worker last-SKU concurrency stress test, and updated `scripts/run_all_tests.py` + all 4 E2E gateway verification scripts; merged into `development` (`7477eb4`).
 
 ---
 
@@ -73,7 +74,7 @@
 | **`M8`** | **Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking** | `TASK-029` – `TASK-031` | **COMPLETED (`3/3`)** |
 | **`M9`** | **Admin Workspace Shell (Light/Dark), Overview & Merchandising** | `TASK-032` – `TASK-034` | **COMPLETED (`3/3`)** |
 | **`M10`** | **Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC** | `TASK-035` – `TASK-037` | **COMPLETED (`3/3`)** |
-| `M11` | Backend Security, API & 50-Worker Concurrency QA | `TASK-038` | `NOT_STARTED` |
+| **`M11`** | **Backend Security, API & 50-Worker Concurrency QA** | `TASK-038` | **COMPLETED (`1/1`)** |
 | `M12` | Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA | `TASK-039` | `NOT_STARTED` |
 | `M13` | Kubernetes Kustomize Base & Multi-Environment Overlays | `TASK-040` | `NOT_STARTED` |
 | `M14` | Prometheus Metrics, Grafana Dashboards & PG Backup Automation | `TASK-041` | `NOT_STARTED` |

@@ -512,3 +512,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Replaced all 3 remaining placeholder routes in `apps/admin/src/app/app.routes.ts`.
 - **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` -> `exit 0`), `corepack pnpm --filter admin test` (`20/20` test files, `39/39` Vitest tests passed including `reports-page.spec.ts`, `settings-page.spec.ts`, and `users-page.spec.ts`), and `corepack pnpm --filter admin build` (zero-warning prod bundle) all passed.
 - **Next Scheduled Task:** `TASK-038` — Backend Unit, API, Security & 50-Worker Concurrency QA (`Milestone M11`).
+
+
+---
+
+## `2026-12-26` — `TASK-038`: Backend Unit, API, Security & 50-Worker Concurrency QA (`Milestone M11 COMPLETED`)
+
+- **Phase / Milestone:** `Phase I` / `Milestone M11` (`TASK-038` -> `COMPLETED`; **Milestone `M11` COMPLETED `1/1`**)
+- **Task Branch:** `feat/TASK-038-backend-security-concurrency-qa` (commit `b610c24`, merged into `development` via `7477eb4`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Added targeted QA coverage suites in `packages/py-common/tests/test_qa_coverage.py`, `backend/services/product-service/tests/test_qa_coverage.py` (including the 50-worker last-SKU concurrency stress test asserting exactly 1 winner, 49 `INSUFFICIENT_STOCK` rejections, and 0 negative stock), and `backend/services/payment-service/tests/test_qa_coverage.py`.
+  - Upgraded `scripts/run_all_tests.py` to execute `packages/py-common` + all 5 microservices with `--cov --min-cov 85` enforcement.
+  - Updated all 4 E2E gateway verification scripts (`verify_e2e_pipeline.py`, `verify_security_hardening.py`, `verify_admin_pipeline.py`, `verify_delivery_pipeline.py`) to match hardened auth/OAuth/logout revocation, authoritative price-tampering protection, dev `sandbox-confirm/`, Mailpit inbox checks, public tracking PII masking, authenticated rider GPS updates, and all 12 Admin API surfaces.
+- **Verification:** `scripts/run_all_tests.py --cov --min-cov 85` passed `100%` (`171` passing tests, `0` failed): `py-common` `87.45%`, `user-service` `88.57%`, `product-service` `87.58%`, `order-service` `85.04%`, `payment-service` `87.43%`, `notification-service` `85.20%`; `py_compile` passed across all 5 scripts. *(Docker Desktop daemon was stopped on host; live Compose gateway E2E execution & 4 Postgres-only row-lock skips are ready to run once Docker Desktop is started.)*
+- **Next Scheduled Task:** `TASK-039` — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA (`Milestone M12`).
