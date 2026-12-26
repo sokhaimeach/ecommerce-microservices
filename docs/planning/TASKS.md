@@ -2,8 +2,8 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`35 COMPLETED`, `7 NOT_STARTED`)  
-**Last Updated:** 2026-12-25
+**Total Tasks:** 42 (`36 COMPLETED`, `6 NOT_STARTED`)  
+**Last Updated:** 2026-12-26
 
 ---
 
@@ -369,12 +369,13 @@
 - **Integration Metadata (`2026-12-25`):** Branch `feat/TASK-035-admin-orders-payments-module` (commit `7492978`) merged into `development` (`a6a3de4`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `30/30` Vitest tests pass across 15 files including `order-state-machine.spec.ts` and `payments-page.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-036` — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`)
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-013`, `TASK-017`, `TASK-033`
 - **Description:** Redesign `/dispatch` replacing hardcoded `INITIAL_COURIERS` simulation and swallowed errors with real persisted `Courier` CRUD (`/api/v1/orders/admin/couriers/`), real shipment assignment (`/api/v1/orders/admin/shipments/:num/assign/`), Light/Dark Leaflet map markers, and toast error reporting; redesign `/customers` backed by paginated `GET /api/v1/users/admin/customers/` with a slide-over **Customer Detail Drawer** displaying contact info, Telegram handle, saved Cambodia addresses, and order history.
 - **Acceptance Criteria:** Zero hardcoded simulated couriers run in production; courier creation and shipment assignment persist in `order_db`; failed API calls surface explicit error toasts without false UI state mutation.
 - **Testing Requirements:** Vitest tests for courier CRUD/assignment error handling and customer detail drawer loading states.
+- **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-036-admin-dispatch-customers` (commit `f10728a`) merged into `development` (`b565cb8`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `34/34` Vitest tests pass across 17 files including `dispatch-page.spec.ts` and `customers-page.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-037` — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`)
 - **Status:** `NOT_STARTED`

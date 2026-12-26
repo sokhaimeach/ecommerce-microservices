@@ -482,3 +482,17 @@ This document maintains an append-only chronological engineering ledger of major
   - Added `fetchAdminPayments`, `fetchAdminPaymentDetail`, and `reconcileAdminPayment` to `AdminApiService` and built the new **Payment Management (`/payments`)** module (`PaymentsPageComponent` + `PaymentAuditDrawerComponent`) with KHQR/COD KPI cards, filterable payment ledger, copyable references, immutable `PaymentTransaction` audit timeline, live Bakong MD5 re-verify (`REVERIFY_KHQR`), and COD cash-collection/refund reconciliation dialogs (`MARK_COD_COLLECTED`, `MARK_REFUNDED`).
 - **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` exit `0`), `corepack pnpm --filter admin test` (`15/15` files, `30/30` Vitest tests passed), and `corepack pnpm --filter admin build` (zero-warning prod build).
 - **Next Scheduled Task:** `TASK-036` — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`) (`feat/TASK-036-admin-dispatch-customers`).
+
+
+---
+
+## `2026-12-26` — `TASK-036`: Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`)
+
+- **Phase / Milestone:** `Phase H` / `Milestone M10` (`TASK-036` -> `COMPLETED`; `M10` `2/3`)
+- **Task Branch:** `feat/TASK-036-admin-dispatch-customers` (commit `f10728a`, merged into `development` via `b565cb8`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Wired real persisted Courier CRUD (`GET/POST/PATCH/DELETE /api/v1/orders/admin/couriers/`), real shipment assignment (`POST /api/v1/orders/admin/shipments/:trackingNumber/assign/`), and paginated Customer directory (`GET /api/v1/users/admin/customers/`) methods into `AdminApiService`.
+  - Redesigned `/dispatch` (`DispatchPageComponent`, `FleetDispatchMapComponent`, `CourierFormDialogComponent`, `CourierTelemetryDrawerComponent`): removed hardcoded `INITIAL_COURIERS`, random GPS jitter intervals, and swallowed API errors; added Light/Dark Leaflet tile synchronization (`ThemeService`), real persisted courier create/edit dialogs, shipment assignment drawer with explicit `ToastService` error reporting (no false UI mutations on failure), and full 4-state UI handling.
+  - Redesigned `/customers` (`CustomersPageComponent`, `CustomerDetailDrawerComponent`): replaced order-derived aggregation with real server-paginated `user-service` customer queries (`search`, `is_active`, Cambodia `city_province` filters) and a slide-over Customer Detail Drawer displaying contact info, Telegram handle, saved Cambodia addresses, and live order history with retryable error handling.
+- **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` -> `exit 0`), `corepack pnpm --filter admin test` (`17/17` test files, `34/34` Vitest tests passed including `dispatch-page.spec.ts` and `customers-page.spec.ts`), and `corepack pnpm --filter admin build` (zero-warning prod bundle) all passed.
+- **Next Scheduled Task:** `TASK-037` — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`).
