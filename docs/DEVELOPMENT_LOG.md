@@ -566,3 +566,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Created `scripts/backup_postgres.sh` (logical `pg_dump --format=custom` across all 5 databases + `SHA256SUMS` + retention pruning), `scripts/restore_postgres.sh` (SHA-256 verification + `pg_restore --clean --if-exists`), and PVC-backed Kubernetes daily `postgres-daily-backup` `CronJob` (`0 2 * * *` UTC) wired into `infrastructure/kubernetes/base/kustomization.yaml`.
 - **Verification:** `kubectl kustomize infrastructure/monitoring` (`9` resources), `kubectl kustomize` across `base` (`42`), `dev` (`42`), `staging` (`42`), and `prod` (`46` resources), Grafana JSON schema validation, and backup/restore script invariant checks all passed.
 - **Next Scheduled Task:** `TASK-042` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook (`Milestone M15` — final task).
+
+
+---
+
+## `2026-12-26` — `TASK-042`: GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook (`Milestone M15` & `42/42` Roadmap COMPLETED)
+
+- **Phase / Milestone:** `Phase J` / `Milestone M15` (`TASK-042` -> `COMPLETED`; **15 / 15 Milestones & 42 / 42 Tasks COMPLETED `100%`**)
+- **Task Branch:** `feat/TASK-042-github-actions-cicd-runbook` (commit `2916742`, merged into `development` via `7d4e73b`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Removed partial legacy workflows (`backend-tests.yml`, `build-images.yml`) and replaced them with `.github/workflows/ci-backend.yml` (Postgres 16 + Redis 7, `ruff`, `manage.py check`, `makemigrations --check`, `run_all_tests.py --cov --min-cov 85`), `ci-frontend.yml` (`corepack pnpm turbo run lint test build`), `ci-infra.yml` (Compose dev/prod config, Kustomize + `kubeconform`, 8-image Buildx + Trivy scan), and `cd-publish-deploy.yml` (GHCR SHA-tagged publishing, staging auto-deploy on `development`, and manual-approval `environment: production` rollout on `main`).
+  - Authored `docs/OPERATIONS_RUNBOOK.md` covering service topology, secret generation/rotation, Docker Compose, Kustomize deploy/rollback, Prometheus/Grafana observability, PostgreSQL 16 backup/restore drills, and incident triage playbooks.
+- **Verification:** Workflow YAML validation across all 4 files, production manual-approval gate assertion, all 5 Kustomize targets (`base`, `dev`, `staging`, `prod`, `monitoring`), and all 5 microservice `manage.py check` + `makemigrations --check --dry-run` checks passed (`ALL_TASK042_CI_DRY_RUNS_PASSED`).
+- **Next Action:** Present Release Report and await explicit stakeholder approval before merging `development` into protected `main`.

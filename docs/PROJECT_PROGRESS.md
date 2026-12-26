@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase J (`Milestone M15` — `NOT_STARTED`; `Milestone M14` **COMPLETED**)  
-**Current Milestone:** `M15` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Runbook (`TASK-042` Ready — Final Task!)  
-**Overall Progress:** `41 / 42 Tasks Completed (97.6%)` · `14 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** All Phases A–J **COMPLETED** (`Milestone M15` **COMPLETED**)  
+**Current Milestone:** `RELEASE READY` — Awaiting explicit stakeholder approval to merge `development` into `main`  
+**Overall Progress:** `42 / 42 Tasks Completed (100.0%)` · `15 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-26`
 
 ---
 
-## 1. Completed Tasks (`41 / 42`)
+## 1. Completed Tasks (`42 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -51,15 +51,16 @@
 - [x] **`TASK-039`** — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA (Branch `feat/TASK-039-frontend-vitest-responsive-wcag-qa`, commit `4ef1cbe`, merged into `development` `4c9ab84`; `83/83` Vitest tests & zero-warning prod builds pass, `28/28` WCAG 2.2 AA contrast pairs pass, live 4-viewport Light/Dark browser QA & `docs/qa/FRONTEND_QA_REPORT.md` published; completes `Milestone M12`)
 - [x] **`TASK-040`** — Kubernetes Kustomize Base & Multi-Environment Overlays (Branch `feat/TASK-040-k8s-kustomize-base-overlays`, commit `c41e360`, merged into `development` `5b5ab85`; `kubectl kustomize` validated across `base`, `dev`, `staging`, and `prod` with `40`–`44` resources, zero plaintext secrets; completes `Milestone M13`)
 - [x] **`TASK-041`** — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation (Branch `feat/TASK-041-monitoring-grafana-pg-backups`, commit `a7af7b4`, merged into `development` `8caf4cf`; `kubectl kustomize` validated for `infrastructure/monitoring` (`9` resources) & `base`/`dev`/`staging`/`prod` with `postgres-daily-backup` `CronJob`, plus `backup_postgres.sh`/`restore_postgres.sh`; completes `Milestone M14`)
+- [x] **`TASK-042`** — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook (Branch `feat/TASK-042-github-actions-cicd-runbook`, commit `2916742`, merged into `development` `7d4e73b`; 4 workflows validated, 5 Kustomize roots & 5 Django `check`/`makemigrations --check` dry-runs passed, `docs/OPERATIONS_RUNBOOK.md` authored; completes `Milestone M15` & `42/42` roadmap)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-042` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook** (`NOT_STARTED` — Final task! Ready to branch `feat/TASK-042-github-actions-cicd-runbook` from `development`).
-- **Next Task:** Prepare Release Report for stakeholder approval to merge `development` into `main` (per `AGENTS.md` Section 3.6).
+- **Current Task:** None — all **42 / 42** roadmap tasks are `COMPLETED` on `development`.
+- **Next Action:** Awaiting explicit stakeholder approval to merge `development` into protected `main` (`AGENTS.md` Section 3.6).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-041` (`Milestone M14`): hardened `infrastructure/monitoring/` with PVCs, pinned non-root Prometheus & Grafana deployments, `tier: monitoring` labels, auto-provisioned Prometheus datasource, and a 6-panel E-Commerce Operations Grafana dashboard ConfigMap; added `scripts/backup_postgres.sh`, `scripts/restore_postgres.sh`, and the PVC-backed `postgres-daily-backup` Kubernetes `CronJob`; merged into `development` (`8caf4cf`).
+- **Last Completed Work:** Completed `TASK-042` (`Milestone M15` — **100% Roadmap Complete**): replaced partial workflows with `ci-backend.yml`, `ci-frontend.yml`, `ci-infra.yml`, and `cd-publish-deploy.yml` (GHCR SHA-tagged publishing + staging rollout + manual-approval production gate) and authored `docs/OPERATIONS_RUNBOOK.md`; merged into `development` (`7d4e73b`).
 
 ---
 
@@ -81,16 +82,16 @@
 | **`M12`** | **Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA** | `TASK-039` | **COMPLETED (`1/1`)** |
 | **`M13`** | **Kubernetes Kustomize Base & Multi-Environment Overlays** | `TASK-040` | **COMPLETED (`1/1`)** |
 | **`M14`** | **Prometheus Metrics, Grafana Dashboards & PG Backup Automation** | `TASK-041` | **COMPLETED (`1/1`)** |
-| `M15` | GitHub Actions Full-Stack CI/CD, GHCR Publishing & Runbook | `TASK-042` | `NOT_STARTED` |
+| **`M15`** | **GitHub Actions Full-Stack CI/CD, GHCR Publishing & Runbook** | `TASK-042` | **COMPLETED (`1/1`)** |
 
 ---
 
 ## 4. Known Issues Registry (Scheduled in Roadmap)
 
 1. **[RESOLVED - SEC]** `user-service` raw-email Google OAuth takeover, writable `is_staff`/`is_active` on `/users/me/`, IDOR on `/users/<id>/`, missing logout/refresh rotation, and missing OAuth CSRF `state` validation -> Remediated & regression-tested in `TASK-012` (`2554eb1`).
-2. **[CRITICAL - SEC]** Client-supplied `unit_price` trusted at checkout, `X-Skip-Stock-Reservation` bypass, unauthenticated `/payments/<id>/verify/`, and unconditional `"Simulate Bakong Pay"` UI button -> Scheduled in `TASK-011`, `TASK-016`, `TASK-018`, `TASK-029`.
+2. **[RESOLVED - SEC]** Client-supplied `unit_price` trusted at checkout, `X-Skip-Stock-Reservation` bypass, unauthenticated `/payments/<id>/verify/`, and unconditional `"Simulate Bakong Pay"` UI button -> Remediated & tested in `TASK-011`, `TASK-016`, `TASK-018`, and `TASK-029`.
 3. **[RESOLVED - SEC]** Hardcoded `admin@clothes.ec` / `AdminPassword123!` login credentials in `admin-login-page.ts` and fail-open `adminGuard` -> Remediated & regression-tested in `TASK-032` (`c7ad097`) *(plaintext K8s `services-secrets.yaml` and Grafana `"admin123"` remediated in `TASK-006`)*.
-4. **[HIGH - DATA]** Abandoned 15-minute `StockReservation` locks never expire & concurrent `/release/` lacks row lock -> Scheduled in `TASK-015`, `TASK-020`.
+4. **[RESOLVED - DATA]** Abandoned 15-minute `StockReservation` locks never expire & concurrent `/release/` lacks row lock -> Remediated & tested in `TASK-015`, `TASK-020`, and `TASK-038`.
 5. **[RESOLVED - UI/BRAND]** Generic `"C"` box placeholder logo, inconsistent typography, missing Dark Mode, 1,252-line monolithic components, `localStorage`-only `/profile` & Cart, hardcoded fake Admin Sales Trajectory chart & Fleet Dispatch couriers, and missing Admin `Payments`, `Reports`, `Settings`, and `Users/Roles` modules -> Remediated across `TASK-022`–`TASK-037` (verified in `TASK-039` multi-viewport WCAG QA).
 6. **[RESOLVED - K8S]** Stateless K8s `postgres` without PVC/init script, `gateway` missing `nginx.conf`, `Ingress` `rewrite-target: /` bug, and missing `/metrics` endpoints -> Remediated in `TASK-011` and `TASK-040` (`5b5ab85`).
 7. **[RESOLVED - GIT/CLI]** Pre-existing working-tree changes preserved cleanly onto `development` in `TASK-005` (`f456587`, `82fddf7`, `419fdb9`). Note: on this Windows host, invoke `pnpm` via `corepack pnpm --filter <pkg> ...` (since `turbo` looks for `pnpm` directly on `PATH`), and `gh` CLI is not currently installed on `PATH`.

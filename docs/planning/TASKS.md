@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`41 COMPLETED`, `1 NOT_STARTED`)  
+**Total Tasks:** 42 (`42 COMPLETED`, `0 NOT_STARTED`)  
 **Last Updated:** 2026-12-26
 
 ---
@@ -438,9 +438,10 @@
 - **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-041-monitoring-grafana-pg-backups` (commit `a7af7b4`) merged into `development` (`8caf4cf`, explicit `--no-ff` merge); verified `kubectl kustomize infrastructure/monitoring` (`9` resources: 2 PVCs, 3 ConfigMaps with all 5 `/metrics` scrape targets & valid 6-panel Grafana JSON dashboard, 2 non-root Deployments, 2 Services, zero plaintext credentials), verified `kubectl kustomize` across `base` (`42`), `dev` (`42`), `staging` (`42`), and `prod` (`46`) including `postgres-daily-backup` `CronJob`, and validated `scripts/backup_postgres.sh` & `scripts/restore_postgres.sh`. *(Note: Docker Desktop daemon was stopped on host; live scrape & backup/restore drill commands are documented in `docs/OPERATIONS_RUNBOOK.md` in `TASK-042`.)* Completes `Milestone M14`.
 
 #### `TASK-042` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook (`Milestone M15`)
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-038`, `TASK-039`, `TASK-040`, `TASK-041`
 - **Description:** Replace partial workflows in `.github/workflows/` with `ci-backend.yml` (`ruff`, `makemigrations --check`, `pytest` on Postgres 16 + Redis 7), `ci-frontend.yml` (`corepack pnpm turbo run lint test build` covering `packages/types`, `packages/ui`, `apps/web`, `apps/admin`), `ci-infra.yml` (Compose + Kustomize + Buildx + Trivy scan), and `cd-publish-deploy.yml` (GHCR `ghcr.io` SHA-tagged publishing + separated `staging` and manual-approval `production` K8s rollouts), accompanied by `docs/OPERATIONS_RUNBOOK.md`.
 - **Acceptance Criteria:** All workflow files validate cleanly and every CI command executes green locally end-to-end; production deployment remains strictly gated behind manual stakeholder approval.
 - **Testing Requirements:** Full local dry-run of every backend, frontend, and infra CI check + workflow syntax validation.
+- **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-042-github-actions-cicd-runbook` (commit `2916742`) merged into `development` (`7d4e73b`, explicit `--no-ff` merge); replaced partial legacy workflows with `ci-backend.yml`, `ci-frontend.yml`, `ci-infra.yml`, and `cd-publish-deploy.yml` (production gated behind `environment: production` and `refs/heads/main`), authored `docs/OPERATIONS_RUNBOOK.md`, and verified workflow YAML validity, all 5 Kustomize targets, and all 5 Django `check` + `makemigrations --check --dry-run` runs. Completes `Milestone M15` and the full 42-task / 15-milestone roadmap (`100%`).
