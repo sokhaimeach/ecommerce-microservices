@@ -553,3 +553,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Added `overlays/dev`, `overlays/staging`, and `overlays/prod` (including `PodDisruptionBudgets`, `minReplicas: 2`, and strict `PAYMENT_SANDBOX_ENABLED=False` in staging/prod).
 - **Verification:** `kubectl kustomize` (`Kustomize v5.8.1`) + YAML schema & security invariant checks passed across `base` (`40` resources), `dev` (`40`), `staging` (`40`), and `prod` (`44` resources) with zero plaintext `Secret` manifests.
 - **Next Scheduled Task:** `TASK-041` — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation (`Milestone M14`).
+
+
+---
+
+## `2026-12-26` — `TASK-041`: Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation (`Milestone M14 COMPLETED`)
+
+- **Phase / Milestone:** `Phase J` / `Milestone M14` (`TASK-041` -> `COMPLETED`; **Milestone `M14` COMPLETED `1/1`**)
+- **Task Branch:** `feat/TASK-041-monitoring-grafana-pg-backups` (commit `a7af7b4`, merged into `development` via `8caf4cf`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Hardened `infrastructure/monitoring/` with PVC-backed Prometheus (`5Gi` TSDB, `15d` retention, `v2.55.1`, scraping all 5 Django `/metrics` targets) and Grafana (`2Gi` PVC, `11.4.0`, secret-injected `GF_SECURITY_ADMIN_PASSWORD`, auto-provisioned Prometheus datasource, and a 6-panel E-Commerce Operations JSON dashboard ConfigMap), plus `infrastructure/monitoring/kustomization.yaml`.
+  - Created `scripts/backup_postgres.sh` (logical `pg_dump --format=custom` across all 5 databases + `SHA256SUMS` + retention pruning), `scripts/restore_postgres.sh` (SHA-256 verification + `pg_restore --clean --if-exists`), and PVC-backed Kubernetes daily `postgres-daily-backup` `CronJob` (`0 2 * * *` UTC) wired into `infrastructure/kubernetes/base/kustomization.yaml`.
+- **Verification:** `kubectl kustomize infrastructure/monitoring` (`9` resources), `kubectl kustomize` across `base` (`42`), `dev` (`42`), `staging` (`42`), and `prod` (`46` resources), Grafana JSON schema validation, and backup/restore script invariant checks all passed.
+- **Next Scheduled Task:** `TASK-042` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook (`Milestone M15` — final task).

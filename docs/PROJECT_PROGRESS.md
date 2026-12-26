@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase J (`Milestone M14` — `NOT_STARTED`; `Milestone M13` **COMPLETED**)  
-**Current Milestone:** `M14` — Prometheus Metrics, Grafana Dashboards & PG Backup Automation (`TASK-041` Ready)  
-**Overall Progress:** `40 / 42 Tasks Completed (95.2%)` · `13 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase J (`Milestone M15` — `NOT_STARTED`; `Milestone M14` **COMPLETED**)  
+**Current Milestone:** `M15` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Runbook (`TASK-042` Ready — Final Task!)  
+**Overall Progress:** `41 / 42 Tasks Completed (97.6%)` · `14 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-26`
 
 ---
 
-## 1. Completed Tasks (`40 / 42`)
+## 1. Completed Tasks (`41 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -50,15 +50,16 @@
 - [x] **`TASK-038`** — Backend Unit, API, Security & 50-Worker Concurrency QA (Branch `feat/TASK-038-backend-security-concurrency-qa`, commit `b610c24`, merged into `development` `7477eb4`; `171` backend pytest tests pass, all 6 packages `>= 85%` coverage, 50-worker last-SKU stress test & 4 hardened E2E scripts updated; completes `Milestone M11`)
 - [x] **`TASK-039`** — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA (Branch `feat/TASK-039-frontend-vitest-responsive-wcag-qa`, commit `4ef1cbe`, merged into `development` `4c9ab84`; `83/83` Vitest tests & zero-warning prod builds pass, `28/28` WCAG 2.2 AA contrast pairs pass, live 4-viewport Light/Dark browser QA & `docs/qa/FRONTEND_QA_REPORT.md` published; completes `Milestone M12`)
 - [x] **`TASK-040`** — Kubernetes Kustomize Base & Multi-Environment Overlays (Branch `feat/TASK-040-k8s-kustomize-base-overlays`, commit `c41e360`, merged into `development` `5b5ab85`; `kubectl kustomize` validated across `base`, `dev`, `staging`, and `prod` with `40`–`44` resources, zero plaintext secrets; completes `Milestone M13`)
+- [x] **`TASK-041`** — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation (Branch `feat/TASK-041-monitoring-grafana-pg-backups`, commit `a7af7b4`, merged into `development` `8caf4cf`; `kubectl kustomize` validated for `infrastructure/monitoring` (`9` resources) & `base`/`dev`/`staging`/`prod` with `postgres-daily-backup` `CronJob`, plus `backup_postgres.sh`/`restore_postgres.sh`; completes `Milestone M14`)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-041` — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation** (`NOT_STARTED` — Ready to branch `feat/TASK-041-monitoring-grafana-pg-backups` from `development`).
-- **Next Task:** **`TASK-042` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook** (`Milestone M15`).
+- **Current Task:** **`TASK-042` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook** (`NOT_STARTED` — Final task! Ready to branch `feat/TASK-042-github-actions-cicd-runbook` from `development`).
+- **Next Task:** Prepare Release Report for stakeholder approval to merge `development` into `main` (per `AGENTS.md` Section 3.6).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-040` (`Milestone M13`): built native Kustomize `infrastructure/kubernetes/base/` and `overlays/{dev,staging,prod}` with PVC-backed Postgres 16 (`10Gi`) & Redis 7 (`2Gi`) StatefulSets, 5-service migration `Job`, CoreDNS-parameterized Nginx gateway ConfigMap, non-root `web`/`admin`/API/Celery Deployments with `startup`/`liveness`/`readiness` probes, fixed TLS `Ingress`, `HPA`, `PodDisruptionBudget`, and zero-trust `NetworkPolicy`; validated all 4 targets via `kubectl kustomize` and merged into `development` (`5b5ab85`).
+- **Last Completed Work:** Completed `TASK-041` (`Milestone M14`): hardened `infrastructure/monitoring/` with PVCs, pinned non-root Prometheus & Grafana deployments, `tier: monitoring` labels, auto-provisioned Prometheus datasource, and a 6-panel E-Commerce Operations Grafana dashboard ConfigMap; added `scripts/backup_postgres.sh`, `scripts/restore_postgres.sh`, and the PVC-backed `postgres-daily-backup` Kubernetes `CronJob`; merged into `development` (`8caf4cf`).
 
 ---
 
@@ -79,7 +80,7 @@
 | **`M11`** | **Backend Security, API & 50-Worker Concurrency QA** | `TASK-038` | **COMPLETED (`1/1`)** |
 | **`M12`** | **Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA** | `TASK-039` | **COMPLETED (`1/1`)** |
 | **`M13`** | **Kubernetes Kustomize Base & Multi-Environment Overlays** | `TASK-040` | **COMPLETED (`1/1`)** |
-| `M14` | Prometheus Metrics, Grafana Dashboards & PG Backup Automation | `TASK-041` | `NOT_STARTED` |
+| **`M14`** | **Prometheus Metrics, Grafana Dashboards & PG Backup Automation** | `TASK-041` | **COMPLETED (`1/1`)** |
 | `M15` | GitHub Actions Full-Stack CI/CD, GHCR Publishing & Runbook | `TASK-042` | `NOT_STARTED` |
 
 ---

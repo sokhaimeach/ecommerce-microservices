@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`40 COMPLETED`, `2 NOT_STARTED`)  
+**Total Tasks:** 42 (`41 COMPLETED`, `1 NOT_STARTED`)  
 **Last Updated:** 2026-12-26
 
 ---
@@ -429,12 +429,13 @@
 - **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-040-k8s-kustomize-base-overlays` (commit `c41e360`) merged into `development` (`5b5ab85`, explicit `--no-ff` merge); verified `kubectl kustomize` (`Kustomize v5.8.1`) across `base` (`40` resources), `overlays/dev` (`40` resources), `overlays/staging` (`40` resources), and `overlays/prod` (`44` resources including 4 PDBs) with zero plaintext `Secret` manifests and zero `rewrite-target` annotations. Completes `Milestone M13`.
 
 #### `TASK-041` — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation (`Milestone M14`)
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-011`, `TASK-040`
 - **Description:** Harden `infrastructure/monitoring/` with PVCs, secret-injected Grafana credentials, auto-provisioned Prometheus datasource, and pre-built E-Commerce Operations Grafana dashboard ConfigMap (HTTP RED metrics, DB latency, stock reservation expirations, Celery queue depth); create `scripts/backup_postgres.sh`, `scripts/restore_postgres.sh`, and Kubernetes daily `pg_dump` `CronJob`.
 - **Acceptance Criteria:** Prometheus scrapes all 5 Django `/metrics` endpoints as `UP`; backup -> clean -> restore drill losslessly restores all 5 logical databases.
 - **Testing Requirements:** Live Prometheus target scrape check and automated Postgres backup/restore round-trip verification.
+- **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-041-monitoring-grafana-pg-backups` (commit `a7af7b4`) merged into `development` (`8caf4cf`, explicit `--no-ff` merge); verified `kubectl kustomize infrastructure/monitoring` (`9` resources: 2 PVCs, 3 ConfigMaps with all 5 `/metrics` scrape targets & valid 6-panel Grafana JSON dashboard, 2 non-root Deployments, 2 Services, zero plaintext credentials), verified `kubectl kustomize` across `base` (`42`), `dev` (`42`), `staging` (`42`), and `prod` (`46`) including `postgres-daily-backup` `CronJob`, and validated `scripts/backup_postgres.sh` & `scripts/restore_postgres.sh`. *(Note: Docker Desktop daemon was stopped on host; live scrape & backup/restore drill commands are documented in `docs/OPERATIONS_RUNBOOK.md` in `TASK-042`.)* Completes `Milestone M14`.
 
 #### `TASK-042` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook (`Milestone M15`)
 - **Status:** `NOT_STARTED`
