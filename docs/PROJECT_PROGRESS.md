@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase I (`Milestone M12` — `NOT_STARTED`; `Milestone M11` **COMPLETED**)  
-**Current Milestone:** `M12` — Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA (`TASK-039` Ready)  
-**Overall Progress:** `38 / 42 Tasks Completed (90.5%)` · `11 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase J (`Milestone M13` — `NOT_STARTED`; `Milestone M12` **COMPLETED**, Phase I QA Complete)  
+**Current Milestone:** `M13` — Kubernetes Kustomize Base & Multi-Environment Overlays (`TASK-040` Ready)  
+**Overall Progress:** `39 / 42 Tasks Completed (92.9%)` · `12 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-26`
 
 ---
 
-## 1. Completed Tasks (`38 / 42`)
+## 1. Completed Tasks (`39 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -48,15 +48,16 @@
 - [x] **`TASK-036`** — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`) (Branch `feat/TASK-036-admin-dispatch-customers`, commit `f10728a`, merged into `development` `b565cb8`; `apps/admin` `34/34` tests + zero-warning build pass)
 - [x] **`TASK-037`** — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`) (Branch `feat/TASK-037-admin-reports-settings-users`, commit `b72a447`, merged into `development` `e269c79`; `apps/admin` `39/39` tests + zero-warning build pass; completes `Milestone M10`)
 - [x] **`TASK-038`** — Backend Unit, API, Security & 50-Worker Concurrency QA (Branch `feat/TASK-038-backend-security-concurrency-qa`, commit `b610c24`, merged into `development` `7477eb4`; `171` backend pytest tests pass, all 6 packages `>= 85%` coverage, 50-worker last-SKU stress test & 4 hardened E2E scripts updated; completes `Milestone M11`)
+- [x] **`TASK-039`** — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA (Branch `feat/TASK-039-frontend-vitest-responsive-wcag-qa`, commit `4ef1cbe`, merged into `development` `4c9ab84`; `83/83` Vitest tests & zero-warning prod builds pass, `28/28` WCAG 2.2 AA contrast pairs pass, live 4-viewport Light/Dark browser QA & `docs/qa/FRONTEND_QA_REPORT.md` published; completes `Milestone M12`)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-039` — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA** (`NOT_STARTED` — Ready to branch `feat/TASK-039-frontend-vitest-responsive-wcag-qa` from `development`).
-- **Next Task:** **`TASK-040` — Kubernetes Kustomize Base & Multi-Environment Overlays** (`Milestone M13`).
+- **Current Task:** **`TASK-040` — Kubernetes Kustomize Base & Multi-Environment Overlays** (`NOT_STARTED` — Ready to branch `feat/TASK-040-k8s-kustomize-base-overlays` from `development`).
+- **Next Task:** **`TASK-041` — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation** (`Milestone M14`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-038` (`Milestone M11`): expanded backend pytest coverage to `>= 85%` across all 6 packages (`py-common` `87.45%`, `user-service` `88.57%`, `product-service` `87.58%`, `order-service` `85.04%`, `payment-service` `87.43%`, `notification-service` `85.20%`; `171` passed, `0` failed), added 50-worker last-SKU concurrency stress test, and updated `scripts/run_all_tests.py` + all 4 E2E gateway verification scripts; merged into `development` (`7477eb4`).
+- **Last Completed Work:** Completed `TASK-039` (`Milestone M12` — **Phase I Complete**): verified `83/83` combined frontend Vitest tests (`apps/web` `44/44`, `apps/admin` `39/39`) + zero-warning prod builds, verified `28/28` Light & Dark WCAG 2.2 AA contrast pairs (`0` failures), ran live browser multi-viewport (`390x844`, `768x1024`, `1280x800`, `1440x900`) & Light/Dark QA (`0` overflow, `0` uncaught JS/Angular errors), fixed `<ec-tabs>` vertical scrollbar artifact, and published `docs/qa/FRONTEND_QA_REPORT.md`; merged into `development` (`4c9ab84`).
 
 ---
 
@@ -75,7 +76,7 @@
 | **`M9`** | **Admin Workspace Shell (Light/Dark), Overview & Merchandising** | `TASK-032` – `TASK-034` | **COMPLETED (`3/3`)** |
 | **`M10`** | **Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC** | `TASK-035` – `TASK-037` | **COMPLETED (`3/3`)** |
 | **`M11`** | **Backend Security, API & 50-Worker Concurrency QA** | `TASK-038` | **COMPLETED (`1/1`)** |
-| `M12` | Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA | `TASK-039` | `NOT_STARTED` |
+| **`M12`** | **Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA** | `TASK-039` | **COMPLETED (`1/1`)** |
 | `M13` | Kubernetes Kustomize Base & Multi-Environment Overlays | `TASK-040` | `NOT_STARTED` |
 | `M14` | Prometheus Metrics, Grafana Dashboards & PG Backup Automation | `TASK-041` | `NOT_STARTED` |
 | `M15` | GitHub Actions Full-Stack CI/CD, GHCR Publishing & Runbook | `TASK-042` | `NOT_STARTED` |
