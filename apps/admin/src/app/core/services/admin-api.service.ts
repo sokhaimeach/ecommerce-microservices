@@ -233,6 +233,108 @@ export interface AdminCustomerRecord {
   addresses: UserAddress[];
 }
 
+export interface AdminSalesBreakdownResponse {
+  range: string;
+  startDate: string | null;
+  endDate: string;
+  summary: {
+    totalOrders: number;
+    paidOrders: number;
+    cancelledOrders: number;
+    totalRevenueUsd: number;
+    averageOrderValueUsd: number;
+  };
+  byPaymentMethod: Array<{
+    paymentMethod: string;
+    ordersCount: number;
+    paidOrdersCount: number;
+    revenueUsd: number;
+  }>;
+  byProvince: Array<{
+    cityProvince: string;
+    ordersCount: number;
+    revenueUsd: number;
+  }>;
+  topSkus: Array<{
+    sku: string;
+    productTitle: string;
+    unitsSold: number;
+    revenueUsd: number;
+  }>;
+}
+
+export interface AdminInventoryValuationResponse {
+  totalSkus: number;
+  inStockSkus: number;
+  lowStockSkus: number;
+  outOfStockSkus: number;
+  totalUnits: number;
+  totalRetailValueUsd: number;
+  totalRetailValueKhr: number;
+  lowStockThreshold: number;
+  byDepartment: Array<{
+    department: string;
+    skuCount: number;
+    totalUnits: number;
+    retailValueUsd: number;
+  }>;
+}
+
+export interface AdminShippingMethodRecord {
+  id: number;
+  code: string;
+  name: string;
+  rateUsd: number;
+  estimatedDeliveryDays: string;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export interface AdminShippingMethodPayload {
+  name: string;
+  rate_usd: string | number;
+  estimated_delivery_days: string;
+  is_active: boolean;
+}
+
+export interface AdminStaffUserRecord {
+  id: number;
+  email: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phone: string;
+  telegram: string;
+  role: UserRole;
+  isStaff: boolean;
+  isSuperuser: boolean;
+  isActive: boolean;
+  dateJoined: string;
+}
+
+export interface AdminStaffCreatePayload {
+  email: string;
+  username?: string;
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  telegram?: string;
+  password: string;
+  role: 'staff' | 'rider';
+  is_superuser?: boolean;
+  is_active?: boolean;
+}
+
+export interface ServiceReadinessProbe {
+  key: string;
+  name: string;
+  endpoint: string;
+  healthy: boolean;
+  latencyMs: number;
+  detail: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
   private readonly http = inject(HttpClient);
@@ -926,5 +1028,283 @@ export class AdminApiService {
     }
     const results = (raw.results || []).map((item) => this.mapAdminCustomerDto(item));
     return { results, count: raw.count ?? results.length };
+  }
+
+  async fetchSalesBreakdown(
+    range: AnalyticsRange | 'all' = '30d',
+  ): Promise<AdminSalesBreakdownResponse> {
+    const params = new HttpParams().set('range', range);
+    const raw = await firstValueFrom(
+      this.http.get<Record<string, unknown>>(`${this.base}/orders/admin/analytics/breakdown/`, {
+        params,
+      }),
+    );
+    const summaryRaw = (raw['summary'] ?? {}) as Record<string, unknown>;
+    const pmRaw = Array.isArray(raw['by_payment_method']) ? raw['by_payment_method'] : [];
+    const provRaw = Array.isArray(raw['by_province']) ? raw['by_province'] : [];
+    const skuRaw = Array.isArray(raw['top_skus']) ? raw['top_skus'] : [];
+
+    return {
+      range: String(raw['range'] ?? range),
+      startDate: (raw['start_date'] ?? null) as string | null,
+      endDate: String(raw['end_date'] ?? ''),
+      summary: {
+        totalOrders: Number(summaryRaw['total_orders'] ?? 0) || 0,
+        paidOrders: Number(summaryRaw['paid_orders'] ?? 0) || 0,
+        cancelledOrders: Number(summaryRaw['cancelled_orders'] ?? 0) || 0,
+        totalRevenueUsd: Number(summaryRaw['total_revenue_usd'] ?? 0) || 0,
+        averageOrderValueUsd: Number(summaryRaw['average_order_value_usd'] ?? 0) || 0,
+      },
+      byPaymentMethod: pmRaw.map((item) => {
+        const r = item as Record<string, unknown>;
+        return {
+          paymentMethod: String(r['payment_method'] ?? ''),
+          ordersCount: Number(r['orders_count'] ?? 0) || 0,
+          paidOrdersCount: Number(r['paid_orders_count'] ?? 0) || 0,
+          revenueUsd: Number(r['revenue_usd'] ?? 0) || 0,
+        };
+      }),
+      byProvince: provRaw.map((item) => {
+        const r = item as Record<string, unknown>;
+        return {
+          cityProvince: String(r['city_province'] ?? 'Unknown'),
+          ordersCount: Number(r['orders_count'] ?? 0) || 0,
+          revenueUsd: Number(r['revenue_usd'] ?? 0) || 0,
+        };
+      }),
+      topSkus: skuRaw.map((item) => {
+        const r = item as Record<string, unknown>;
+        return {
+          sku: String(r['sku'] ?? ''),
+          productTitle: String(r['product_title'] ?? ''),
+          unitsSold: Number(r['units_sold'] ?? 0) || 0,
+          revenueUsd: Number(r['revenue_usd'] ?? 0) || 0,
+        };
+      }),
+    };
+  }
+
+  async fetchInventoryValuation(): Promise<AdminInventoryValuationResponse> {
+    const raw = await firstValueFrom(
+      this.http.get<Record<string, unknown>>(`${this.base}/inventory/admin/valuation/`),
+    );
+    const deptRaw = Array.isArray(raw['by_department']) ? raw['by_department'] : [];
+    return {
+      totalSkus: Number(raw['total_skus'] ?? 0) || 0,
+      inStockSkus: Number(raw['in_stock_skus'] ?? 0) || 0,
+      lowStockSkus: Number(raw['low_stock_skus'] ?? 0) || 0,
+      outOfStockSkus: Number(raw['out_of_stock_skus'] ?? 0) || 0,
+      totalUnits: Number(raw['total_units'] ?? 0) || 0,
+      totalRetailValueUsd: Number(raw['total_retail_value_usd'] ?? 0) || 0,
+      totalRetailValueKhr: Number(raw['total_retail_value_khr'] ?? 0) || 0,
+      lowStockThreshold: Number(raw['low_stock_threshold'] ?? 5) || 5,
+      byDepartment: deptRaw.map((item) => {
+        const r = item as Record<string, unknown>;
+        return {
+          department: String(r['department'] ?? 'all'),
+          skuCount: Number(r['sku_count'] ?? 0) || 0,
+          totalUnits: Number(r['total_units'] ?? 0) || 0,
+          retailValueUsd: Number(r['retail_value_usd'] ?? 0) || 0,
+        };
+      }),
+    };
+  }
+
+  private mapShippingMethodDto(raw: Record<string, unknown>): AdminShippingMethodRecord {
+    return {
+      id: Number(raw['id'] ?? 0),
+      code: String(raw['code'] ?? ''),
+      name: String(raw['name'] ?? ''),
+      rateUsd: Number(raw['rate_usd'] ?? raw['rateUsd'] ?? 0) || 0,
+      estimatedDeliveryDays: String(
+        raw['estimated_delivery_days'] ?? raw['estimatedDeliveryDays'] ?? '',
+      ),
+      isActive:
+        raw['is_active'] !== undefined ? Boolean(raw['is_active']) : Boolean(raw['isActive'] ?? true),
+      updatedAt: String(raw['updated_at'] ?? raw['updatedAt'] ?? ''),
+    };
+  }
+
+  async fetchAdminShippingMethods(): Promise<AdminShippingMethodRecord[]> {
+    const raw = await firstValueFrom(
+      this.http.get<PaginatedResponse<Record<string, unknown>> | Record<string, unknown>[]>(
+        `${this.base}/orders/admin/shipping-methods/`,
+      ),
+    );
+    const list = Array.isArray(raw) ? raw : raw.results || [];
+    return list.map((item) => this.mapShippingMethodDto(item));
+  }
+
+  async updateAdminShippingMethod(
+    id: number,
+    payload: Partial<AdminShippingMethodPayload>,
+  ): Promise<AdminShippingMethodRecord> {
+    const raw = await firstValueFrom(
+      this.http.patch<Record<string, unknown>>(
+        `${this.base}/orders/admin/shipping-methods/${id}/`,
+        payload,
+      ),
+    );
+    return this.mapShippingMethodDto(raw);
+  }
+
+  private mapStaffUserDto(raw: Record<string, unknown>): AdminStaffUserRecord {
+    const firstName = String(raw['first_name'] ?? raw['firstName'] ?? '').trim();
+    const lastName = String(raw['last_name'] ?? raw['lastName'] ?? '').trim();
+    const username = String(raw['username'] ?? '').trim();
+    const email = String(raw['email'] ?? '').trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(' ') || username || email || 'User';
+    return {
+      id: Number(raw['id'] ?? 0),
+      email,
+      username,
+      firstName,
+      lastName,
+      fullName,
+      phone: String(raw['phone'] ?? ''),
+      telegram: String(raw['telegram'] ?? ''),
+      role: (String(raw['role'] ?? 'customer') as UserRole) || 'customer',
+      isStaff: Boolean(raw['is_staff'] ?? raw['isStaff'] ?? false),
+      isSuperuser: Boolean(raw['is_superuser'] ?? raw['isSuperuser'] ?? false),
+      isActive:
+        raw['is_active'] !== undefined ? Boolean(raw['is_active']) : Boolean(raw['isActive'] ?? true),
+      dateJoined: String(raw['date_joined'] ?? raw['dateJoined'] ?? ''),
+    };
+  }
+
+  async fetchCurrentStaffProfile(): Promise<AdminStaffUserRecord> {
+    const raw = await firstValueFrom(
+      this.http.get<Record<string, unknown>>(`${this.base}/users/me/`),
+    );
+    return this.mapStaffUserDto(raw);
+  }
+
+  async updateCurrentStaffProfile(payload: {
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    telegram?: string;
+  }): Promise<AdminStaffUserRecord> {
+    const raw = await firstValueFrom(
+      this.http.patch<Record<string, unknown>>(`${this.base}/users/me/`, payload),
+    );
+    return this.mapStaffUserDto(raw);
+  }
+
+  async changeStaffPassword(payload: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+  }): Promise<{ message: string }> {
+    return firstValueFrom(
+      this.http.post<{ message: string }>(`${this.base}/auth/password/change/`, payload),
+    );
+  }
+
+  async probeServiceReadiness(): Promise<ServiceReadinessProbe[]> {
+    const targets: Array<{ key: string; name: string; url: string; skipAuth?: boolean }> = [
+      { key: 'user', name: 'User & Auth Service', url: `${this.base}/users/me/` },
+      {
+        key: 'product',
+        name: 'Product & Inventory Service',
+        url: `${this.base}/catalog/categories/`,
+        skipAuth: true,
+      },
+      { key: 'order', name: 'Order & Dispatch Service', url: `${this.base}/orders/admin/stats/` },
+      { key: 'payment', name: 'Payment & KHQR Service', url: `${this.base}/payments/admin/stats/` },
+      { key: 'notification', name: 'Notification Service', url: `${this.base}/notifications/` },
+    ];
+
+    return Promise.all(
+      targets.map(async (target) => {
+        const started = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        try {
+          await firstValueFrom(
+            this.http.get(target.url, {
+              context: target.skipAuth ? new HttpContext().set(SKIP_ADMIN_AUTH, true) : undefined,
+            }),
+          );
+          const ended = typeof performance !== 'undefined' ? performance.now() : Date.now();
+          return {
+            key: target.key,
+            name: target.name,
+            endpoint: target.url,
+            healthy: true,
+            latencyMs: Math.max(1, Math.round(ended - started)),
+            detail: 'Responding normally',
+          };
+        } catch (err) {
+          const ended = typeof performance !== 'undefined' ? performance.now() : Date.now();
+          const detail = err instanceof Error ? err.message : 'Unreachable';
+          return {
+            key: target.key,
+            name: target.name,
+            endpoint: target.url,
+            healthy: false,
+            latencyMs: Math.max(1, Math.round(ended - started)),
+            detail,
+          };
+        }
+      }),
+    );
+  }
+
+  async fetchAdminStaffUsers(params?: {
+    role?: string;
+    search?: string;
+    is_active?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResponse<AdminStaffUserRecord>> {
+    let httpParams = new HttpParams();
+    if (params?.role && params.role !== 'all') {
+      httpParams = httpParams.set('role', params.role);
+    }
+    if (params?.search) {
+      httpParams = httpParams.set('search', params.search);
+    }
+    if (params?.is_active && params.is_active !== 'all') {
+      httpParams = httpParams.set('is_active', params.is_active);
+    }
+    if (params?.limit !== undefined) {
+      httpParams = httpParams.set('limit', String(params.limit));
+    }
+    if (params?.offset !== undefined) {
+      httpParams = httpParams.set('offset', String(params.offset));
+    }
+
+    const raw = await firstValueFrom(
+      this.http.get<PaginatedResponse<Record<string, unknown>> | Record<string, unknown>[]>(
+        `${this.base}/users/admin/staff/`,
+        { params: httpParams },
+      ),
+    );
+    if (Array.isArray(raw)) {
+      return { results: raw.map((item) => this.mapStaffUserDto(item)), count: raw.length };
+    }
+    const results = (raw.results || []).map((item) => this.mapStaffUserDto(item));
+    return { results, count: raw.count ?? results.length };
+  }
+
+  async createAdminStaffUser(payload: AdminStaffCreatePayload): Promise<AdminStaffUserRecord> {
+    const raw = await firstValueFrom(
+      this.http.post<Record<string, unknown>>(`${this.base}/users/admin/staff/`, payload),
+    );
+    return this.mapStaffUserDto(raw);
+  }
+
+  async updateAdminUserRole(
+    id: number,
+    payload: {
+      role?: UserRole;
+      is_staff?: boolean;
+      is_superuser?: boolean;
+      is_active?: boolean;
+    },
+  ): Promise<AdminStaffUserRecord> {
+    const raw = await firstValueFrom(
+      this.http.patch<Record<string, unknown>>(`${this.base}/users/admin/users/${id}/role/`, payload),
+    );
+    return this.mapStaffUserDto(raw);
   }
 }
