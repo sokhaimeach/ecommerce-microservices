@@ -11,6 +11,7 @@ resources:
   - statefulsets/postgres.yaml
   - statefulsets/redis.yaml
   - jobs/db-migrations-job.yaml
+  - jobs/postgres-backup-cronjob.yaml
   - deployments/api-services.yaml
   - deployments/celery-workers.yaml
   - deployments/gateway.yaml
