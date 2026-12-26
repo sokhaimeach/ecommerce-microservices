@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-ecommerce-ops
+  namespace: ecommerce-microservices
+data:
+  ecommerce-operations.json: |
+    {
+      "uid": "clothes-ec-ops",
+      "title": "CLOTHES E-Commerce Microservices Operations",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "timezone": "browser",
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Healthy Microservices (UP)",
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "ec-prometheus" },
+          "targets": [
+            {
+              "expr": "count(up{job=~\"user-service|product-service|order-service|payment-service|notification-service\"} == 1)",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "timeseries",
+          "title": "HTTP Request Rate by Service (req/s)",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+          "datasource": { "type": "prometheus", "uid": "ec-prometheus" },
+          "targets": [
+            {
+              "expr": "sum by (job) (rate(django_http_requests_total_by_method_total[5m]))",
+              "legendFormat": "{{job}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "timeseries",
+          "title": "HTTP 5xx Error Rate (%)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+          "datasource": { "type": "prometheus", "uid": "ec-prometheus" },
+          "targets": [
+            {
+              "expr": "100 * sum by (job) (rate(django_http_responses_total_by_status_total{status=~\"5..\"}[5m])) / clamp_min(sum by (job) (rate(django_http_responses_total_by_status_total[5m])), 0.001)",
+              "legendFormat": "{{job}} 5xx %",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "HTTP p95 Latency (seconds)",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+          "datasource": { "type": "prometheus", "uid": "ec-prometheus" },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum by (le, job) (rate(django_http_requests_latency_including_middlewares_seconds_bucket[5m])))",
+              "legendFormat": "{{job}} p95",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "PostgreSQL Query Latency p95 (seconds)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+          "datasource": { "type": "prometheus", "uid": "ec-prometheus" },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum by (le, job) (rate(django_db_query_duration_seconds_bucket[5m])))",
+              "legendFormat": "{{job}} DB p95",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Checkout, Reservation & Payment Endpoints (req/m)",
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 20 },
+          "datasource": { "type": "prometheus", "uid": "ec-prometheus" },
+          "targets": [
+            {
+              "expr": "60 * sum by (job, view) (rate(django_http_requests_total_by_view_transport_method_total{job=~\"order-service|product-service|payment-service\"}[5m]))",
+              "legendFormat": "{{job}} / {{view}}",
+              "refId": "A"
+            }
+          ]
+        }
+      ]
+    }
