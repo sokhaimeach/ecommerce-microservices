@@ -6,12 +6,16 @@ import {
   AdminInventoryItem,
   AdminOrderDetail,
   AdminOrderSummary,
+  DeliveryShipment,
   SalesTrajectoryPoint,
   StockMovement,
+  UserAddress,
+  UserRole,
   mapAdminDashboardStatsDto,
   mapAdminInventoryItemDto,
   mapAdminOrderDetailDto,
   mapAdminOrderSummaryDto,
+  mapDeliveryShipmentDto,
   mapStockMovementDto,
 } from '@ec/types';
 import { environment } from '../../../environments/environment';
@@ -178,6 +182,55 @@ export interface StockAdjustmentPayload {
   quantity_change: number;
   movement_type: 'RESTOCK' | 'ADJUSTMENT' | 'RETURN' | 'PURCHASE' | 'RESERVATION';
   notes?: string;
+}
+
+export type AdminCourierStatus = 'AVAILABLE' | 'ON_DELIVERY' | 'OFF_DUTY';
+
+export interface AdminCourierRecord {
+  id: number;
+  userId: number | null;
+  name: string;
+  phone: string;
+  vehicleType: string;
+  plateNumber: string;
+  zone: string;
+  status: AdminCourierStatus | string;
+  isActive: boolean;
+  currentLat: number | null;
+  currentLng: number | null;
+  activeShipmentsCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminCourierPayload {
+  name: string;
+  phone: string;
+  vehicle_type: string;
+  plate_number?: string;
+  zone?: string;
+  status?: AdminCourierStatus;
+  user_id?: number | null;
+  is_active?: boolean;
+  current_lat?: number | null;
+  current_lng?: number | null;
+}
+
+export type AssignShipmentStage = 'PACKED' | 'PICKED_UP' | 'OUT_FOR_DELIVERY';
+
+export interface AdminCustomerRecord {
+  id: number;
+  email: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phone: string;
+  telegram: string;
+  role: UserRole;
+  isActive: boolean;
+  dateJoined: string;
+  addresses: UserAddress[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -705,5 +758,173 @@ export class AdminApiService {
       () => firstValueFrom(this.http.patch<AdminProduct>(`${this.base}/catalog/admin/products/${id}/`, payload)),
       () => patchFixtureProduct(id, payload),
     );
+  }
+
+  private mapAdminCourierDto(raw: Record<string, unknown>): AdminCourierRecord {
+    const rawLat = raw['current_lat'] ?? raw['currentLat'];
+    const rawLng = raw['current_lng'] ?? raw['currentLng'];
+    const parsedLat = rawLat !== null && rawLat !== undefined && rawLat !== '' ? Number(rawLat) : null;
+    const parsedLng = rawLng !== null && rawLng !== undefined && rawLng !== '' ? Number(rawLng) : null;
+    const rawUserId = raw['user_id'] ?? raw['userId'];
+    return {
+      id: Number(raw['id'] ?? 0),
+      userId: rawUserId !== null && rawUserId !== undefined && rawUserId !== '' ? Number(rawUserId) : null,
+      name: String(raw['name'] ?? ''),
+      phone: String(raw['phone'] ?? ''),
+      vehicleType: String(raw['vehicle_type'] ?? raw['vehicleType'] ?? 'Motorbike'),
+      plateNumber: String(raw['plate_number'] ?? raw['plateNumber'] ?? ''),
+      zone: String(raw['zone'] ?? 'Phnom Penh'),
+      status: String(raw['status'] ?? 'AVAILABLE'),
+      isActive: raw['is_active'] !== undefined ? Boolean(raw['is_active']) : Boolean(raw['isActive'] ?? true),
+      currentLat: parsedLat !== null && Number.isFinite(parsedLat) ? parsedLat : null,
+      currentLng: parsedLng !== null && Number.isFinite(parsedLng) ? parsedLng : null,
+      activeShipmentsCount:
+        Number(raw['active_shipments_count'] ?? raw['activeShipmentsCount'] ?? 0) || 0,
+      createdAt: String(raw['created_at'] ?? raw['createdAt'] ?? ''),
+      updatedAt: String(raw['updated_at'] ?? raw['updatedAt'] ?? ''),
+    };
+  }
+
+  async fetchAdminCouriers(params?: {
+    status?: string;
+    zone?: string;
+    is_active?: string;
+    search?: string;
+  }): Promise<AdminCourierRecord[]> {
+    let httpParams = new HttpParams();
+    if (params?.status && params.status !== 'ALL') {
+      httpParams = httpParams.set('status', params.status);
+    }
+    if (params?.zone) {
+      httpParams = httpParams.set('zone', params.zone);
+    }
+    if (params?.is_active && params.is_active !== 'all') {
+      httpParams = httpParams.set('is_active', params.is_active);
+    }
+    if (params?.search) {
+      httpParams = httpParams.set('search', params.search);
+    }
+
+    const raw = await firstValueFrom(
+      this.http.get<PaginatedResponse<Record<string, unknown>> | Record<string, unknown>[]>(
+        `${this.base}/orders/admin/couriers/`,
+        { params: httpParams },
+      ),
+    );
+    const list = Array.isArray(raw) ? raw : raw.results || [];
+    return list.map((item) => this.mapAdminCourierDto(item));
+  }
+
+  async createAdminCourier(payload: AdminCourierPayload): Promise<AdminCourierRecord> {
+    const raw = await firstValueFrom(
+      this.http.post<Record<string, unknown>>(`${this.base}/orders/admin/couriers/`, payload),
+    );
+    return this.mapAdminCourierDto(raw);
+  }
+
+  async updateAdminCourier(
+    id: number,
+    payload: Partial<AdminCourierPayload>,
+  ): Promise<AdminCourierRecord> {
+    const raw = await firstValueFrom(
+      this.http.patch<Record<string, unknown>>(
+        `${this.base}/orders/admin/couriers/${id}/`,
+        payload,
+      ),
+    );
+    return this.mapAdminCourierDto(raw);
+  }
+
+  async deleteAdminCourier(id: number): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.base}/orders/admin/couriers/${id}/`));
+  }
+
+  async assignShipmentCourier(
+    trackingNumber: string,
+    payload: { courier_id: number; status?: AssignShipmentStage },
+  ): Promise<DeliveryShipment> {
+    const raw = await firstValueFrom(
+      this.http.post<Record<string, unknown>>(
+        `${this.base}/orders/admin/shipments/${encodeURIComponent(trackingNumber)}/assign/`,
+        payload,
+      ),
+    );
+    return mapDeliveryShipmentDto(raw);
+  }
+
+  private mapAdminCustomerDto(raw: Record<string, unknown>): AdminCustomerRecord {
+    const firstName = String(raw['first_name'] ?? raw['firstName'] ?? '').trim();
+    const lastName = String(raw['last_name'] ?? raw['lastName'] ?? '').trim();
+    const username = String(raw['username'] ?? '').trim();
+    const email = String(raw['email'] ?? '').trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(' ') || username || email || 'Customer';
+    const rawAddresses = Array.isArray(raw['addresses']) ? raw['addresses'] : [];
+    const addresses: UserAddress[] = rawAddresses.map((addr) => {
+      const a = addr as Record<string, unknown>;
+      return {
+        id: a['id'] !== undefined ? Number(a['id']) : undefined,
+        fullName: String(a['full_name'] ?? a['fullName'] ?? ''),
+        phone: String(a['phone'] ?? ''),
+        telegram: String(a['telegram'] ?? ''),
+        cityProvince: String(a['city_province'] ?? a['cityProvince'] ?? ''),
+        khanDistrict: String(a['khan_district'] ?? a['khanDistrict'] ?? ''),
+        sangkatCommune: String(a['sangkat_commune'] ?? a['sangkatCommune'] ?? ''),
+        streetAddress: String(a['street_address'] ?? a['streetAddress'] ?? ''),
+        landmark: String(a['landmark'] ?? ''),
+        isDefault: Boolean(a['is_default'] ?? a['isDefault'] ?? false),
+      };
+    });
+
+    return {
+      id: Number(raw['id'] ?? 0),
+      email,
+      username,
+      firstName,
+      lastName,
+      fullName,
+      phone: String(raw['phone'] ?? ''),
+      telegram: String(raw['telegram'] ?? ''),
+      role: (String(raw['role'] ?? 'customer') as UserRole) || 'customer',
+      isActive: raw['is_active'] !== undefined ? Boolean(raw['is_active']) : Boolean(raw['isActive'] ?? true),
+      dateJoined: String(raw['date_joined'] ?? raw['dateJoined'] ?? ''),
+      addresses,
+    };
+  }
+
+  async fetchAdminCustomers(params?: {
+    search?: string;
+    is_active?: string;
+    city_province?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<PaginatedResponse<AdminCustomerRecord>> {
+    let httpParams = new HttpParams();
+    if (params?.search) {
+      httpParams = httpParams.set('search', params.search);
+    }
+    if (params?.is_active && params.is_active !== 'all') {
+      httpParams = httpParams.set('is_active', params.is_active);
+    }
+    if (params?.city_province && params.city_province !== 'ALL') {
+      httpParams = httpParams.set('city_province', params.city_province);
+    }
+    if (params?.limit !== undefined) {
+      httpParams = httpParams.set('limit', String(params.limit));
+    }
+    if (params?.offset !== undefined) {
+      httpParams = httpParams.set('offset', String(params.offset));
+    }
+
+    const raw = await firstValueFrom(
+      this.http.get<PaginatedResponse<Record<string, unknown>> | Record<string, unknown>[]>(
+        `${this.base}/users/admin/customers/`,
+        { params: httpParams },
+      ),
+    );
+    if (Array.isArray(raw)) {
+      return { results: raw.map((item) => this.mapAdminCustomerDto(item)), count: raw.length };
+    }
+    const results = (raw.results || []).map((item) => this.mapAdminCustomerDto(item));
+    return { results, count: raw.count ?? results.length };
   }
 }

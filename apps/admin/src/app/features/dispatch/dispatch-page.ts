@@ -1,531 +1,695 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminOrderSummary } from '@ec/types';
 import {
-  LucideChevronRight,
-  LucideCircleCheck,
+  EcAlertComponent,
+  EcBadgeComponent,
+  EcBadgeTone,
+  EcButtonComponent,
+  EcDrawerComponent,
+  EcEmptyStateComponent,
+  EcMoneyComponent,
+  EcSkeletonComponent,
+  ToastService,
+} from '@ec/ui';
+import {
   LucidePackage,
+  LucidePencil,
+  LucidePlus,
   LucideRefreshCw,
-  LucideX,
+  LucideSearch,
+  LucideTruck,
 } from '@lucide/angular';
 import { Subscription } from 'rxjs';
-import { AdminApiService } from '../../core/services/admin-api.service';
 import {
-  CourierData,
-  CourierTelemetryDrawerComponent,
-} from './courier-telemetry-drawer';
+  AdminApiService,
+  AdminCourierPayload,
+  AdminCourierRecord,
+  AdminCourierStatus,
+  AssignShipmentStage,
+} from '../../core/services/admin-api.service';
+import { CourierFormDialogComponent } from './courier-form-dialog';
+import { CourierTelemetryDrawerComponent } from './courier-telemetry-drawer';
 import { FleetDispatchMapComponent } from './fleet-dispatch-map';
 
-const INITIAL_COURIERS: CourierData[] = [
-  {
-    id: 'cour-001',
-    courierId: 'CR-104',
-    name: 'Sokha Dara',
-    phone: '+855 12 345 678',
-    vehicleType: 'SCOOTER',
-    plateNumber: '1AB-9921',
-    batteryPercent: 84,
-    speedKmh: 34,
-    bearing: 112,
-    latitude: 11.573,
-    longitude: 104.922,
-    assignedOrderNumber: null,
-  },
-  {
-    id: 'cour-002',
-    courierId: 'CR-209',
-    name: 'Vireak Meas',
-    phone: '+855 98 765 432',
-    vehicleType: 'VAN',
-    plateNumber: '2A-8192',
-    batteryPercent: 92,
-    speedKmh: 28,
-    bearing: 45,
-    latitude: 11.556,
-    longitude: 104.928,
-    assignedOrderNumber: 'ORD-2026-0842',
-    assignedCustomer: 'Channary Seng',
-    destinationAddress: 'BKK1, Street 294, Chamkarmon',
-  },
-  {
-    id: 'cour-003',
-    courierId: 'CR-305',
-    name: 'Bopha Phan',
-    phone: '+855 17 223 445',
-    vehicleType: 'SCOOTER',
-    plateNumber: '1CD-4410',
-    batteryPercent: 61,
-    speedKmh: 41,
-    bearing: 210,
-    latitude: 11.563,
-    longitude: 104.892,
-    assignedOrderNumber: null,
-  },
-  {
-    id: 'cour-004',
-    courierId: 'CR-118',
-    name: 'Kosal Ly',
-    phone: '+855 88 990 112',
-    vehicleType: 'VAN',
-    plateNumber: '2B-1234',
-    batteryPercent: 78,
-    speedKmh: 18,
-    bearing: 330,
-    latitude: 11.571,
-    longitude: 104.908,
-    assignedOrderNumber: null,
-  },
-  {
-    id: 'cour-005',
-    courierId: 'CR-412',
-    name: 'Rithy Heng',
-    phone: '+855 92 112 334',
-    vehicleType: 'SCOOTER',
-    plateNumber: '1BC-5521',
-    batteryPercent: 48,
-    speedKmh: 26,
-    bearing: 90,
-    latitude: 11.549,
-    longitude: 104.938,
-    assignedOrderNumber: null,
-  },
-];
+function extractApiError(err: unknown, fallback: string): string {
+  if (err instanceof HttpErrorResponse) {
+    const body = err.error;
+    if (body && typeof body === 'object') {
+      const rec = body as Record<string, unknown>;
+      const nested = rec['error'];
+      if (nested && typeof nested === 'object') {
+        const msg = (nested as Record<string, unknown>)['message'];
+        if (typeof msg === 'string' && msg) return msg;
+      }
+      if (typeof rec['error'] === 'string' && rec['error']) return rec['error'];
+      if (typeof rec['message'] === 'string' && rec['message']) return rec['message'];
+      if (typeof rec['detail'] === 'string' && rec['detail']) return rec['detail'];
+    }
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
 
 @Component({
   selector: 'app-dispatch-page',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FormsModule,
     RouterLink,
-    CurrencyPipe,
     FleetDispatchMapComponent,
     CourierTelemetryDrawerComponent,
+    CourierFormDialogComponent,
+    EcAlertComponent,
+    EcBadgeComponent,
+    EcButtonComponent,
+    EcDrawerComponent,
+    EcEmptyStateComponent,
+    EcMoneyComponent,
+    EcSkeletonComponent,
     LucidePackage,
+    LucidePencil,
+    LucidePlus,
     LucideRefreshCw,
-    LucideCircleCheck,
-    LucideX,
-    LucideChevronRight,
+    LucideSearch,
+    LucideTruck,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="space-y-6 pb-8">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-2xl font-bold tracking-tight text-neutral-900">
-              Live Dispatch &amp; Fleet Map
-            </h1>
-            <span class="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Live Telemetry
-            </span>
-          </div>
-          <p class="mt-1 text-xs text-neutral-500">
-            Real-time courier locations in Phnom Penh, battery status, and instant delivery dispatch.
+          <h1 class="text-xl font-bold tracking-tight text-[var(--ec-text-primary)] sm:text-2xl">
+            Courier &amp; Delivery Management
+          </h1>
+          <p class="mt-1 text-xs text-[var(--ec-text-secondary)]">
+            Manage persisted fleet couriers, assign processing shipments, and monitor live GPS
+            positions in Cambodia.
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-1 rounded-lg bg-neutral-100 p-1 text-xs">
-            @for (vt of vehicleFilters; track vt.key) {
-              <button
-                type="button"
-                (click)="filterType.set(vt.key)"
-                [class]="
-                  'rounded-md px-2.5 py-1 font-semibold transition cursor-pointer text-xs ' +
-                  (filterType() === vt.key
-                    ? 'bg-white text-neutral-900 shadow-2xs'
-                    : 'text-neutral-600 hover:text-neutral-900')
-                "
-              >
-                {{ vt.label }}
-              </button>
-            }
-          </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <ec-button variant="outline" size="sm" (pressed)="showOrdersDock.set(true)">
+            <svg lucidePackage class="size-3.5" aria-hidden="true"></svg>
+            <span>Ready to dispatch ({{ pendingOrders().length }})</span>
+          </ec-button>
 
-          <button
-            type="button"
-            (click)="showOrdersDock.set(!showOrdersDock())"
-            [class]="
-              'inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border shadow-xs transition-colors cursor-pointer ' +
-              (showOrdersDock()
-                ? 'bg-neutral-900 text-white border-neutral-900'
-                : 'bg-white text-neutral-800 border-neutral-300 hover:bg-neutral-50')
-            "
-          >
-            <svg lucidePackage class="w-3.5 h-3.5" aria-hidden="true"></svg>
-            <span>Pending Orders ({{ pendingOrders().length }})</span>
-          </button>
+          <ec-button variant="outline" size="sm" [loading]="loading()" (pressed)="refreshAll()">
+            <svg lucideRefreshCw class="size-3.5" aria-hidden="true"></svg>
+            <span>Sync fleet</span>
+          </ec-button>
+
+          <ec-button variant="primary" size="sm" (pressed)="openCreateDialog()">
+            <svg lucidePlus class="size-3.5" aria-hidden="true"></svg>
+            <span>Add courier</span>
+          </ec-button>
         </div>
       </div>
 
-      @if (toastMessage(); as msg) {
-        <div
-          role="status"
-          aria-live="polite"
-          class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 flex items-center justify-between shadow-xs"
+      <section
+        aria-label="Fleet summary"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <article
+          class="rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-4"
         >
-          <div class="flex items-center gap-2">
-            <svg lucideCircleCheck class="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true"></svg>
-            <span class="font-semibold">{{ msg }}</span>
-          </div>
-          <button
-            type="button"
-            (click)="toastMessage.set(null)"
-            class="text-emerald-700 hover:text-emerald-900 font-semibold cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
-      }
+          <p class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ec-text-muted)]">
+            Registered Couriers
+          </p>
+          <p class="ec-tabular-nums mt-1.5 text-xl font-bold text-[var(--ec-text-primary)]">
+            {{ couriers().length }}
+          </p>
+          <p class="mt-1 text-[11px] text-[var(--ec-text-secondary)]">
+            {{ activeCount() }} active in fleet
+          </p>
+        </article>
 
-      <div class="relative">
-        <app-fleet-dispatch-map
-          [couriers]="filteredCouriers()"
-          [selectedCourierId]="selectedCourierId()"
-          (selectCourier)="selectedCourierId.set($event)"
-        />
+        <article
+          class="rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-4"
+        >
+          <p class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ec-text-muted)]">
+            Available Now
+          </p>
+          <p class="ec-tabular-nums mt-1.5 text-xl font-bold text-[var(--ec-text-primary)]">
+            {{ availableCount() }}
+          </p>
+          <p class="mt-1 text-[11px] text-[var(--ec-text-secondary)]">
+            Ready for next dispatch
+          </p>
+        </article>
 
-        <app-courier-telemetry-drawer
-          [courier]="selectedCourier()"
-          [pendingOrders]="pendingOrders()"
-          (closed)="selectedCourierId.set(null)"
-          (assignOrder)="handleAssignOrder($event.courierId, $event.orderNumber)"
-          (markDelivered)="handleMarkDelivered($event)"
-        />
+        <article
+          class="rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-4"
+        >
+          <p class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ec-text-muted)]">
+            On Delivery
+          </p>
+          <p class="ec-tabular-nums mt-1.5 text-xl font-bold text-[var(--ec-text-primary)]">
+            {{ onDeliveryCount() }}
+          </p>
+          <p class="mt-1 text-[11px] text-[var(--ec-text-secondary)]">
+            {{ activeShipmentsTotal() }} active shipments
+          </p>
+        </article>
 
-        @if (showOrdersDock()) {
-          <aside
-            aria-label="Ready for dispatch orders"
-            class="absolute top-4 left-4 right-4 sm:right-auto bottom-4 z-[480] w-auto sm:w-88 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-md rounded-2xl border border-neutral-200 shadow-2xl p-4 sm:p-5 flex flex-col text-neutral-900"
-          >
-            <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
-              <div class="flex items-center gap-2">
-                <svg lucidePackage class="w-4 h-4 text-[#944434]" aria-hidden="true"></svg>
-                <h2 class="font-bold text-sm text-neutral-900">
-                  Ready for Dispatch ({{ pendingOrders().length }})
-                </h2>
-              </div>
-              <button
-                type="button"
-                (click)="showOrdersDock.set(false)"
-                aria-label="Close dispatch dock"
-                class="text-neutral-400 hover:text-neutral-700 p-1 rounded-lg cursor-pointer"
-              >
-                <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
-              </button>
-            </div>
+        <article
+          class="rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-4"
+        >
+          <p class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--ec-text-muted)]">
+            Awaiting Dispatch
+          </p>
+          <p class="ec-tabular-nums mt-1.5 text-xl font-bold text-[var(--ec-text-primary)]">
+            {{ pendingOrders().length }}
+          </p>
+          <p class="mt-1 text-[11px] text-[var(--ec-text-secondary)]">
+            Processing orders in queue
+          </p>
+        </article>
+      </section>
 
-            <div class="flex-1 overflow-y-auto py-3 space-y-2">
-              @if (pendingOrders().length === 0) {
-                <div class="text-center py-10 text-neutral-400 text-xs">
-                  <p class="font-semibold">All orders dispatched</p>
-                  <p class="mt-0.5">No orders pending courier assignment.</p>
-                </div>
-              } @else {
-                @for (o of pendingOrders(); track o.orderNumber || o.id) {
-                  @let num = o.orderNumber || o.id;
-                  @let name = o.customerName || 'Customer';
-                  @let city = o.cityProvince || 'Phnom Penh';
-                  @let total = o.totalUsd || 0;
-                  <div class="p-3 bg-neutral-50 hover:bg-neutral-100/80 rounded-xl border border-neutral-200 text-xs space-y-1.5 transition">
-                    <div class="flex items-center justify-between font-mono font-bold text-neutral-900">
-                      <a [routerLink]="['/orders', num]" class="hover:underline">{{ num }}</a>
-                      <span>{{ total | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
-                    </div>
-                    <div class="text-neutral-600 flex items-center justify-between text-[11px]">
-                      <span>{{ name }}</span>
-                      <span class="text-neutral-400">{{ city }}</span>
-                    </div>
-                    <div class="pt-1.5 border-t border-neutral-200/60 flex items-center justify-between">
-                      <span class="text-[10px] text-neutral-500 uppercase font-semibold">
-                        Quick Assign:
-                      </span>
-                      <div class="flex items-center gap-1">
-                        @for (c of availableCouriers().slice(0, 2); track c.courierId) {
-                          <button
-                            type="button"
-                            (click)="handleAssignOrder(c.courierId, num)"
-                            class="px-2 py-0.5 bg-neutral-900 hover:bg-[#944434] text-white rounded text-[10px] font-mono font-semibold transition cursor-pointer"
-                            [title]="'Assign to ' + c.name + ' (' + c.vehicleType + ')'"
-                          >
-                            {{ c.courierId }}
-                          </button>
-                        }
-                      </div>
-                    </div>
-                  </div>
-                }
-              }
-            </div>
+      <app-fleet-dispatch-map
+        [couriers]="filteredCouriers()"
+        [selectedCourierId]="selectedCourierId()"
+        (selectCourier)="selectedCourierId.set($event)"
+      />
 
-            <div class="pt-3 border-t border-neutral-200 text-center">
-              <a
-                routerLink="/orders"
-                class="text-xs font-semibold text-neutral-800 hover:text-neutral-950 underline"
-              >
-                Go to Full Orders Queue →
-              </a>
-            </div>
-          </aside>
-        }
-      </div>
-
-      <div class="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4">
-        <div class="flex items-center justify-between">
+      <section
+        class="space-y-4 rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-surface)] p-4"
+      >
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 id="fleet-roster-heading" class="font-bold text-sm text-neutral-900">
-              Active Courier Fleet Roster
+            <h2 id="fleet-roster-heading" class="text-sm font-bold text-[var(--ec-text-primary)]">
+              Courier Fleet Roster
             </h2>
-            <p class="text-xs text-neutral-500 mt-0.5">
-              Click any courier row to track telemetry and center on the live map.
+            <p class="mt-0.5 text-xs text-[var(--ec-text-secondary)]">
+              Select a courier to view telemetry, change shift status, or assign a shipment.
             </p>
           </div>
-          <button
-            type="button"
-            (click)="loadPending()"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 transition cursor-pointer"
-          >
-            <svg lucideRefreshCw class="w-3.5 h-3.5" aria-hidden="true"></svg>
-            <span>Sync Fleet</span>
-          </button>
+
+          <div class="relative w-full sm:max-w-xs">
+            <label for="dispatch-courier-search" class="ec-sr-only">Search couriers</label>
+            <svg
+              lucideSearch
+              class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ec-text-muted)]"
+              aria-hidden="true"
+            ></svg>
+            <input
+              id="dispatch-courier-search"
+              type="search"
+              spellcheck="false"
+              placeholder="Search name, phone, plate, zone..."
+              [ngModel]="search()"
+              (ngModelChange)="search.set($event)"
+              class="h-9 w-full rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-canvas)] pl-9 pr-3 text-xs text-[var(--ec-text-primary)] placeholder:text-[var(--ec-text-muted)]"
+            />
+          </div>
         </div>
 
-        <div
-          tabindex="0"
-          role="region"
-          aria-labelledby="fleet-roster-heading"
-          class="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#944434]"
+        <nav
+          class="flex gap-1 overflow-x-auto border-t border-[var(--ec-border-subtle)] pt-3"
+          aria-label="Courier status filters"
         >
-          <table class="w-full text-left text-xs min-w-[680px]">
-            <caption class="visually-hidden">Active courier drivers and assignments</caption>
-            <thead class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-              <tr>
-                <th scope="col" class="py-3 px-4">Courier ID</th>
-                <th scope="col" class="py-3 px-4">Driver</th>
-                <th scope="col" class="py-3 px-4">Vehicle &amp; Plate</th>
-                <th scope="col" class="py-3 px-4">Live Speed</th>
-                <th scope="col" class="py-3 px-4">Battery</th>
-                <th scope="col" class="py-3 px-4">Assigned Order</th>
-                <th scope="col" class="py-3 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-neutral-100">
-              @for (c of filteredCouriers(); track c.courierId) {
-                <tr
-                  (click)="selectedCourierId.set(c.courierId)"
-                  [class]="
-                    'hover:bg-neutral-50 cursor-pointer transition-colors ' +
-                    (c.courierId === selectedCourierId() ? 'bg-neutral-50/90 font-medium' : '')
-                  "
-                >
-                  <td class="py-3 px-4 font-mono font-bold text-neutral-900">{{ c.courierId }}</td>
-                  <td class="py-3 px-4">
-                    <div class="font-semibold text-neutral-900">{{ c.name }}</div>
-                    <div class="text-[11px] text-neutral-400 font-mono">{{ c.phone }}</div>
-                  </td>
-                  <td class="py-3 px-4">
-                    <div class="flex items-center gap-2">
-                      <span class="text-base" aria-hidden="true">
-                        {{ c.vehicleType === 'SCOOTER' ? '🛵' : '🚐' }}
-                      </span>
-                      <div>
-                        <span class="font-semibold text-neutral-800">{{ c.vehicleType }}</span>
-                        <span class="text-[11px] text-neutral-400 font-mono block">
-                          {{ c.plateNumber }}
-                        </span>
+          @for (tab of statusTabs; track tab.id) {
+            <button
+              type="button"
+              (click)="statusFilter.set(tab.id)"
+              [class]="
+                'cursor-pointer whitespace-nowrap rounded-[var(--ec-radius-sm)] px-3 py-1.5 text-xs font-semibold transition ' +
+                (statusFilter() === tab.id
+                  ? 'bg-[var(--ec-secondary-bg)] text-[var(--ec-secondary-ink)]'
+                  : 'text-[var(--ec-text-secondary)] hover:bg-[var(--ec-bg-subtle)] hover:text-[var(--ec-text-primary)]')
+              "
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </nav>
+
+        @if (error(); as err) {
+          <ec-alert tone="danger" title="Could not load courier roster">
+            <p>{{ err }}</p>
+            <ec-button ecAlertAction variant="outline" size="sm" (pressed)="refreshAll()">
+              Retry
+            </ec-button>
+          </ec-alert>
+        } @else if (loading()) {
+          <div class="space-y-2.5" aria-busy="true">
+            <ec-skeleton variant="rect" width="100%" height="2.75rem" />
+            <ec-skeleton variant="rect" width="100%" height="2.75rem" />
+            <ec-skeleton variant="rect" width="100%" height="2.75rem" />
+          </div>
+        } @else if (filteredCouriers().length === 0) {
+          <ec-empty-state
+            title="No couriers found"
+            [description]="
+              couriers().length === 0
+                ? 'Add your first delivery courier to start assigning shipments.'
+                : 'Try adjusting your status filter or search query.'
+            "
+          >
+            <svg ecEmptyIcon lucideTruck class="size-7" aria-hidden="true"></svg>
+            <ec-button ecEmptyAction variant="primary" size="sm" (pressed)="openCreateDialog()">
+              Add courier
+            </ec-button>
+          </ec-empty-state>
+        } @else {
+          <div
+            tabindex="0"
+            role="region"
+            aria-labelledby="fleet-roster-heading"
+            class="overflow-x-auto rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ec-border-focus)]"
+          >
+            <table class="w-full min-w-[760px] text-left text-xs">
+              <thead
+                class="border-b border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--ec-text-muted)]"
+              >
+                <tr>
+                  <th scope="col" class="px-4 py-3">Courier</th>
+                  <th scope="col" class="px-4 py-3">Vehicle &amp; Plate</th>
+                  <th scope="col" class="px-4 py-3">Zone</th>
+                  <th scope="col" class="px-4 py-3">Status</th>
+                  <th scope="col" class="px-4 py-3 text-center">Active Shipments</th>
+                  <th scope="col" class="px-4 py-3">GPS</th>
+                  <th scope="col" class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--ec-border-subtle)]">
+                @for (c of filteredCouriers(); track c.id) {
+                  <tr
+                    class="transition-colors hover:bg-[var(--ec-bg-subtle)]/70"
+                    [class.bg-[var(--ec-bg-subtle)]]="c.id === selectedCourierId()"
+                  >
+                    <td class="px-4 py-3">
+                      <button
+                        type="button"
+                        (click)="selectedCourierId.set(c.id)"
+                        class="cursor-pointer text-left"
+                      >
+                        <div class="font-semibold text-[var(--ec-text-primary)] hover:underline">
+                          {{ c.name }}
+                        </div>
+                        <div class="ec-tabular-nums mt-0.5 text-[11px] text-[var(--ec-text-secondary)]">
+                          {{ c.phone }}
+                        </div>
+                      </button>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="font-medium text-[var(--ec-text-primary)]">{{ c.vehicleType }}</div>
+                      <div class="ec-tabular-nums mt-0.5 text-[11px] text-[var(--ec-text-muted)]">
+                        {{ c.plateNumber || 'No plate' }}
                       </div>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4 font-mono font-bold text-emerald-700">
-                    {{ c.speedKmh }} km/h
-                  </td>
-                  <td class="py-3 px-4 font-mono font-semibold">
-                    <span
-                      [class]="
-                        c.batteryPercent >= 50
-                          ? 'text-emerald-700'
-                          : c.batteryPercent >= 20
-                            ? 'text-amber-700'
-                            : 'text-rose-700'
+                    </td>
+                    <td class="px-4 py-3 text-[var(--ec-text-secondary)]">{{ c.zone }}</td>
+                    <td class="px-4 py-3">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <ec-badge [tone]="statusTone(c.status)" size="sm">
+                          {{ formatStatus(c.status) }}
+                        </ec-badge>
+                        @if (!c.isActive) {
+                          <ec-badge tone="danger" size="sm">Inactive</ec-badge>
+                        }
+                      </div>
+                    </td>
+                    <td class="ec-tabular-nums px-4 py-3 text-center font-semibold text-[var(--ec-text-primary)]">
+                      {{ c.activeShipmentsCount }}
+                    </td>
+                    <td class="ec-tabular-nums px-4 py-3 text-[11px] text-[var(--ec-text-secondary)]">
+                      @if (c.currentLat !== null && c.currentLng !== null) {
+                        {{ c.currentLat.toFixed(4) }}, {{ c.currentLng.toFixed(4) }}
+                      } @else {
+                        <span class="text-[var(--ec-text-muted)]">No ping</span>
+                      }
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                      <div class="inline-flex items-center gap-1.5">
+                        <ec-button
+                          variant="ghost"
+                          size="sm"
+                          (pressed)="selectedCourierId.set(c.id)"
+                        >
+                          Dispatch
+                        </ec-button>
+                        <ec-button
+                          variant="outline"
+                          size="sm"
+                          [ariaLabel]="'Edit ' + c.name"
+                          (pressed)="openEditDialog(c)"
+                        >
+                          <svg lucidePencil class="size-3.5" aria-hidden="true"></svg>
+                        </ec-button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <app-courier-telemetry-drawer
+        [courier]="selectedCourier()"
+        [pendingOrders]="pendingOrders()"
+        [busy]="actionBusy()"
+        (closed)="selectedCourierId.set(null)"
+        (editRequested)="openEditDialog($event)"
+        (statusChanged)="handleCourierStatusChange($event.courierId, $event.status)"
+        (assignOrder)="handleAssignOrder($event.courierId, $event.orderNumber, $event.stage)"
+      />
+
+      <app-courier-form-dialog
+        [open]="formDialogOpen()"
+        [courier]="editingCourier()"
+        [submitting]="formSubmitting()"
+        [submitError]="formError()"
+        (closed)="closeFormDialog()"
+        (submitted)="handleFormSubmit($event)"
+      />
+
+      <ec-drawer
+        [open]="showOrdersDock()"
+        side="right"
+        title="Orders ready for dispatch"
+        (closed)="showOrdersDock.set(false)"
+      >
+        <div class="space-y-4 text-xs">
+          @if (ordersError(); as err) {
+            <ec-alert tone="danger" title="Could not load pending orders">
+              <p>{{ err }}</p>
+              <ec-button ecAlertAction variant="outline" size="sm" (pressed)="loadPendingOrders()">
+                Retry
+              </ec-button>
+            </ec-alert>
+          } @else if (pendingOrders().length === 0) {
+            <ec-empty-state
+              title="All processing orders dispatched"
+              description="No orders in PROCESSING status are waiting for courier assignment."
+            >
+              <svg ecEmptyIcon lucidePackage class="size-7" aria-hidden="true"></svg>
+            </ec-empty-state>
+          } @else {
+            @for (order of pendingOrders(); track order.orderNumber || order.id) {
+              @let orderNum = order.orderNumber || order.id;
+              <div
+                class="space-y-2.5 rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] p-3.5"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <a
+                    [routerLink]="['/orders', orderNum]"
+                    (click)="showOrdersDock.set(false)"
+                    class="ec-tabular-nums font-bold text-[var(--ec-accent-primary)] hover:underline"
+                  >
+                    {{ orderNum }}
+                  </a>
+                  <ec-money [amountUsd]="order.totalUsd" [showKhr]="false" size="sm" />
+                </div>
+
+                <p class="text-[11px] text-[var(--ec-text-secondary)]">
+                  {{ order.customerName }} · {{ order.cityProvince }}
+                </p>
+
+                @if (assignableCouriers().length > 0) {
+                  <div class="flex items-center gap-2 pt-1">
+                    <label [for]="'assign-courier-' + orderNum" class="ec-sr-only">
+                      Select courier for {{ orderNum }}
+                    </label>
+                    <select
+                      [id]="'assign-courier-' + orderNum"
+                      [ngModel]="selectedCourierForOrder()[orderNum] || assignableCouriers()[0].id"
+                      (ngModelChange)="setOrderCourierSelection(orderNum, +$event)"
+                      class="h-8 min-w-0 flex-1 rounded-[var(--ec-radius-sm)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-surface)] px-2 text-xs text-[var(--ec-text-primary)]"
+                    >
+                      @for (c of assignableCouriers(); track c.id) {
+                        <option [value]="c.id">{{ c.name }} ({{ c.zone }})</option>
+                      }
+                    </select>
+                    <ec-button
+                      variant="primary"
+                      size="sm"
+                      [disabled]="actionBusy()"
+                      (pressed)="
+                        handleAssignOrder(
+                          selectedCourierForOrder()[orderNum] || assignableCouriers()[0].id,
+                          orderNum,
+                          'OUT_FOR_DELIVERY'
+                        )
                       "
                     >
-                      {{ c.batteryPercent }}%
-                    </span>
-                  </td>
-                  <td class="py-3 px-4 font-mono">
-                    @if (c.assignedOrderNumber) {
-                      <span class="inline-flex items-center gap-1 font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                        {{ c.assignedOrderNumber }}
-                      </span>
-                    } @else {
-                      <span class="text-neutral-400 text-xs">Available</span>
-                    }
-                  </td>
-                  <td class="py-3 px-4 text-right">
-                    <button
-                      type="button"
-                      (click)="selectedCourierId.set(c.courierId); $event.stopPropagation()"
-                      class="inline-flex items-center gap-1 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
-                    >
-                      <span>Telemetry</span>
-                      <svg lucideChevronRight class="w-3.5 h-3.5" aria-hidden="true"></svg>
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+                      Assign
+                    </ec-button>
+                  </div>
+                } @else {
+                  <p class="text-[11px] text-[var(--ec-text-muted)]">
+                    Add an active courier first to assign this order.
+                  </p>
+                }
+              </div>
+            }
+          }
+
+          <div class="border-t border-[var(--ec-border-subtle)] pt-3 text-center">
+            <a
+              routerLink="/orders"
+              (click)="showOrdersDock.set(false)"
+              class="text-xs font-semibold text-[var(--ec-accent-primary)] hover:underline"
+            >
+              Open full orders queue
+            </a>
+          </div>
         </div>
-      </div>
+      </ec-drawer>
     </div>
   `,
 })
 export class DispatchPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(AdminApiService);
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly vehicleFilters: ReadonlyArray<{
-    key: 'ALL' | 'SCOOTER' | 'VAN';
-    label: string;
-  }> = [
-    { key: 'ALL', label: 'All Vehicles' },
-    { key: 'SCOOTER', label: '🛵 Scooters' },
-    { key: 'VAN', label: '🚐 Vans' },
+  protected readonly statusTabs: ReadonlyArray<{ id: string; label: string }> = [
+    { id: 'ALL', label: 'All Couriers' },
+    { id: 'AVAILABLE', label: 'Available' },
+    { id: 'ON_DELIVERY', label: 'On Delivery' },
+    { id: 'OFF_DUTY', label: 'Off Duty' },
   ];
 
-  protected readonly couriers = signal<CourierData[]>(INITIAL_COURIERS);
-  protected readonly selectedCourierId = signal<string | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly ordersError = signal<string | null>(null);
+  protected readonly couriers = signal<AdminCourierRecord[]>([]);
   protected readonly pendingOrders = signal<AdminOrderSummary[]>([]);
+  protected readonly search = signal('');
+  protected readonly statusFilter = signal('ALL');
+  protected readonly selectedCourierId = signal<number | null>(null);
   protected readonly showOrdersDock = signal(false);
-  protected readonly filterType = signal<'ALL' | 'SCOOTER' | 'VAN'>('ALL');
-  protected readonly toastMessage = signal<string | null>(null);
+  protected readonly actionBusy = signal(false);
+
+  protected readonly formDialogOpen = signal(false);
+  protected readonly editingCourier = signal<AdminCourierRecord | null>(null);
+  protected readonly formSubmitting = signal(false);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly selectedCourierForOrder = signal<Record<string, number>>({});
 
   protected readonly filteredCouriers = computed(() => {
-    const f = this.filterType();
-    if (f === 'ALL') return this.couriers();
-    return this.couriers().filter((c) => c.vehicleType === f);
+    const q = this.search().trim().toLowerCase();
+    const st = this.statusFilter();
+    return this.couriers().filter((c) => {
+      if (st !== 'ALL' && c.status.toUpperCase() !== st) return false;
+      if (!q) return true;
+      return [c.name, c.phone, c.plateNumber, c.zone, c.vehicleType].some((field) =>
+        field.toLowerCase().includes(q),
+      );
+    });
   });
 
-  protected readonly availableCouriers = computed(() =>
-    this.couriers().filter((c) => !c.assignedOrderNumber),
+  protected readonly assignableCouriers = computed(() =>
+    this.couriers().filter((c) => c.isActive),
   );
 
   protected readonly selectedCourier = computed(
-    () => this.couriers().find((c) => c.courierId === this.selectedCourierId()) || null,
+    () => this.couriers().find((c) => c.id === this.selectedCourierId()) || null,
+  );
+
+  protected readonly activeCount = computed(
+    () => this.couriers().filter((c) => c.isActive).length,
+  );
+  protected readonly availableCount = computed(
+    () => this.couriers().filter((c) => c.isActive && c.status === 'AVAILABLE').length,
+  );
+  protected readonly onDeliveryCount = computed(
+    () => this.couriers().filter((c) => c.status === 'ON_DELIVERY').length,
+  );
+  protected readonly activeShipmentsTotal = computed(() =>
+    this.couriers().reduce((sum, c) => sum + c.activeShipmentsCount, 0),
   );
 
   private querySub?: Subscription;
-  private telemetryTimer: ReturnType<typeof setInterval> | null = null;
-  private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
-    void this.loadPending();
-
+    void this.refreshAll();
     this.querySub = this.route.queryParamMap.subscribe((qp) => {
-      const orderParam = qp.get('orderNumber');
-      if (!orderParam) return;
-      const existing = this.couriers().find((c) => c.assignedOrderNumber === orderParam);
-      if (existing) {
-        this.selectedCourierId.set(existing.courierId);
-      } else {
+      if (qp.get('orderNumber')) {
         this.showOrdersDock.set(true);
       }
     });
-
-    this.telemetryTimer = setInterval(() => {
-      this.couriers.update((prev) =>
-        prev.map((c) => {
-          const latDelta = (Math.random() - 0.5) * 0.0003;
-          const lngDelta = (Math.random() - 0.5) * 0.0003;
-          const speedDelta = Math.floor((Math.random() - 0.5) * 4);
-          return {
-            ...c,
-            latitude: Number((c.latitude + latDelta).toFixed(5)),
-            longitude: Number((c.longitude + lngDelta).toFixed(5)),
-            speedKmh: Math.max(12, Math.min(55, c.speedKmh + speedDelta)),
-            batteryPercent: Math.max(10, c.batteryPercent),
-          };
-        }),
-      );
-    }, 4000);
   }
 
-  protected async loadPending(): Promise<void> {
+  protected async refreshAll(): Promise<void> {
+    await Promise.all([this.loadCouriers(), this.loadPendingOrders()]);
+  }
+
+  protected async loadCouriers(): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
     try {
-      const res = await this.api.fetchAdminOrders({ status: 'PROCESSING', limit: 10 });
+      const list = await this.api.fetchAdminCouriers();
+      this.couriers.set(list);
+    } catch (err) {
+      const msg = extractApiError(err, 'Unable to load couriers from order-service.');
+      this.error.set(msg);
+      this.toast.error('Fleet sync failed', msg);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected async loadPendingOrders(): Promise<void> {
+    this.ordersError.set(null);
+    try {
+      const res = await this.api.fetchAdminOrders({ status: 'PROCESSING', limit: 25 });
       this.pendingOrders.set(res.results || []);
-    } catch {
-      try {
-        const res2 = await this.api.fetchAdminOrders({ status: 'CONFIRMED', limit: 10 });
-        this.pendingOrders.set(res2.results || []);
-      } catch {
-        // Ignore offline errors cleanly
+    } catch (err) {
+      const msg = extractApiError(err, 'Unable to load processing orders.');
+      this.ordersError.set(msg);
+    }
+  }
+
+  protected openCreateDialog(): void {
+    this.editingCourier.set(null);
+    this.formError.set(null);
+    this.formDialogOpen.set(true);
+  }
+
+  protected openEditDialog(courier: AdminCourierRecord): void {
+    this.editingCourier.set(courier);
+    this.formError.set(null);
+    this.formDialogOpen.set(true);
+  }
+
+  protected closeFormDialog(): void {
+    if (this.formSubmitting()) return;
+    this.formDialogOpen.set(false);
+    this.editingCourier.set(null);
+    this.formError.set(null);
+  }
+
+  protected async handleFormSubmit(payload: AdminCourierPayload): Promise<void> {
+    this.formSubmitting.set(true);
+    this.formError.set(null);
+    const target = this.editingCourier();
+    try {
+      if (target) {
+        const updated = await this.api.updateAdminCourier(target.id, payload);
+        this.couriers.update((list) => list.map((c) => (c.id === updated.id ? updated : c)));
+        this.toast.success('Courier saved', `Updated courier ${updated.name}.`);
+      } else {
+        const created = await this.api.createAdminCourier(payload);
+        this.couriers.update((list) => [...list, created].sort((a, b) => a.name.localeCompare(b.name)));
+        this.toast.success('Courier created', `Registered courier ${created.name}.`);
       }
+      this.formDialogOpen.set(false);
+      this.editingCourier.set(null);
+    } catch (err) {
+      const msg = extractApiError(err, 'Unable to save courier.');
+      this.formError.set(msg);
+      this.toast.error('Save failed', msg);
+    } finally {
+      this.formSubmitting.set(false);
     }
   }
 
-  protected async handleAssignOrder(courierId: string, orderNum: string): Promise<void> {
+  protected async handleCourierStatusChange(
+    courierId: number,
+    status: AdminCourierStatus,
+  ): Promise<void> {
+    this.actionBusy.set(true);
     try {
-      await this.api.updateAdminOrderStatus(orderNum, {
-        status: 'SHIPPED',
-        notes: `Dispatched to courier ${courierId}`,
-      });
-    } catch {
-      // Allow UI update even when sandboxed from live backend
+      const updated = await this.api.updateAdminCourier(courierId, { status });
+      this.couriers.update((list) => list.map((c) => (c.id === updated.id ? updated : c)));
+      this.toast.success('Status updated', `${updated.name} marked ${this.formatStatus(status)}.`);
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to update courier status.');
+      this.toast.error('Update failed', msg);
+    } finally {
+      this.actionBusy.set(false);
     }
-
-    this.couriers.update((prev) =>
-      prev.map((c) =>
-        c.courierId === courierId
-          ? {
-              ...c,
-              assignedOrderNumber: orderNum,
-              assignedCustomer: 'Customer Delivery',
-              destinationAddress: 'Phnom Penh Destination',
-            }
-          : c,
-      ),
-    );
-    this.pendingOrders.update((prev) =>
-      prev.filter((o) => (o.orderNumber || o.id) !== orderNum),
-    );
-    this.showToast(`Order #${orderNum} dispatched to Courier ${courierId}!`);
   }
 
-  protected async handleMarkDelivered(orderNum: string): Promise<void> {
+  protected setOrderCourierSelection(orderNumber: string, courierId: number): void {
+    this.selectedCourierForOrder.update((map) => ({ ...map, [orderNumber]: courierId }));
+  }
+
+  protected async handleAssignOrder(
+    courierId: number,
+    orderNumber: string,
+    stage: AssignShipmentStage,
+  ): Promise<void> {
+    this.actionBusy.set(true);
     try {
-      await this.api.updateAdminOrderStatus(orderNum, {
-        status: 'DELIVERED',
-        notes: 'Marked delivered by dispatch coordinator',
-      });
-    } catch {
-      // Allow UI update cleanly
-    }
+      const detail = await this.api.fetchAdminOrderDetail(orderNumber);
+      const trackingNumber = detail.shipment?.trackingNumber || detail.trackingNumber;
+      if (!trackingNumber) {
+        this.toast.error(
+          'Assignment blocked',
+          `Order ${orderNumber} does not have a shipment tracking number yet.`,
+        );
+        return;
+      }
 
-    this.couriers.update((prev) =>
-      prev.map((c) =>
-        c.assignedOrderNumber === orderNum
-          ? {
-              ...c,
-              assignedOrderNumber: null,
-              assignedCustomer: undefined,
-              destinationAddress: undefined,
-            }
-          : c,
-      ),
-    );
-    this.showToast(`Order #${orderNum} completed and delivered.`);
+      await this.api.assignShipmentCourier(trackingNumber, {
+        courier_id: courierId,
+        status: stage,
+      });
+
+      this.toast.success(
+        'Courier assigned',
+        `Shipment ${trackingNumber} assigned to courier #${courierId}.`,
+      );
+      await this.refreshAll();
+    } catch (err) {
+      const msg = extractApiError(err, `Failed to assign courier to order ${orderNumber}.`);
+      this.toast.error('Dispatch failed', msg);
+    } finally {
+      this.actionBusy.set(false);
+    }
   }
 
-  private showToast(msg: string): void {
-    this.toastMessage.set(msg);
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toastMessage.set(null), 4000);
+  protected statusTone(status: string): EcBadgeTone {
+    switch (status.toUpperCase()) {
+      case 'AVAILABLE':
+        return 'success';
+      case 'ON_DELIVERY':
+        return 'info';
+      default:
+        return 'neutral';
+    }
+  }
+
+  protected formatStatus(status: string): string {
+    return status.replace(/_/g, ' ');
   }
 
   ngOnDestroy(): void {
     this.querySub?.unsubscribe();
-    if (this.telemetryTimer) clearInterval(this.telemetryTimer);
-    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 }
