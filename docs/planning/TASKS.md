@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`36 COMPLETED`, `6 NOT_STARTED`)  
+**Total Tasks:** 42 (`37 COMPLETED`, `5 NOT_STARTED`)  
 **Last Updated:** 2026-12-26
 
 ---
@@ -378,7 +378,7 @@
 - **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-036-admin-dispatch-customers` (commit `f10728a`) merged into `development` (`b565cb8`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `34/34` Vitest tests pass across 17 files including `dispatch-page.spec.ts` and `customers-page.spec.ts`, zero-warning prod `build` pass).
 
 #### `TASK-037` — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`)
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-013`, `TASK-014`, `TASK-017`, `TASK-035`
 - **Description:** Build the three remaining enterprise Admin modules against real APIs:
@@ -387,6 +387,7 @@
   3. **User & Role Management (`/users`):** Staff & Courier account directory, invite/create staff or rider modal (`POST /users/admin/staff/`), and role/active-status editor (`PATCH /users/admin/users/:id/role/`) with self-demotion lockout protection.
 - **Acceptance Criteria:** All 3 new modules operate 100% against real Django endpoints; CSV export downloads valid UTF-8 data; shipping rate updates reflect immediately in Storefront `/checkout`; role updates enforce superuser permissions.
 - **Testing Requirements:** Vitest tests for CSV export builder, shipping rate edit form, and User/Role permission & self-lockout UI guards.
+- **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-037-admin-reports-settings-users` (commit `b72a447`) merged into `development` (`e269c79`, explicit `--no-ff` merge); verified `apps/admin` (`lint` pass, `39/39` Vitest tests pass across 20 files including `reports-page.spec.ts`, `settings-page.spec.ts`, and `users-page.spec.ts`, zero-warning prod `build` pass). Completes `Milestone M10` (`3/3`) and Phase H Admin Dashboard Redesign.
 
 ---
 

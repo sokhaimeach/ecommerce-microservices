@@ -1,23 +1,24 @@
 # Session Handover (`SESSION_HANDOVER.md`)
 
 **Session Date:** `2026-12-26`  
-**Session Type:** Completed `TASK-036` (`36 / 42` Tasks Complete — `85.7%`; `Milestone M10` `IN_PROGRESS` `2/3`)  
+**Session Type:** Completed `TASK-036` & `TASK-037` (`37 / 42` Tasks Complete — `88.1%`; `Milestone M10` **COMPLETED** `3/3` & Phase H Admin Redesign Complete)  
 **Active Git Branch:** `development` (synchronized with `origin/development`; `main` untouched at `21d63ea`)
 
 ---
 
-## 1. Latest Completed Task (`TASK-036` — `Milestone M10` `2/3`)
+## 1. Latest Completed Task (`TASK-037` — `Milestone M10` `3/3` COMPLETED)
 
-- **Task ID & Status:** `TASK-036` — `COMPLETED`
-- **Branch:** `feat/TASK-036-admin-dispatch-customers` (commit `f10728a`, merged into `development` via `b565cb8`, then deleted locally and on `origin`)
+- **Task ID & Status:** `TASK-037` — `COMPLETED`
+- **Branch:** `feat/TASK-037-admin-reports-settings-users` (commit `b72a447`, merged into `development` via `e269c79`, then deleted locally and on `origin`)
 - **Summary:**
-  - Wired real Courier CRUD (`/api/v1/orders/admin/couriers/`), shipment assignment (`/api/v1/orders/admin/shipments/:trackingNumber/assign/`), and paginated Customer directory (`/api/v1/users/admin/customers/`) endpoints in `AdminApiService`.
-  - Redesigned `/dispatch` (`dispatch-page.ts`, `fleet-dispatch-map.ts`, `courier-form-dialog.ts`, `courier-telemetry-drawer.ts`) eliminating hardcoded `INITIAL_COURIERS`, simulated GPS jitter, and swallowed API errors, adding Light/Dark Leaflet tile sync and explicit error toasts.
-  - Redesigned `/customers` (`customers-page.ts`, `customer-detail-drawer.ts`) backed by paginated `user-service` records with a slide-over Customer Detail Drawer displaying contact info, Telegram handle, saved Cambodia addresses, and live order history.
-- **Verification:** `apps/admin` (`lint`, `34/34` Vitest tests across 17 files, zero-warning prod `build`) passed.
+  - Built **Reports & Analytics (`/reports`)** (`reports-page.ts`, `reports-csv.util.ts`) wired to `orders/admin/analytics/breakdown/` and `inventory/admin/valuation/` with KHQR/COD split, Cambodia province demand, Top SKUs, department inventory valuation, and formula-safe UTF-8 CSV export.
+  - Built **Settings (`/settings`)** (`settings-page.ts`, `shipping-method-dialog.ts`) wired to `orders/admin/shipping-methods/`, `users/me/`, `auth/password/change/`, and live 5-service readiness probes.
+  - Built **User & Role Management (`/users`)** (`users-page.ts`, `staff-account-dialog.ts`) wired to `users/admin/staff/` and `users/admin/users/:id/role/` with superuser RBAC enforcement and self-lockout protection.
+  - Replaced all remaining placeholder routes in `apps/admin/src/app/app.routes.ts` — all 12 Admin modules are now live on real APIs.
+- **Verification:** `apps/admin` (`lint`, `39/39` Vitest tests across 20 files, zero-warning prod `build`) passed.
 
 ---
 
 ## 2. Exact Next Recommended Task
 
-- **`TASK-037` — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`)** (`Phase H` / `Milestone M10` task `3/3`, branch `feat/TASK-037-admin-reports-settings-users` from `development`; read `docs/design/ADMIN_DASHBOARD_DESIGN.md` Sections 2.8 & 2.9 and enforce `antislop: DURING`).
+- **`TASK-038` — Backend Unit, API, Security & 50-Worker Concurrency QA** (`Phase I` / `Milestone M11`, branch `feat/TASK-038-backend-security-concurrency-qa` from `development`): expand `pytest` coverage to `>= 85%` across `packages/py-common` and all 5 microservices on real PostgreSQL 16 + Redis 7, execute 50-worker concurrent last-SKU checkout stress test, and run live gateway E2E verification scripts (`verify_e2e_pipeline.py`, `verify_security_hardening.py`, `verify_admin_pipeline.py`, `verify_delivery_pipeline.py`).

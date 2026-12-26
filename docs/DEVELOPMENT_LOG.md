@@ -496,3 +496,19 @@ This document maintains an append-only chronological engineering ledger of major
   - Redesigned `/customers` (`CustomersPageComponent`, `CustomerDetailDrawerComponent`): replaced order-derived aggregation with real server-paginated `user-service` customer queries (`search`, `is_active`, Cambodia `city_province` filters) and a slide-over Customer Detail Drawer displaying contact info, Telegram handle, saved Cambodia addresses, and live order history with retryable error handling.
 - **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` -> `exit 0`), `corepack pnpm --filter admin test` (`17/17` test files, `34/34` Vitest tests passed including `dispatch-page.spec.ts` and `customers-page.spec.ts`), and `corepack pnpm --filter admin build` (zero-warning prod bundle) all passed.
 - **Next Scheduled Task:** `TASK-037` — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`).
+
+
+---
+
+## `2026-12-26` — `TASK-037`: Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`) (`Milestone M10 COMPLETED`)
+
+- **Phase / Milestone:** `Phase H` / `Milestone M10` (`TASK-037` -> `COMPLETED`; **Milestone `M10` COMPLETED `3/3`**, completing Phase H Admin Dashboard Redesign across all 12 real-API modules)
+- **Task Branch:** `feat/TASK-037-admin-reports-settings-users` (commit `b72a447`, merged into `development` via `e269c79`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Wired `AdminApiService` methods for `GET /api/v1/orders/admin/analytics/breakdown/`, `GET /api/v1/inventory/admin/valuation/`, `GET/PATCH /api/v1/orders/admin/shipping-methods/`, `GET/PATCH /api/v1/users/me/`, `POST /api/v1/auth/password/change/`, 5-service readiness probes, `GET/POST /api/v1/users/admin/staff/`, and `PATCH /api/v1/users/admin/users/:id/role/`.
+  - Built **Reports & Analytics (`/reports`)** (`reports-page.ts`, `reports-csv.util.ts`) with `7d|30d|90d|all` range switching, KHQR vs COD breakdown, Cambodia province demand table, Top Selling SKUs, Inventory Valuation by department, and RFC 4180 formula-safe UTF-8 CSV export.
+  - Built **Settings (`/settings`)** (`settings-page.ts`, `shipping-method-dialog.ts`) with editable Cambodia `ShippingMethod` tiers, verified store/currency/tax/TTL rules display, live 5-service readiness diagnostic matrix, and staff profile/password/theme controls.
+  - Built **User & Role Management (`/users`)** (`users-page.ts`, `staff-account-dialog.ts`) with paginated staff/rider directory, superuser-gated creation & role editor dialogs, and self-demotion/self-deactivation lockout protection.
+  - Replaced all 3 remaining placeholder routes in `apps/admin/src/app/app.routes.ts`.
+- **Verification:** `corepack pnpm --filter admin lint` (`tsc --noEmit` -> `exit 0`), `corepack pnpm --filter admin test` (`20/20` test files, `39/39` Vitest tests passed including `reports-page.spec.ts`, `settings-page.spec.ts`, and `users-page.spec.ts`), and `corepack pnpm --filter admin build` (zero-warning prod bundle) all passed.
+- **Next Scheduled Task:** `TASK-038` — Backend Unit, API, Security & 50-Worker Concurrency QA (`Milestone M11`).

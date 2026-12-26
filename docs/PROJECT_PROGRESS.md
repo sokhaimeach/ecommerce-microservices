@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase H (`Milestone M10` — `IN_PROGRESS` `2/3`; `Milestone M9` **COMPLETED** `3/3`)  
-**Current Milestone:** `M10` — Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC (`TASK-037` Ready)  
-**Overall Progress:** `36 / 42 Tasks Completed (85.7%)` · `9 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase I (`Milestone M11` — `NOT_STARTED`; `Milestone M10` **COMPLETED** `3/3`, Phase H Admin Redesign Complete)  
+**Current Milestone:** `M11` — Backend Security, API & 50-Worker Concurrency QA (`TASK-038` Ready)  
+**Overall Progress:** `37 / 42 Tasks Completed (88.1%)` · `10 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-26`
 
 ---
 
-## 1. Completed Tasks (`36 / 42`)
+## 1. Completed Tasks (`37 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -46,15 +46,16 @@
 - [x] **`TASK-034`** — Admin Product Management, Category CRUD & Inventory Ledger Redesign (Branch `feat/TASK-034-admin-products-categories-inventory`, commit `b1534c6`, merged into `development` `63d9061`; `apps/admin` `27/27` tests + zero-warning build pass)
 - [x] **`TASK-035`** — Admin Order Management, Packing Slips & Payment Management Module (Branch `feat/TASK-035-admin-orders-payments-module`, commit `7492978`, merged into `development` `a6a3de4`; `apps/admin` `30/30` tests + zero-warning build pass)
 - [x] **`TASK-036`** — Admin Courier & Delivery Management (`/dispatch`) & Customer Management (`/customers`) (Branch `feat/TASK-036-admin-dispatch-customers`, commit `f10728a`, merged into `development` `b565cb8`; `apps/admin` `34/34` tests + zero-warning build pass)
+- [x] **`TASK-037`** — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`) (Branch `feat/TASK-037-admin-reports-settings-users`, commit `b72a447`, merged into `development` `e269c79`; `apps/admin` `39/39` tests + zero-warning build pass; completes `Milestone M10`)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-037` — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`)** (`NOT_STARTED` — Ready to branch `feat/TASK-037-admin-reports-settings-users` from `development`).
-- **Next Task:** **`TASK-038` — Backend Unit, API, Security & 50-Worker Concurrency QA** (`Milestone M11`).
+- **Current Task:** **`TASK-038` — Backend Unit, API, Security & 50-Worker Concurrency QA** (`NOT_STARTED` — Ready to branch `feat/TASK-038-backend-security-concurrency-qa` from `development`).
+- **Next Task:** **`TASK-039` — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA** (`Milestone M12`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-036` (`Milestone M10` `2/3`): replaced hardcoded `INITIAL_COURIERS` simulation and swallowed errors on `/dispatch` with real persisted Courier CRUD (`/api/v1/orders/admin/couriers/`), real shipment assignment (`/api/v1/orders/admin/shipments/:trackingNumber/assign/`), Light/Dark Leaflet tile sync, and explicit error toasts; redesigned `/customers` backed by paginated `GET /api/v1/users/admin/customers/` with a slide-over `CustomerDetailDrawerComponent` showing contact details, Telegram handle, saved Cambodia addresses, and live order history; merged into `development` (`b565cb8`).
+- **Last Completed Work:** Completed `TASK-037` (`Milestone M10` `3/3` — **Phase H Complete**): built the remaining 3 real-API Admin modules — **Reports & Analytics (`/reports`)** with KHQR/COD split, Cambodia province demand, Top SKUs, Inventory Valuation, and RFC 4180 UTF-8 CSV export; **Settings (`/settings`)** with editable Cambodia `ShippingMethod` tiers, verified store rules, live 5-service readiness diagnostics, and staff profile/password/theme controls; and **User & Role Management (`/users`)** with superuser RBAC enforcement and self-lockout protection; merged into `development` (`e269c79`).
 
 ---
 
@@ -71,7 +72,7 @@
 | **`M7`** | **Storefront Shell, Editorial Home, Catalog, Categories, Search & PDP** | `TASK-026` – `TASK-028` | **COMPLETED (`3/3`)** |
 | **`M8`** | **Storefront Bag, Wishlist, Checkout, KHQR/COD, Profile & Tracking** | `TASK-029` – `TASK-031` | **COMPLETED (`3/3`)** |
 | **`M9`** | **Admin Workspace Shell (Light/Dark), Overview & Merchandising** | `TASK-032` – `TASK-034` | **COMPLETED (`3/3`)** |
-| `M10` | Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC | `TASK-035` – `TASK-037` | `IN_PROGRESS (2/3)` |
+| **`M10`** | **Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC** | `TASK-035` – `TASK-037` | **COMPLETED (`3/3`)** |
 | `M11` | Backend Security, API & 50-Worker Concurrency QA | `TASK-038` | `NOT_STARTED` |
 | `M12` | Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA | `TASK-039` | `NOT_STARTED` |
 | `M13` | Kubernetes Kustomize Base & Multi-Environment Overlays | `TASK-040` | `NOT_STARTED` |
@@ -86,6 +87,6 @@
 2. **[CRITICAL - SEC]** Client-supplied `unit_price` trusted at checkout, `X-Skip-Stock-Reservation` bypass, unauthenticated `/payments/<id>/verify/`, and unconditional `"Simulate Bakong Pay"` UI button -> Scheduled in `TASK-011`, `TASK-016`, `TASK-018`, `TASK-029`.
 3. **[RESOLVED - SEC]** Hardcoded `admin@clothes.ec` / `AdminPassword123!` login credentials in `admin-login-page.ts` and fail-open `adminGuard` -> Remediated & regression-tested in `TASK-032` (`c7ad097`) *(plaintext K8s `services-secrets.yaml` and Grafana `"admin123"` remediated in `TASK-006`)*.
 4. **[HIGH - DATA]** Abandoned 15-minute `StockReservation` locks never expire & concurrent `/release/` lacks row lock -> Scheduled in `TASK-015`, `TASK-020`.
-5. **[HIGH - UI/BRAND]** Generic `"C"` box placeholder logo, inconsistent typography, missing Dark Mode, 1,252-line monolithic components, `localStorage`-only `/profile` & Cart, hardcoded fake Admin Sales Trajectory chart & Fleet Dispatch couriers, and missing Admin `Payments`, `Reports`, `Settings`, and `Users/Roles` modules -> Scheduled in `TASK-013`–`TASK-018` and `TASK-022`–`TASK-037`.
+5. **[RESOLVED - UI/BRAND]** Generic `"C"` box placeholder logo, inconsistent typography, missing Dark Mode, 1,252-line monolithic components, `localStorage`-only `/profile` & Cart, hardcoded fake Admin Sales Trajectory chart & Fleet Dispatch couriers, and missing Admin `Payments`, `Reports`, `Settings`, and `Users/Roles` modules -> Remediated across `TASK-022`–`TASK-037` (verified in `TASK-039` multi-viewport WCAG QA).
 6. **[HIGH - K8S]** Stateless K8s `postgres` without PVC/init script, `gateway` missing `nginx.conf`, `Ingress` `rewrite-target: /` bug, and missing `/metrics` endpoints -> Scheduled in `TASK-011`, `TASK-040`, `TASK-041`.
 7. **[RESOLVED - GIT/CLI]** Pre-existing working-tree changes preserved cleanly onto `development` in `TASK-005` (`f456587`, `82fddf7`, `419fdb9`). Note: on this Windows host, invoke `pnpm` via `corepack pnpm --filter <pkg> ...` (since `turbo` looks for `pnpm` directly on `PATH`), and `gh` CLI is not currently installed on `PATH`.
