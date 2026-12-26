@@ -1,0 +1,93 @@
+name: CI Backend
+
+on:
+  push:
+    branches: [development, main]
+    paths:
+      - "packages/py-common/**"
+      - "backend/services/**"
+      - "scripts/run_all_tests.py"
+      - ".github/workflows/ci-backend.yml"
+  pull_request:
+    branches: [development, main]
+    paths:
+      - "packages/py-common/**"
+      - "backend/services/**"
+      - "scripts/run_all_tests.py"
+      - ".github/workflows/ci-backend.yml"
+
+concurrency:
+  group: ci-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-quality-and-tests:
+    name: Lint, Migrations & Pytest (>=85% Coverage)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DJANGO_ENV: test
+      DJANGO_DEBUG: "False"
+      JWT_SECRET_KEY: "ci-jwt-secret-key-for-github-actions-only-2026-32bytes"
+      INTERNAL_SERVICE_KEY: "ec-internal-shared-secret-key-2026"
+      PAYMENT_SANDBOX_ENABLED: "true"
+      REDIS_URL: "redis://127.0.0.1:6379/0"
+      CELERY_BROKER_URL: "redis://127.0.0.1:6379/1"
+      CELERY_RESULT_BACKEND: "redis://127.0.0.1:6379/2"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install py-common, service dependencies, ruff & pytest-cov
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e packages/py-common \
+            -r backend/services/user-service/requirements.txt \
+            -r backend/services/product-service/requirements.txt \
+            -r backend/services/order-service/requirements.txt \
+            -r backend/services/payment-service/requirements.txt \
+            -r backend/services/notification-service/requirements.txt \
+            ruff pytest pytest-django pytest-cov
+
+      - name: Run ruff lint check
+        run: ruff check packages/py-common backend/services
+
+      - name: Verify Django system checks and migration consistency
+        run: |
+          for svc in user-service product-service order-service payment-service notification-service; do
+            echo "=== Checking ${svc} ==="
+            (cd "backend/services/${svc}" && python manage.py check && python manage.py makemigrations --check --dry-run)
+          done
+
+      - name: Run full backend pytest matrix with >=85% coverage gate
+        run: python scripts/run_all_tests.py --cov --min-cov 85
