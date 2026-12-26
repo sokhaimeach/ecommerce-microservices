@@ -540,3 +540,16 @@ This document maintains an append-only chronological engineering ledger of major
   - Executed live browser multi-viewport (`390x844`, `768x1024`, `1280x800`, `1440x900`) and Light/Dark verification across `http://127.0.0.1:4200` and `http://127.0.0.1:4201`, confirming `0` horizontal overflow, `0` uncaught JS/Angular runtime errors, working Light/Dark theme toggles, mobile nav & predictive search drawers, empty Admin login credentials, and fail-closed `adminGuard` redirects.
   - Fixed a 1px vertical scrollbar artifact on `<ec-tabs>` (`packages/ui/src/components/tabs/tabs.component.ts`) discovered during mobile dark-mode screenshot inspection and published `docs/qa/FRONTEND_QA_REPORT.md`.
 - **Next Scheduled Task:** `TASK-040` — Kubernetes Kustomize Base & Multi-Environment Overlays (`Phase J` / `Milestone M13`).
+
+
+---
+
+## `2026-12-26` — `TASK-040`: Kubernetes Kustomize Base & Multi-Environment Overlays (`Milestone M13 COMPLETED`)
+
+- **Phase / Milestone:** `Phase J` / `Milestone M13` (`TASK-040` -> `COMPLETED`; **Milestone `M13` COMPLETED `1/1`**)
+- **Task Branch:** `feat/TASK-040-k8s-kustomize-base-overlays` (commit `c41e360`, merged into `development` via `5b5ab85`, then deleted locally and on `origin`)
+- **Summary of Engineering Work:**
+  - Authored complete native Kustomize manifests under `infrastructure/kubernetes/base/` (`namespace.yaml`, `services-config`, CoreDNS-parameterized `gateway-nginx-template`, `postgres-init-script`, PVC-backed `postgres` `10Gi` & `redis` `2Gi` StatefulSets, 5-service pre-rollout `db-migrations` Job, non-root Deployments for all 5 APIs + 4 routed Celery workers + Celery Beat + Gateway + `web`/`admin` SPAs with `startup`/`liveness`/`readiness` probes, ClusterIP/Headless Services, 4 HPAs, 5 zero-trust NetworkPolicies, and fixed TLS `platform-ingress` without `rewrite-target: /`).
+  - Added `overlays/dev`, `overlays/staging`, and `overlays/prod` (including `PodDisruptionBudgets`, `minReplicas: 2`, and strict `PAYMENT_SANDBOX_ENABLED=False` in staging/prod).
+- **Verification:** `kubectl kustomize` (`Kustomize v5.8.1`) + YAML schema & security invariant checks passed across `base` (`40` resources), `dev` (`40`), `staging` (`40`), and `prod` (`44` resources) with zero plaintext `Secret` manifests.
+- **Next Scheduled Task:** `TASK-041` — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation (`Milestone M14`).

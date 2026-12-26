@@ -1,14 +1,14 @@
 # Project Progress (`PROJECT_PROGRESS.md`)
 
 **Project:** CLOTHES Refined Atelier E-Commerce Platform & Microservices Redesign (`ec-monorepo`)  
-**Current Project Phase:** Phase J (`Milestone M13` — `NOT_STARTED`; `Milestone M12` **COMPLETED**, Phase I QA Complete)  
-**Current Milestone:** `M13` — Kubernetes Kustomize Base & Multi-Environment Overlays (`TASK-040` Ready)  
-**Overall Progress:** `39 / 42 Tasks Completed (92.9%)` · `12 / 15 Milestones Approved & Complete`  
+**Current Project Phase:** Phase J (`Milestone M14` — `NOT_STARTED`; `Milestone M13` **COMPLETED**)  
+**Current Milestone:** `M14` — Prometheus Metrics, Grafana Dashboards & PG Backup Automation (`TASK-041` Ready)  
+**Overall Progress:** `40 / 42 Tasks Completed (95.2%)` · `13 / 15 Milestones Approved & Complete`  
 **Last Updated Date:** `2026-12-26`
 
 ---
 
-## 1. Completed Tasks (`39 / 42`)
+## 1. Completed Tasks (`40 / 42`)
 
 - [x] **`TASK-001`** — Project Discovery & Repository Audit (`docs/PROJECT_ANALYSIS.md`)
 - [x] **`TASK-002`** — System, Frontend, Backend, Database & DevOps Architecture Design (`docs/architecture/*`, `docs/decisions/ARCHITECTURE_DECISIONS.md`)
@@ -49,15 +49,16 @@
 - [x] **`TASK-037`** — Admin Reports & Analytics (`/reports`), Settings (`/settings`) & User/Role Management (`/users`) (Branch `feat/TASK-037-admin-reports-settings-users`, commit `b72a447`, merged into `development` `e269c79`; `apps/admin` `39/39` tests + zero-warning build pass; completes `Milestone M10`)
 - [x] **`TASK-038`** — Backend Unit, API, Security & 50-Worker Concurrency QA (Branch `feat/TASK-038-backend-security-concurrency-qa`, commit `b610c24`, merged into `development` `7477eb4`; `171` backend pytest tests pass, all 6 packages `>= 85%` coverage, 50-worker last-SKU stress test & 4 hardened E2E scripts updated; completes `Milestone M11`)
 - [x] **`TASK-039`** — Frontend Vitest Suites, Multi-Viewport Responsive & Light/Dark WCAG 2.2 AA QA (Branch `feat/TASK-039-frontend-vitest-responsive-wcag-qa`, commit `4ef1cbe`, merged into `development` `4c9ab84`; `83/83` Vitest tests & zero-warning prod builds pass, `28/28` WCAG 2.2 AA contrast pairs pass, live 4-viewport Light/Dark browser QA & `docs/qa/FRONTEND_QA_REPORT.md` published; completes `Milestone M12`)
+- [x] **`TASK-040`** — Kubernetes Kustomize Base & Multi-Environment Overlays (Branch `feat/TASK-040-k8s-kustomize-base-overlays`, commit `c41e360`, merged into `development` `5b5ab85`; `kubectl kustomize` validated across `base`, `dev`, `staging`, and `prod` with `40`–`44` resources, zero plaintext secrets; completes `Milestone M13`)
 
 ---
 
 ## 2. Active Execution Pointers
 
-- **Current Task:** **`TASK-040` — Kubernetes Kustomize Base & Multi-Environment Overlays** (`NOT_STARTED` — Ready to branch `feat/TASK-040-k8s-kustomize-base-overlays` from `development`).
-- **Next Task:** **`TASK-041` — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation** (`Milestone M14`).
+- **Current Task:** **`TASK-041` — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation** (`NOT_STARTED` — Ready to branch `feat/TASK-041-monitoring-grafana-pg-backups` from `development`).
+- **Next Task:** **`TASK-042` — GitHub Actions Full-Stack CI/CD, GHCR Publishing & Operations Runbook** (`Milestone M15`).
 - **Blocked Tasks:** None.
-- **Last Completed Work:** Completed `TASK-039` (`Milestone M12` — **Phase I Complete**): verified `83/83` combined frontend Vitest tests (`apps/web` `44/44`, `apps/admin` `39/39`) + zero-warning prod builds, verified `28/28` Light & Dark WCAG 2.2 AA contrast pairs (`0` failures), ran live browser multi-viewport (`390x844`, `768x1024`, `1280x800`, `1440x900`) & Light/Dark QA (`0` overflow, `0` uncaught JS/Angular errors), fixed `<ec-tabs>` vertical scrollbar artifact, and published `docs/qa/FRONTEND_QA_REPORT.md`; merged into `development` (`4c9ab84`).
+- **Last Completed Work:** Completed `TASK-040` (`Milestone M13`): built native Kustomize `infrastructure/kubernetes/base/` and `overlays/{dev,staging,prod}` with PVC-backed Postgres 16 (`10Gi`) & Redis 7 (`2Gi`) StatefulSets, 5-service migration `Job`, CoreDNS-parameterized Nginx gateway ConfigMap, non-root `web`/`admin`/API/Celery Deployments with `startup`/`liveness`/`readiness` probes, fixed TLS `Ingress`, `HPA`, `PodDisruptionBudget`, and zero-trust `NetworkPolicy`; validated all 4 targets via `kubectl kustomize` and merged into `development` (`5b5ab85`).
 
 ---
 
@@ -77,7 +78,7 @@
 | **`M10`** | **Admin Orders, Payments, Courier Dispatch, Reports, Settings & RBAC** | `TASK-035` – `TASK-037` | **COMPLETED (`3/3`)** |
 | **`M11`** | **Backend Security, API & 50-Worker Concurrency QA** | `TASK-038` | **COMPLETED (`1/1`)** |
 | **`M12`** | **Frontend Vitest, Multi-Viewport Responsive & Light/Dark WCAG QA** | `TASK-039` | **COMPLETED (`1/1`)** |
-| `M13` | Kubernetes Kustomize Base & Multi-Environment Overlays | `TASK-040` | `NOT_STARTED` |
+| **`M13`** | **Kubernetes Kustomize Base & Multi-Environment Overlays** | `TASK-040` | **COMPLETED (`1/1`)** |
 | `M14` | Prometheus Metrics, Grafana Dashboards & PG Backup Automation | `TASK-041` | `NOT_STARTED` |
 | `M15` | GitHub Actions Full-Stack CI/CD, GHCR Publishing & Runbook | `TASK-042` | `NOT_STARTED` |
 
@@ -90,5 +91,5 @@
 3. **[RESOLVED - SEC]** Hardcoded `admin@clothes.ec` / `AdminPassword123!` login credentials in `admin-login-page.ts` and fail-open `adminGuard` -> Remediated & regression-tested in `TASK-032` (`c7ad097`) *(plaintext K8s `services-secrets.yaml` and Grafana `"admin123"` remediated in `TASK-006`)*.
 4. **[HIGH - DATA]** Abandoned 15-minute `StockReservation` locks never expire & concurrent `/release/` lacks row lock -> Scheduled in `TASK-015`, `TASK-020`.
 5. **[RESOLVED - UI/BRAND]** Generic `"C"` box placeholder logo, inconsistent typography, missing Dark Mode, 1,252-line monolithic components, `localStorage`-only `/profile` & Cart, hardcoded fake Admin Sales Trajectory chart & Fleet Dispatch couriers, and missing Admin `Payments`, `Reports`, `Settings`, and `Users/Roles` modules -> Remediated across `TASK-022`–`TASK-037` (verified in `TASK-039` multi-viewport WCAG QA).
-6. **[HIGH - K8S]** Stateless K8s `postgres` without PVC/init script, `gateway` missing `nginx.conf`, `Ingress` `rewrite-target: /` bug, and missing `/metrics` endpoints -> Scheduled in `TASK-011`, `TASK-040`, `TASK-041`.
+6. **[RESOLVED - K8S]** Stateless K8s `postgres` without PVC/init script, `gateway` missing `nginx.conf`, `Ingress` `rewrite-target: /` bug, and missing `/metrics` endpoints -> Remediated in `TASK-011` and `TASK-040` (`5b5ab85`).
 7. **[RESOLVED - GIT/CLI]** Pre-existing working-tree changes preserved cleanly onto `development` in `TASK-005` (`f456587`, `82fddf7`, `419fdb9`). Note: on this Windows host, invoke `pnpm` via `corepack pnpm --filter <pkg> ...` (since `turbo` looks for `pnpm` directly on `PATH`), and `gh` CLI is not currently installed on `PATH`.

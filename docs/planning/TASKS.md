@@ -2,7 +2,7 @@
 
 **Allowed Statuses:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `COMPLETED`  
 **Total Milestones:** 15 (`M1` – `M15`)  
-**Total Tasks:** 42 (`39 COMPLETED`, `3 NOT_STARTED`)  
+**Total Tasks:** 42 (`40 COMPLETED`, `2 NOT_STARTED`)  
 **Last Updated:** 2026-12-26
 
 ---
@@ -420,12 +420,13 @@
 ### Module: Production Infrastructure & Automated Delivery
 
 #### `TASK-040` — Kubernetes Kustomize Base & Multi-Environment Overlays (`Milestone M13`)
-- **Status:** `NOT_STARTED`
+- **Status:** `COMPLETED`
 - **Priority:** `P1 - High`
 - **Dependencies:** `TASK-009`, `TASK-011`, `TASK-019`
 - **Description:** Build `infrastructure/kubernetes/base/` and `overlays/{dev,staging,prod}` using native Kustomize: PVC-backed `StatefulSets` for `postgres` (`10Gi` + `01-init-databases.sh`) and `redis` (`2Gi`), pre-rollout migration `Job`, CoreDNS-parameterized `gateway` ConfigMap, `web` & `admin` SPA Deployments, Celery Worker & Beat Deployments, `startup`/`liveness`/`readiness` probes, fixed TLS `Ingress` (no `rewrite-target: /`), `HorizontalPodAutoscaler` (`HPA`), and zero-trust `NetworkPolicy` isolation.
 - **Acceptance Criteria:** `kubectl kustomize` renders cleanly across `dev`, `staging`, and `prod` overlays and passes Kubernetes schema conformance (`kubeconform` / `--dry-run=client`) with zero committed plaintext secrets.
 - **Testing Requirements:** Kustomize build & schema validation across all 3 overlays.
+- **Integration Metadata (`2026-12-26`):** Branch `feat/TASK-040-k8s-kustomize-base-overlays` (commit `c41e360`) merged into `development` (`5b5ab85`, explicit `--no-ff` merge); verified `kubectl kustomize` (`Kustomize v5.8.1`) across `base` (`40` resources), `overlays/dev` (`40` resources), `overlays/staging` (`40` resources), and `overlays/prod` (`44` resources including 4 PDBs) with zero plaintext `Secret` manifests and zero `rewrite-target` annotations. Completes `Milestone M13`.
 
 #### `TASK-041` — Prometheus Metrics, Grafana Dashboards & Postgres Backup Automation (`Milestone M14`)
 - **Status:** `NOT_STARTED`
