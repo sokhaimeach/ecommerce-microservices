@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ecommerce-microservices
+  labels:
+    app.kubernetes.io/part-of: ec-monorepo
+    app.kubernetes.io/managed-by: kustomize
