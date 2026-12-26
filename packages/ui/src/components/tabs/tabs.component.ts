@@ -59,6 +59,12 @@ export interface EcTabItem {
         gap: 0.25rem;
         border-bottom: 1px solid var(--ec-border-subtle, #e5e0d8);
         overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+      }
+
+      .ec-tabs-list::-webkit-scrollbar {
+        display: none;
       }
 
       .ec-tab-btn {
@@ -70,7 +76,6 @@ export interface EcTabItem {
         padding: 0.5rem 0.875rem;
         border: 0;
         border-bottom: 2px solid transparent;
-        margin-bottom: -1px;
         background: transparent;
         color: var(--ec-text-secondary, #575551);
         font-family: var(--ec-font-sans);
