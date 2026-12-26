@@ -1,0 +1,135 @@
+name: CD Publish GHCR & Staged Kubernetes Rollout
+
+on:
+  push:
+    branches: [development, main]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: "Target deployment environment"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish-ghcr:
+    name: Publish GHCR (${{ matrix.component }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: user-service
+            dockerfile: backend/services/user-service/Dockerfile
+          - component: product-service
+            dockerfile: backend/services/product-service/Dockerfile
+          - component: order-service
+            dockerfile: backend/services/order-service/Dockerfile
+          - component: payment-service
+            dockerfile: backend/services/payment-service/Dockerfile
+          - component: notification-service
+            dockerfile: backend/services/notification-service/Dockerfile
+          - component: gateway
+            dockerfile: backend/api-gateway/Dockerfile
+          - component: web
+            dockerfile: apps/web/Dockerfile
+          - component: admin
+            dockerfile: apps/admin/Dockerfile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push immutable SHA-tagged image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/ec-${{ matrix.component }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/ec-${{ matrix.component }}:${{ github.ref_name }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-staging:
+    name: Deploy to Staging (Kustomize)
+    needs: publish-ghcr
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/development') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy_target == 'staging')
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://shop.staging.clothes.ec
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure kubeconfig (when secret is configured)
+        if: ${{ secrets.STAGING_KUBECONFIG != '' }}
+        run: |
+          mkdir -p "${HOME}/.kube"
+          echo "${{ secrets.STAGING_KUBECONFIG }}" | base64 -d > "${HOME}/.kube/config"
+          chmod 600 "${HOME}/.kube/config"
+
+      - name: Roll out staging overlay
+        if: ${{ secrets.STAGING_KUBECONFIG != '' }}
+        run: |
+          kubectl apply -k infrastructure/kubernetes/overlays/staging
+          kubectl -n ecommerce-staging rollout status deployment/gateway --timeout=180s
+          kubectl -n ecommerce-staging rollout status deployment/order-service --timeout=180s
+
+  deploy-production:
+    name: Deploy to Production (Manual Approval Gate)
+    needs: publish-ghcr
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy_target == 'production')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://shop.clothes.ec
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure kubeconfig (when secret is configured)
+        if: ${{ secrets.PROD_KUBECONFIG != '' }}
+        run: |
+          mkdir -p "${HOME}/.kube"
+          echo "${{ secrets.PROD_KUBECONFIG }}" | base64 -d > "${HOME}/.kube/config"
+          chmod 600 "${HOME}/.kube/config"
+
+      - name: Roll out production overlay with rollout verification
+        if: ${{ secrets.PROD_KUBECONFIG != '' }}
+        run: |
+          kubectl apply -k infrastructure/kubernetes/overlays/prod
+          kubectl -n ecommerce-prod rollout status deployment/gateway --timeout=240s
+          kubectl -n ecommerce-prod rollout status deployment/user-service --timeout=240s
+          kubectl -n ecommerce-prod rollout status deployment/product-service --timeout=240s
+          kubectl -n ecommerce-prod rollout status deployment/order-service --timeout=240s
+          kubectl -n ecommerce-prod rollout status deployment/payment-service --timeout=240s
+          kubectl -n ecommerce-prod rollout status deployment/notification-service --timeout=240s
+          kubectl -n ecommerce-prod rollout status deployment/web --timeout=180s
+          kubectl -n ecommerce-prod rollout status deployment/admin --timeout=180s
