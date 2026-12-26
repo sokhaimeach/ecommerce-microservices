@@ -26,16 +26,9 @@ export const routes: Routes = [
       {
         path: 'reports',
         title: 'Reports & Analytics | CLOTHES Operations',
-        data: {
-          breadcrumbs: ['Overview', 'Reports & Analytics'],
-          moduleTitle: 'Reports & Analytics',
-          moduleDescription:
-            'Revenue trajectories, Cambodia geographic demand breakdowns, inventory valuation, and CSV exports are scheduled in TASK-037.',
-        },
+        data: { breadcrumbs: ['Overview', 'Reports & Analytics'] },
         loadComponent: () =>
-          import('./shared/components/admin-module-placeholder/admin-module-placeholder').then(
-            (m) => m.AdminModulePlaceholderPageComponent,
-          ),
+          import('./features/reports/reports-page').then((m) => m.ReportsPageComponent),
       },
       {
         path: 'orders',
@@ -117,30 +110,16 @@ export const routes: Routes = [
       {
         path: 'users',
         title: 'Users & Roles | CLOTHES Operations',
-        data: {
-          breadcrumbs: ['Administration', 'Users & Roles'],
-          moduleTitle: 'Users & Roles',
-          moduleDescription:
-            'Staff, rider, and administrator role management with Redis session revocation is scheduled in TASK-037.',
-        },
+        data: { breadcrumbs: ['Administration', 'Users & Roles'] },
         loadComponent: () =>
-          import('./shared/components/admin-module-placeholder/admin-module-placeholder').then(
-            (m) => m.AdminModulePlaceholderPageComponent,
-          ),
+          import('./features/users/users-page').then((m) => m.UsersPageComponent),
       },
       {
         path: 'settings',
         title: 'Settings | CLOTHES Operations',
-        data: {
-          breadcrumbs: ['Administration', 'Settings'],
-          moduleTitle: 'Settings',
-          moduleDescription:
-            'Cambodia shipping tiers, store rules, microservice health diagnostics, and staff security settings are scheduled in TASK-037.',
-        },
+        data: { breadcrumbs: ['Administration', 'Settings'] },
         loadComponent: () =>
-          import('./shared/components/admin-module-placeholder/admin-module-placeholder').then(
-            (m) => m.AdminModulePlaceholderPageComponent,
-          ),
+          import('./features/settings/settings-page').then((m) => m.SettingsPageComponent),
       },
     ],
   },
