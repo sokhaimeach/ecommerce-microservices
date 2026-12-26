@@ -1,48 +1,76 @@
 import {
   AfterViewInit,
+  ChangeDetectionStrategy,
   Component,
   ElementRef,
   OnDestroy,
+  computed,
   effect,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import { ThemeService } from '@ec/ui';
 import type * as LeafletTypes from 'leaflet';
-import { CourierData } from './courier-telemetry-drawer';
+import { AdminCourierRecord } from '../../core/services/admin-api.service';
 
-const PHNOM_PENH_HUB: [number, number] = [11.568, 104.918];
+const PHNOM_PENH_HUB: [number, number] = [11.5761, 104.8988];
+
+const LIGHT_TILE_URL = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+const DARK_TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 @Component({
   selector: 'app-fleet-dispatch-map',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="relative w-full h-[calc(100vh-14rem)] min-h-[520px] rounded-2xl overflow-hidden border border-neutral-800 shadow-2xl bg-neutral-950">
-      <div #mapContainer class="w-full h-full"></div>
+    <div
+      class="relative h-[420px] w-full overflow-hidden rounded-[var(--ec-radius-md)] border border-[var(--ec-border-subtle)] bg-[var(--ec-bg-subtle)] sm:h-[460px]"
+    >
+      <div #mapContainer class="h-full w-full" aria-label="Phnom Penh courier dispatch map"></div>
 
-      <div class="absolute top-4 left-4 z-[450] bg-neutral-900/90 backdrop-blur-md p-4 rounded-xl border border-neutral-700 shadow-2xl text-white min-w-52">
-        <div class="flex items-center justify-between gap-3 mb-1">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-            Dispatch Fleet
+      <div
+        class="absolute left-3 top-3 z-[450] min-w-52 rounded-[var(--ec-radius-md)] border border-[var(--ec-border-strong)] bg-[var(--ec-bg-surface)]/95 p-3.5 text-[var(--ec-text-primary)] shadow-md backdrop-blur-sm"
+      >
+        <div class="mb-1 flex items-center justify-between gap-3">
+          <span
+            class="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ec-text-muted)]"
+          >
+            Phnom Penh Hub
           </span>
-          <span class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            LIVE
+          <span
+            class="ec-tabular-nums rounded-[var(--ec-radius-sm)] bg-[var(--ec-bg-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ec-text-secondary)]"
+          >
+            {{ gpsCouriersCount() }} GPS live
           </span>
         </div>
-        <div class="text-2xl font-bold font-mono tracking-tight">
-          {{ couriers().length }}
-          <span class="text-xs font-normal text-neutral-400">Couriers Active</span>
+
+        <div class="ec-tabular-nums text-xl font-bold tracking-tight">
+          {{ activeCouriersCount() }}
+          <span class="text-xs font-normal text-[var(--ec-text-secondary)]">active couriers</span>
         </div>
-        <div class="text-xs text-neutral-400 mt-2 flex items-center justify-between border-t border-neutral-800 pt-2">
-          <span>Phnom Penh Hub</span>
+
+        <div
+          class="mt-2 flex items-center justify-between border-t border-[var(--ec-border-subtle)] pt-2 text-[11px] text-[var(--ec-text-secondary)]"
+        >
+          <span>Toul Kork Dispatch</span>
           <button
             type="button"
             (click)="handleResetView()"
-            class="text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer underline text-[11px]"
+            class="cursor-pointer font-semibold text-[var(--ec-accent-primary)] hover:underline"
           >
-            Reset View
+            Reset view
           </button>
         </div>
       </div>
@@ -50,20 +78,37 @@ const PHNOM_PENH_HUB: [number, number] = [11.568, 104.918];
   `,
 })
 export class FleetDispatchMapComponent implements AfterViewInit, OnDestroy {
-  readonly couriers = input.required<CourierData[]>();
-  readonly selectedCourierId = input<string | null>(null);
-  readonly selectCourier = output<string>();
+  private readonly theme = inject(ThemeService);
+
+  readonly couriers = input.required<AdminCourierRecord[]>();
+  readonly selectedCourierId = input<number | null>(null);
+  readonly selectCourier = output<number>();
 
   private readonly mapContainerRef = viewChild<ElementRef<HTMLDivElement>>('mapContainer');
   private readonly mapReady = signal(false);
 
+  protected readonly activeCouriersCount = computed(
+    () => this.couriers().filter((c) => c.isActive).length,
+  );
+  protected readonly gpsCouriersCount = computed(
+    () => this.couriers().filter((c) => c.currentLat !== null && c.currentLng !== null).length,
+  );
+
   private leaflet: typeof LeafletTypes | null = null;
   private map: LeafletTypes.Map | null = null;
-  private markers = new Map<string, LeafletTypes.Marker>();
+  private tileLayer: LeafletTypes.TileLayer | null = null;
+  private markers = new Map<number, LeafletTypes.Marker>();
   private routePolyline: LeafletTypes.Polyline | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
+    effect(() => {
+      const ready = this.mapReady();
+      const resolvedTheme = this.theme.resolvedTheme();
+      if (!ready || !this.map || !this.leaflet) return;
+      this.syncTileLayer(resolvedTheme);
+    });
+
     effect(() => {
       const ready = this.mapReady();
       const list = this.couriers();
@@ -78,82 +123,100 @@ export class FleetDispatchMapComponent implements AfterViewInit, OnDestroy {
     const container = this.mapContainerRef()?.nativeElement;
     if (!container) return;
 
-    const Lmod = await import('leaflet');
-    const L = (Lmod.default ?? Lmod) as typeof LeafletTypes;
-    this.leaflet = L;
+    try {
+      const Lmod = await import('leaflet');
+      const L = (Lmod.default ?? Lmod) as typeof LeafletTypes;
+      this.leaflet = L;
 
-    const map = L.map(container, {
-      center: PHNOM_PENH_HUB,
-      zoom: 13,
-      zoomControl: false,
-      attributionControl: false,
-    });
+      const map = L.map(container, {
+        center: PHNOM_PENH_HUB,
+        zoom: 13,
+        zoomControl: true,
+        attributionControl: false,
+      });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      maxZoom: 19,
-    }).addTo(map);
+      const hubIcon = L.divIcon({
+        className: 'ec-hub-pin',
+        html: `
+          <div style="display:inline-flex;align-items:center;gap:6px;background:#1C1917;color:#FAFAF9;padding:4px 10px;border-radius:9999px;border:2px solid #944434;font-family:sans-serif;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,0.3);">
+            <span>Toul Kork Hub</span>
+          </div>
+        `,
+        iconSize: [112, 28],
+        iconAnchor: [56, 14],
+      });
+      L.marker(PHNOM_PENH_HUB, { icon: hubIcon }).addTo(map);
 
-    const hubIcon = L.divIcon({
-      className: 'custom-hub-pin',
-      html: `
-        <div style="display:flex;align-items:center;gap:6px;background:#111111;color:#fff;padding:4px 10px;border-radius:9999px;border:2px solid #944434;font-family:sans-serif;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.4);">
-          <span>🏢 Central Hub</span>
-        </div>
-      `,
-      iconSize: [110, 28],
-      iconAnchor: [55, 14],
-    });
-    L.marker(PHNOM_PENH_HUB, { icon: hubIcon }).addTo(map);
+      this.map = map;
+      this.mapReady.set(true);
 
-    this.map = map;
-    this.mapReady.set(true);
-
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => map.invalidateSize());
-      this.resizeObserver.observe(container);
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => map.invalidateSize());
+        this.resizeObserver.observe(container);
+      }
+    } catch {
+      // Headless/jsdom test environments without full canvas/layout support
     }
   }
 
+  private syncTileLayer(resolvedTheme: 'light' | 'dark'): void {
+    const L = this.leaflet;
+    const map = this.map;
+    if (!L || !map) return;
+
+    const url = resolvedTheme === 'dark' ? DARK_TILE_URL : LIGHT_TILE_URL;
+    if (this.tileLayer) {
+      this.tileLayer.remove();
+    }
+    this.tileLayer = L.tileLayer(url, { maxZoom: 19 }).addTo(map);
+  }
+
   private syncMarkersAndRoute(
-    couriers: CourierData[],
-    selectedCourierId: string | null,
+    couriers: AdminCourierRecord[],
+    selectedCourierId: number | null,
   ): void {
     const L = this.leaflet;
     const map = this.map;
     if (!L || !map) return;
 
-    const seen = new Set<string>();
+    const seen = new Set<number>();
 
     for (const c of couriers) {
-      seen.add(c.courierId);
-      const isSelected = c.courierId === selectedCourierId;
-      const isBusy = Boolean(c.assignedOrderNumber);
-      const bg = isSelected ? '#944434' : isBusy ? '#2563EB' : '#059669';
-      const iconEmoji = c.vehicleType === 'SCOOTER' ? '🛵' : '🚐';
+      if (c.currentLat === null || c.currentLng === null) continue;
+      seen.add(c.id);
 
+      const isSelected = c.id === selectedCourierId;
+      const bg = isSelected
+        ? '#944434'
+        : c.status === 'ON_DELIVERY'
+          ? '#2563EB'
+          : c.status === 'AVAILABLE'
+            ? '#15803D'
+            : '#57534E';
+
+      const safeLabel = escapeHtml(c.name.split(/\s+/)[0] || `#${c.id}`);
       const icon = L.divIcon({
-        className: `custom-courier-${c.courierId}`,
+        className: `ec-courier-pin-${c.id}`,
         html: `
           <div style="display:flex;flex-direction:column;align-items:center;">
-            <div style="background:${bg};color:#fff;padding:3px 7px;border-radius:8px;border:2px solid #fff;font-size:11px;font-weight:700;font-family:monospace;box-shadow:0 4px 10px rgba(0,0,0,0.45);display:flex;align-items:center;gap:4px;">
-              <span>${iconEmoji}</span>
-              <span>${c.courierId}</span>
+            <div style="background:${bg};color:#FFFFFF;padding:3px 8px;border-radius:6px;border:2px solid #FFFFFF;font-size:11px;font-weight:700;font-family:sans-serif;box-shadow:0 3px 8px rgba(0,0,0,0.35);white-space:nowrap;">
+              ${safeLabel}
             </div>
-            <div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #fff;margin-top:-1px;"></div>
+            <div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #FFFFFF;margin-top:-1px;"></div>
           </div>
         `,
-        iconSize: [72, 42],
-        iconAnchor: [36, 40],
+        iconSize: [84, 34],
+        iconAnchor: [42, 34],
       });
 
-      const existing = this.markers.get(c.courierId);
+      const existing = this.markers.get(c.id);
       if (existing) {
-        existing.setLatLng([c.latitude, c.longitude]);
+        existing.setLatLng([c.currentLat, c.currentLng]);
         existing.setIcon(icon);
       } else {
-        const marker = L.marker([c.latitude, c.longitude], { icon }).addTo(map);
-        marker.on('click', () => this.selectCourier.emit(c.courierId));
-        this.markers.set(c.courierId, marker);
+        const marker = L.marker([c.currentLat, c.currentLng], { icon }).addTo(map);
+        marker.on('click', () => this.selectCourier.emit(c.id));
+        this.markers.set(c.id, marker);
       }
     }
 
@@ -169,13 +232,14 @@ export class FleetDispatchMapComponent implements AfterViewInit, OnDestroy {
       this.routePolyline = null;
     }
 
-    if (selectedCourierId) {
-      const active = couriers.find((c) => c.courierId === selectedCourierId);
-      if (active) {
+    if (selectedCourierId !== null) {
+      const active = couriers.find((c) => c.id === selectedCourierId);
+      if (active && active.currentLat !== null && active.currentLng !== null) {
         this.routePolyline = L.polyline(
-          [PHNOM_PENH_HUB, [active.latitude, active.longitude]],
-          { color: '#944434', weight: 3, opacity: 0.8, dashArray: '6, 8' },
+          [PHNOM_PENH_HUB, [active.currentLat, active.currentLng]],
+          { color: '#944434', weight: 3, opacity: 0.85, dashArray: '6, 8' },
         ).addTo(map);
+        map.panTo([active.currentLat, active.currentLng], { animate: true });
       }
     }
   }
