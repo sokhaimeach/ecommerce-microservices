@@ -5,6 +5,7 @@
 docs/
 archive/
 *.md
+!packages/py-common/README.md
 
 # Secrets & Environment Files (NEVER copy into Docker images)
 .env

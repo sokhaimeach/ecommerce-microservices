@@ -78,6 +78,7 @@ services:
   # User Service (internal :8000)
   # ----------------------------------------------------
   user-service:
+    image: ec-user-service:local
     build:
       context: ../..
       dockerfile: backend/services/user-service/Dockerfile
@@ -118,6 +119,7 @@ services:
   # Product Service (internal :8000)
   # ----------------------------------------------------
   product-service:
+    image: ec-product-service:local
     build:
       context: ../..
       dockerfile: backend/services/product-service/Dockerfile
@@ -157,6 +159,7 @@ services:
   # Order Service (internal :8000)
   # ----------------------------------------------------
   order-service:
+    image: ec-order-service:local
     build:
       context: ../..
       dockerfile: backend/services/order-service/Dockerfile
@@ -202,6 +205,7 @@ services:
   # Payment Service (internal :8000)
   # ----------------------------------------------------
   payment-service:
+    image: ec-payment-service:local
     build:
       context: ../..
       dockerfile: backend/services/payment-service/Dockerfile
@@ -252,6 +256,7 @@ services:
   # Notification Service (internal :8000)
   # ----------------------------------------------------
   notification-service:
+    image: ec-notification-service:local
     build:
       context: ../..
       dockerfile: backend/services/notification-service/Dockerfile
@@ -297,6 +302,7 @@ services:
   # API Gateway (Non-root Nginx Reverse Proxy)
   # ----------------------------------------------------
   gateway:
+    image: ec-gateway:local
     build:
       context: ../..
       dockerfile: backend/api-gateway/Dockerfile
@@ -327,6 +333,7 @@ services:
   # Celery 5 Workers & Beat Schedulers (Redis 7 Queues)
   # ----------------------------------------------------
   product-worker:
+    image: ec-product-service:local
     build:
       context: ../..
       dockerfile: backend/services/product-service/Dockerfile
@@ -358,6 +365,7 @@ services:
       - ecommerce-network
 
   product-beat:
+    image: ec-product-service:local
     build:
       context: ../..
       dockerfile: backend/services/product-service/Dockerfile
@@ -389,6 +397,7 @@ services:
       - ecommerce-network
 
   order-worker:
+    image: ec-order-service:local
     build:
       context: ../..
       dockerfile: backend/services/order-service/Dockerfile
@@ -423,6 +432,7 @@ services:
       - ecommerce-network
 
   order-beat:
+    image: ec-order-service:local
     build:
       context: ../..
       dockerfile: backend/services/order-service/Dockerfile
@@ -457,6 +467,7 @@ services:
       - ecommerce-network
 
   payment-worker:
+    image: ec-payment-service:local
     build:
       context: ../..
       dockerfile: backend/services/payment-service/Dockerfile
@@ -493,6 +504,7 @@ services:
       - ecommerce-network
 
   payment-beat:
+    image: ec-payment-service:local
     build:
       context: ../..
       dockerfile: backend/services/payment-service/Dockerfile
@@ -526,6 +538,7 @@ services:
       - ecommerce-network
 
   notification-worker:
+    image: ec-notification-service:local
     build:
       context: ../..
       dockerfile: backend/services/notification-service/Dockerfile

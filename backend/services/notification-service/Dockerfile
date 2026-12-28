@@ -38,6 +38,9 @@ RUN chown -R 10001:10001 /app
 
 USER 10001:10001
 
+# Fail-fast build-time check: ensure ec-py-common is installed and importable by non-root runtime user
+RUN python -c "import py_common, py_common.env, py_common.celery, py_common.auth, py_common.permissions, py_common.middleware, py_common.http_client, py_common.exceptions"
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
